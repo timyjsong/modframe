@@ -481,7 +481,10 @@ export function activate({ app, storage, signal }) {
     return {
       id: 'rail-pins-toggle',
       label: has(p) ? 'Unpin from left bar' : 'Pin to left bar',
-      onSelect: () => toggle(p),
+      onSelect: () => {
+        // The native menu can return after this activation has been replaced.
+        if (!signal.aborted) toggle(p);
+      },
     };
   }
   async function chatMenu(row, p, event, source) {
@@ -500,7 +503,7 @@ export function activate({ app, storage, signal }) {
         y: event.clientY ?? rect.bottom,
       });
       const action = actions.get(result?.id);
-      if (!disposed && action?.enabled !== false && !action?.nativeRole) action?.onSelect?.();
+      if (action?.enabled !== false && !action?.nativeRole) action?.onSelect?.();
     } catch (error) {
       announce(
         'This app version could not extend the menu. Drag the chat onto the left bar to pin it.',
