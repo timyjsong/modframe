@@ -2,6 +2,8 @@
 
 An unofficial Windows mod framework for the Codex desktop app. The Mods panel lets you turn individual mods on or off while the app is running. Each mod keeps its saved data when disabled.
 
+See the [product requirements](docs/requirements.md) for the v1 scope and the [Windows launch and update investigation](docs/windows-launch-and-updates.md) for the current release blockers.
+
 ## Try the manager
 
 With Node.js 22 or later installed, run the following from this checkout:
@@ -15,7 +17,7 @@ Open [the local preview](http://127.0.0.1:4173) and click **Mods**, the sliders 
 
 You can also open the built `dist/index.html` directly in Edge or Chrome. The file preview has its own saved settings.
 
-The preview runs the same renderer bundle intended for the desktop app against a small sample chat list. It stores data in this browser profile under the preview's origin. The standalone Rail Pins installation uses a separate pin store. This development milestone includes the manager and renderer bundle; desktop installation and migration of existing pins are future work.
+The preview runs the desktop renderer bundle against a sample chat list. It stores data in this browser profile under the preview's origin. The manager keeps its own pins.
 
 ## Try it in a separate native window
 
