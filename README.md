@@ -1,19 +1,49 @@
 # Codex Desktop Mods
 
-An unofficial framework in development for managing mods inside the Codex desktop app on Windows. Rail Pins is the first planned mod. It puts shortcuts to individual ChatGPT and Codex chats on the narrow navigation rail so they stay visible when the sidebar is collapsed.
+An unofficial Windows mod framework for the Codex desktop app. The Mods panel lets you turn individual mods on or off while the app is running. Each mod keeps its saved data when disabled.
 
-## Current code
+## Try the manager
 
-The repository starts with the pin data model and its tests from Rail Pins 1.4.2. The model keeps track of chat identity across hosts, saved routes and pin order. The in-app manager and framework runtime are planned.
-
-Run the tests from the repository root with Node.js:
+With Node.js 22 or later installed, run the following from this checkout:
 
 ```sh
-node --test mods/rail-pins/core.test.cjs
+npm ci
+npm run preview
 ```
 
-## First milestone
+Open [the local preview](http://127.0.0.1:4173) and click **Mods**, the sliders button on the narrow rail. The preview starts with two sample pins. Drag **Roadmap** onto the rail, change its position, then turn **Rail Pins** off. The pins disappear and **Sidebar Numbers** continues numbering the chat list. Turn Rail Pins on to restore the saved order. Reopening the preview at the same address restores each toggle.
 
-Open **Mods** inside the desktop app and switch Rail Pins off. Its buttons and menu actions should disappear immediately while a second mod continues working. Switch Rail Pins back on and the saved pins should return in their original order. Each toggle should retain its setting across app restarts.
+You can also open the built `dist/index.html` directly in Edge or Chrome. The file preview has its own saved settings.
 
-One runtime will discover local mods and manage their lifecycle. Each mod will own its UI and saved data. A shared adapter will handle the native app components used by multiple mods, giving maintainers one place to repair those integrations after desktop updates.
+The preview runs the same renderer bundle intended for the desktop app against a small sample chat list. It stores data in this browser profile under the preview's origin. The standalone Rail Pins installation uses a separate pin store. This development milestone includes the manager and renderer bundle; desktop installation and migration of existing pins are future work.
+
+## Try it in a separate native window
+
+On Windows with the ChatGPT desktop package installed, run `npm run desktop:dev`. The command opens the official app with a separate development profile under `%LOCALAPPDATA%\CodexDesktopMods\Development`. On first use, sign in there. **Mods** appears when the navigation rail mounts. Use the same command on subsequent launches to reuse that profile's pins and mod settings. Quit the development instance to end the session.
+
+## Add a bundled mod
+
+Create a directory under `mods/` with a manifest named `mod.json` and an entry named `index.js`. The next build discovers it automatically. The directory name must match the manifest ID.
+
+```json
+{
+  "id": "sidebar-numbers",
+  "name": "Sidebar Numbers",
+  "version": "0.1.0",
+  "defaultEnabled": true
+}
+```
+
+Export a synchronous `activate({ app, storage, signal })` function. Use the app adapter for shared native UI anchors. `storage.read()` and `storage.write(value)` read and write JSON under the mod's ID. An absent value reads as `undefined`. Bind event listeners to `signal`, and register cleanup as you acquire other resources. The runtime aborts that signal when the mod is disabled or its activation fails. Each activation receives a fresh signal. Bundled mods execute in the same renderer and are trusted code.
+
+Sidebar Numbers is a minimal example. Rail Pins also adapts native chat titles, activity indicators, and menus, which can change with desktop releases.
+
+## Verification
+
+```sh
+npm test
+```
+
+This builds `dist/desktop-mods.js`, runs the pin model and lifecycle tests, and exercises the manager in headless Edge. The browser test uses its own temporary profile and restarts the browser to check persistence. Set `DESKTOP_MODS_BROWSER=chrome` to use an installed Chrome instead.
+
+On Windows, `npm run test:native` checks a newly launched headless desktop process with disposable data. It verifies two-mod toggling if the fresh profile exposes a rail. If the app requires sign-in first, it checks that the manager stays dormant and reports the native interaction test as skipped.

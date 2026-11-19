@@ -1,0 +1,20 @@
+{
+  "name": "codex-desktop-mods",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "npm run build && node scripts/preview.mjs",
+    "desktop:dev": "npm run build && node scripts/desktop-dev.mjs",
+    "test:native": "npm run build && node scripts/desktop-dev.mjs --smoke",
+    "test": "npm run build && node --test mods/rail-pins/core.test.cjs tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.1",
+    "prettier": "3.10.1"
+  }
+}

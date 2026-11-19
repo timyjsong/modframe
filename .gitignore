@@ -8,3 +8,4 @@ pins.json.tmp
 *.p12
 /work/
 /outputs/
+/dist/
