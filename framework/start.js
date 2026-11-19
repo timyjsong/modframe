@@ -3,7 +3,7 @@ import { createRuntime } from './runtime.js';
 import { mountManager } from './manager.js';
 
 const instance = Symbol.for('codex-desktop-mods/runtime');
-export function start(mods) {
+export function start(mods, storage = window.localStorage) {
   if (window !== window.top || window[instance]) return;
   const scope = new AbortController();
   window[instance] = scope;
@@ -31,7 +31,7 @@ export function start(mods) {
     activate();
   }
   function activate() {
-    const runtime = createRuntime(mods, window.localStorage, app);
+    const runtime = createRuntime(mods, storage, app);
     scope.signal.addEventListener('abort', () => runtime.dispose(), { once: true });
     mountManager(runtime, app, scope.signal);
   }

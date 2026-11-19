@@ -27,20 +27,27 @@ for (const folder of folders
   catalog.push('{ ...' + JSON.stringify(manifest) + ', activate: ' + name + ' }');
 }
 
-await build({
-  absWorkingDir: root,
-  stdin: {
-    contents: imports.join('\n') + '\nstart([' + catalog.join(',\n') + ']);',
-    resolveDir: root,
-  },
-  outfile: 'dist/desktop-mods.js',
-  bundle: true,
-  format: 'iife',
-  platform: 'browser',
-  target: 'es2022',
-  legalComments: 'inline',
-  loader: { '.css': 'text' },
-});
+async function buildRenderer(filename, storage) {
+  await build({
+    absWorkingDir: root,
+    stdin: {
+      contents: imports.join('\n') + '\nstart([' + catalog.join(',\n') + '], ' + storage + ');',
+      resolveDir: root,
+    },
+    outfile: 'dist/' + filename,
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: 'es2022',
+    legalComments: 'inline',
+    loader: { '.css': 'text' },
+  });
+}
+
+await Promise.all([
+  buildRenderer('desktop-mods.js', 'window.localStorage'),
+  buildRenderer('native-smoke.js', 'window.sessionStorage'),
+]);
 
 await Promise.all(
   ['index.html', 'preview.css', 'preview.js'].map((file) =>

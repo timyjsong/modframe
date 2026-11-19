@@ -9,12 +9,18 @@ import { chromium } from 'playwright-core';
 
 if (process.platform !== 'win32')
   throw new Error('This test requires the Windows desktop package.');
-const bundle = await readFile(new URL('../dist/desktop-mods.js', import.meta.url), 'utf8');
-const smoke = process.argv.includes('--smoke');
-const root = smoke
+const signedInSmoke = process.argv.includes('--signed-in-smoke');
+const disposable = process.argv.includes('--smoke');
+const smoke = disposable || signedInSmoke;
+const bundle = await readFile(
+  new URL(smoke ? '../dist/native-smoke.js' : '../dist/desktop-mods.js', import.meta.url),
+  'utf8',
+);
+const waitForSignIn = process.argv.includes('--prepare-smoke');
+const root = disposable
   ? await mkdtemp(path.join(tmpdir(), 'desktop-mods-native-'))
   : path.join(process.env.LOCALAPPDATA, 'CodexDesktopMods', 'Development');
-if (smoke) assert.equal(path.dirname(path.resolve(root)), path.resolve(tmpdir()));
+if (disposable) assert.equal(path.dirname(path.resolve(root)), path.resolve(tmpdir()));
 const profile = path.join(root, 'chromium');
 await mkdir(profile, { recursive: true });
 const portFile = path.join(profile, 'DevToolsActivePort');
@@ -86,31 +92,67 @@ try {
   verified = true;
 
   const context = browser.contexts()[0];
-  let page;
-  for (let attempt = 0; attempt < 100 && !page; attempt++) {
-    page = context
+  const mainPages = () =>
+    context
       .pages()
-      .find(
-        (p) =>
-          p.url().split(/[?#]/)[0] === 'app://-/index.html' &&
-          !/avatar-overlay|detached-window/.test(p.url()),
+      .filter(
+        (candidate) =>
+          candidate.url().split(/[?#]/)[0] === 'app://-/index.html' &&
+          !/avatar-overlay|detached-window/.test(candidate.url()),
       );
-    if (!page) await delay(200);
-  }
-  assert.ok(page, 'Native main renderer did not open');
-  const mainOnly =
-    "if (window === window.top && location.protocol === 'app:' && location.host === '-' && location.pathname === '/index.html' && !/avatar-overlay|detached-window/.test(location.href)) {\n" +
-    bundle +
-    '\n}';
-  await context.addInitScript({ content: mainOnly });
-  if (!smoke) {
-    await page.evaluate(mainOnly);
-    console.log(
-      'Development profile opened. Mods appears on the navigation rail after sign-in. Quit the development instance to finish.',
+  async function findMain(requireRail, timeout) {
+    const until = Date.now() + timeout;
+    while (Date.now() < until) {
+      if (child.exitCode !== null || !browser.isConnected()) {
+        throw new Error(
+          'Dedicated development process disconnected during startup (exit code ' +
+            child.exitCode +
+            ').',
+        );
+      }
+      for (const candidate of mainPages()) {
+        if (
+          !requireRail ||
+          (await candidate
+            .locator('[data-app-navigation-rail] button[data-sidebar-destination]')
+            .first()
+            .isVisible()
+            .catch(() => false))
+        ) {
+          return candidate;
+        }
+      }
+      await delay(300);
+    }
+    throw new Error(
+      'Timed out waiting for ' +
+        (requireRail ? 'the development rail' : 'the development window') +
+        '.',
     );
-    await exited;
+  }
+  if (waitForSignIn) {
+    await findMain(false, 30000);
+    console.log('Development window ready for manual sign-in. Waiting for its native rail.');
+    await findMain(true, Infinity);
+    console.log(
+      'Development rail is visible. Closing the dedicated process for the headless handoff.',
+    );
   } else {
-    await smokeTest(page, mainOnly);
+    const page = await findMain(signedInSmoke, 60000);
+    const mainOnly =
+      "if (window === window.top && location.protocol === 'app:' && location.host === '-' && location.pathname === '/index.html' && !/avatar-overlay|detached-window/.test(location.href)) {\n" +
+      bundle +
+      '\n}';
+    if (!smoke) {
+      await context.addInitScript({ content: mainOnly });
+      await page.evaluate(mainOnly);
+      console.log(
+        'Development profile opened. Mods appears on the navigation rail after sign-in. Quit the development instance to finish.',
+      );
+      await exited;
+    } else {
+      await smokeTest(page, mainOnly);
+    }
   }
 } finally {
   if (verified && child.exitCode === null) await session.send('Browser.close').catch(() => {});
@@ -120,7 +162,7 @@ try {
     if (!closed) child.kill();
   }
   await exited;
-  if (smoke) await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  if (disposable) await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 
 async function smokeTest(page, mainOnly) {
@@ -128,6 +170,10 @@ async function smokeTest(page, mainOnly) {
   try {
     await rail.waitFor({ state: 'attached', timeout: 15000 });
   } catch (error) {
+    if (signedInSmoke)
+      throw new Error('The signed-in rail did not appear in the headless development profile.', {
+        cause: error,
+      });
     const signedOut = await page.evaluate(() =>
       /sign in|log in|continue with/i.test(document.body?.innerText ?? ''),
     );
@@ -144,9 +190,9 @@ async function smokeTest(page, mainOnly) {
   }
   await page.evaluate(() => {
     const key = 'codex-desktop-mods/v1/data/rail-pins';
-    if (window.__railPins || localStorage.getItem(key) !== null)
+    if (window.__railPins || sessionStorage.getItem(key) !== null)
       throw new Error('Expected a fresh test renderer.');
-    localStorage.setItem(
+    sessionStorage.setItem(
       key,
       JSON.stringify({
         schema: 1,
@@ -172,12 +218,23 @@ async function smokeTest(page, mainOnly) {
   });
   await page.evaluate(mainOnly);
   const pins = page.locator('[data-rail-pin]');
-  const labels = () =>
-    pins.evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')));
   const expected = ['Sample local chat', 'Sample ChatGPT chat'];
+  const checkPinOrder = async () => {
+    assert.ok(
+      await pins.evaluateAll(
+        (items, labels) =>
+          items.length === labels.length &&
+          items.every((item, index) => item.getAttribute('aria-label') === labels[index]),
+        expected,
+      ),
+      'The rail should display both sample pins in order',
+    );
+  };
   await pins.first().waitFor({ state: 'attached' });
-  assert.deepEqual(await labels(), expected);
-  await page.getByRole('button', { name: 'Mods', exact: true }).evaluate((b) => b.click());
+  await checkPinOrder();
+  const openManager = () =>
+    page.getByRole('button', { name: 'Mods', exact: true }).evaluate((b) => b.click());
+  await openManager();
   const toggle = page.getByRole('switch', { name: 'Rail Pins' });
   const other = await page.locator('style[data-mod="sidebar-numbers"]').elementHandle();
   assert.ok(other);
@@ -185,9 +242,18 @@ async function smokeTest(page, mainOnly) {
   assert.equal(await pins.count(), 0);
   assert.ok(await other.evaluate((node) => node.isConnected));
   await toggle.evaluate((input) => input.click());
-  assert.deepEqual(await labels(), expected);
+  await checkPinOrder();
   assert.ok(await other.evaluate((node) => node.isConnected));
+  await toggle.evaluate((input) => input.click());
+  await page.addInitScript({ content: mainOnly });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openManager();
+  assert.equal(await toggle.isChecked(), false);
+  assert.equal(await pins.count(), 0);
+  assert.equal(await page.getByRole('switch', { name: 'Sidebar Numbers' }).isChecked(), true);
+  await toggle.evaluate((input) => input.click());
+  await checkPinOrder();
   console.log(
-    'Native manager toggled Rail Pins and restored both pins with Sidebar Numbers still mounted.',
+    'Native rail passed: toggles isolate Rail Pins, both pins retain their order, and the disabled setting survives a renderer reload.',
   );
 }

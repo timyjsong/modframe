@@ -47,3 +47,5 @@ npm test
 This builds `dist/desktop-mods.js`, runs the pin model and lifecycle tests, and exercises the manager in headless Edge. The browser test uses its own temporary profile and restarts the browser to check persistence. Set `DESKTOP_MODS_BROWSER=chrome` to use an installed Chrome instead.
 
 On Windows, `npm run test:native` checks a newly launched headless desktop process with disposable data. It verifies two-mod toggling if the fresh profile exposes a rail. If the app requires sign-in first, it checks that the manager stays dormant and reports the native interaction test as skipped.
+
+For a signed-in rail check, run `npm run test:native:signed-in` with the development instance closed. Sign in yourself in the development window. When the rail appears, the runner closes that window and reopens the same development profile headlessly. The test uses two synthetic pins and tab-scoped mod storage, verifies both toggles across a renderer reload, then closes the test process.
