@@ -3,3 +3,8 @@ node_modules/
 .env.*
 *.log
 pins.json
+pins.json.tmp
+*.pfx
+*.p12
+/work/
+/outputs/
