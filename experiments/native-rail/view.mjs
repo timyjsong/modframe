@@ -235,52 +235,33 @@ function prepareDashboard(views) {
 }
 
 function preparePin() {
-  const button = document.querySelector("button");
-  let id,
-    lastSelection,
-    pending = null;
+  const key = element("[data-pin]").dataset.pin;
+  const button = element("button");
+  let pending = false;
   async function open() {
-    if (!id || pending === id) return;
-    const target = id;
-    pending = target;
+    if (pending || document.visibilityState !== "visible") return;
+    pending = true;
     button.hidden = false;
     status.textContent = "Opening chat…";
     try {
-      const response = await app.openLink({ url: "codex://threads/" + target });
+      const { id } = await call("resolve_pin", { key });
+      if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))
+        throw Error("Invalid destination");
+      if (document.visibilityState !== "visible") return;
+      const response = await app.openLink({ url: "codex://threads/" + id });
       if (response?.isError) throw Error();
-      if (id === target)
-        status.textContent = "If the chat hasn’t appeared, open it again.";
+      status.textContent = "If the chat hasn’t appeared, open it again.";
     } catch {
-      if (id === target)
-        status.textContent = "ChatGPT could not open this chat.";
+      status.textContent =
+        "This chat could not be opened. Check that its pin is still enabled.";
     } finally {
-      if (pending === target) pending = null;
+      pending = false;
     }
   }
   button.onclick = open;
-  app.ontoolresult = ({ structuredContent, isError }) => {
-    if (
-      isError ||
-      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(
-        structuredContent?.id,
-      )
-    ) {
-      id = null;
-      button.hidden = true;
-      status.textContent = "This chat pin is unavailable.";
-      return;
-    }
-    id = structuredContent.id;
-    const selection = id + ":" + structuredContent.selectedAt;
-    if (selection === lastSelection) return;
-    lastSelection = selection;
-    // Restoring an old plugin view must not redirect the user away from their current chat.
-    const age = Date.now() - structuredContent.selectedAt;
-    if (age >= 0 && age < 30000) void open();
-    else {
-      status.textContent = "Pinned chat";
-      button.hidden = false;
-    }
+  return () => {
+    document.addEventListener("visibilitychange", open);
+    return open();
   };
 }
 const pinView = !!element("[data-pin]");

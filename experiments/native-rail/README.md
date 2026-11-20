@@ -28,6 +28,8 @@ npm run test:native:entry
 
 The test requires the signed-in development profile described in the [project README](../../README.md#verification). It looks for a pinned **Desktop Mods** button or opens the app's **Explore** menu and selects the installed entry. It checks that ChatGPT opens the plugin's guest view. It leaves the account's pin order alone and keeps the renderer mod bundle out of this test.
 
+To test a session icon already pinned to the narrow rail, use two disposable chats in the development profile. Name them `Rail Pins panel example` and `Rail Pins navigation control`. Save the former with the development plugin and use ChatGPT’s **Pin to sidebar** action. Run `node scripts/desktop-dev.mjs --native-session-pin` from the repository root. The check switches away and clicks the actual pin twice, verifies the active thread and host, and checks that the plugin view dismissed. It leaves rail placement alone. To check a connected remote host, use a pinned fixture named `Rail Pins remote example` and add `--remote-pin`.
+
 ## Check the original Start entry
 
 For a cold launch use a Windows profile where the experiment is intended to be available in normal use. ChatGPT can sync its sidebar preferences to the signed-in account.
@@ -40,6 +42,6 @@ For repeated builds, use [Windows Workbench](../../tools/windows-workbench/READM
 
 To remove the local experiment in the test session, run `codex plugin remove rail-entry@desktop-mods-experiments`, then `codex plugin marketplace remove desktop-mods-experiments`.
 
-The plugin is contributed by this repository. It registers an app-only global entry per saved chat. Selecting one asks ChatGPT to open its local thread link through the MCP Apps SDK. Reading the shared page alone does not navigate. Run `npm test` in this directory to check persistence, isolation, renames, removal and the navigation result across server restarts.
+The plugin registers an app-only global entry and a distinct UI resource for each saved chat. ChatGPT can reopen that resource without calling the entry tool a second time. When the view becomes visible, it resolves its opaque pin key against the current saved pins and asks the host to open the thread. Disabling the mod or removing a pin also disables navigation from a stale view. Run `npm test` in this directory to check persistence, resource identity, removal and mod isolation across server restarts.
 
 [OpenAI global sidebar entries](https://developers.openai.com/plugins/build/extensions) · [Local plugin packaging](https://developers.openai.com/plugins/build/plugins)

@@ -11,9 +11,10 @@ if (process.platform !== 'win32')
   throw new Error('This test requires the Windows desktop package.');
 const signedInSmoke = process.argv.includes('--signed-in-smoke');
 const checkNativeEntry = process.argv.includes('--native-entry');
+const checkSessionPin = process.argv.includes('--native-session-pin');
 const disposable = process.argv.includes('--smoke');
 const smoke = disposable || signedInSmoke;
-const headless = smoke || checkNativeEntry;
+const headless = smoke || checkNativeEntry || checkSessionPin;
 const waitForSignIn = process.argv.includes('--prepare-smoke');
 const root = disposable
   ? await mkdtemp(path.join(tmpdir(), 'desktop-mods-native-'))
@@ -131,7 +132,11 @@ try {
     }
     throw new Error('Timed out waiting for the development window.');
   }
-  if (checkNativeEntry) {
+  if (checkSessionPin) {
+    const { verifySessionPin } = await import('../tools/windows-workbench/session-pin.mjs');
+    const page = await findMain(true, 150000);
+    await verifySessionPin(page, { remote: process.argv.includes('--remote-pin') });
+  } else if (checkNativeEntry) {
     const page = await findMain(true, 60000);
     await verifyNativeEntry(page);
   } else if (waitForSignIn) {

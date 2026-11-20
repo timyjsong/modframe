@@ -23,7 +23,6 @@ const disabled = () => ({
 });
 const entries = new Map();
 const home = "ui://rail-entry/home.html";
-const pin = "ui://rail-entry/pin.html";
 const mimeType = "text/html;profile=mcp-app";
 const viewPath =
   process.env.DESKTOP_MODS_WORKBENCH_VIEW || path.join(__dirname, "view.js");
@@ -42,6 +41,29 @@ function uiEntry(title, resourceUri, type = "global") {
 function result(data) {
   return { content: [], structuredContent: data };
 }
+function registerPage(name, uri, template) {
+  return server.registerResource(name, uri, { mimeType }, () => {
+    const view = readFileSync(viewPath, "utf8").replace(
+      /<\/script/gi,
+      "<\\/script",
+    );
+    const text = template.replace(
+      "<!-- view -->",
+      () => `<script>${view}</script>`,
+    );
+    return { contents: [{ uri, mimeType, text }] };
+  });
+}
+function resolveDestination(key) {
+  if (!railEnabled()) return disabled();
+  const id = entries.get(key)?.id;
+  if (!id || !store.read(id))
+    return {
+      isError: true,
+      content: [{ type: "text", text: "This pin was removed." }],
+    };
+  return result({ id });
+}
 function refreshEntries() {
   const enabled = railEnabled();
   if (chatPanel.enabled !== enabled) {
@@ -50,30 +72,30 @@ function refreshEntries() {
   }
   const pins = enabled ? store.list() : [];
   const saved = new Set(pins.map((item) => item.id));
-  for (const [id, entry] of entries) {
-    if (!saved.has(id)) {
-      entry.remove();
-      entries.delete(id);
+  for (const [key, entry] of entries) {
+    if (!saved.has(entry.id)) {
+      entry.tool.remove();
+      entry.resource.remove();
+      entries.delete(key);
     }
   }
   for (const { id, title } of pins) {
-    const entry = entries.get(id);
+    const key = entryName(id);
+    const entry = entries.get(key);
     if (entry) {
-      if (entry.title !== title) entry.update({ title });
+      if (entry.tool.title !== title) entry.tool.update({ title });
       continue;
     }
-    entries.set(
-      id,
-      server.registerTool(entryName(id), uiEntry(title, pin), () => {
-        if (!railEnabled()) return disabled();
-        if (!store.read(id))
-          return {
-            isError: true,
-            content: [{ type: "text", text: "This pin was removed." }],
-          };
-        return result({ id, selectedAt: Date.now() });
-      }),
+    const uri = `ui://rail-entry/pins/${key}.html`;
+    const resource = registerPage(
+      key,
+      uri,
+      pinPage.replace("data-pin", `data-pin="${key}"`),
     );
+    const tool = server.registerTool(key, uiEntry(title, uri), () =>
+      resolveDestination(key),
+    );
+    entries.set(key, { id, resource, tool });
   }
   return result({ pins });
 }
@@ -163,6 +185,15 @@ server.registerTool(
   },
 );
 server.registerTool(
+  "resolve_pin",
+  {
+    _meta: appOnly,
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: { key: z.string().regex(/^pin_[0-9a-f]{32}$/) },
+  },
+  ({ key }) => resolveDestination(key),
+);
+server.registerTool(
   "list_pins",
   { _meta: appOnly, annotations: { readOnlyHint: true, openWorldHint: false } },
   refreshEntries,
@@ -200,20 +231,8 @@ for (const [name, uri, template] of [
     currentPage,
     managerPage.replace("<main>", "<main data-current>"),
   ],
-  ["pinned-chat", pin, pinPage],
 ]) {
-  server.registerResource(name, uri, { mimeType }, () => {
-    // Read on request so Workbench can test successive frontend builds in one installation.
-    const view = readFileSync(viewPath, "utf8").replace(
-      /<\/script/gi,
-      "<\\/script",
-    );
-    const text = template.replace(
-      "<!-- view -->",
-      () => `<script>${view}</script>`,
-    );
-    return { contents: [{ uri, mimeType, text }] };
-  });
+  registerPage(name, uri, template);
 }
 refreshEntries();
 server.connect(new StdioServerTransport()).catch(() => {

@@ -29,6 +29,7 @@ test(
     const page = await browser.newPage();
     const saved = [];
     const opened = [];
+    const fixtureKey = "pin_" + "a".repeat(32);
     let enabled = true;
     const catalog = () => ({
       content: [],
@@ -58,6 +59,12 @@ test(
       }
       assert.equal(method, "tools/call");
       const args = params.arguments;
+      if (params.name === "resolve_pin") {
+        assert.equal(args.key, fixtureKey);
+        return enabled
+          ? { content: [], structuredContent: { id: chat.id } }
+          : { isError: true, content: [] };
+      }
       if (params.name === "list_mods") return catalog();
       if (params.name === "set_mod_enabled") {
         assert.equal(args.id, "rail-pins");
@@ -88,7 +95,10 @@ test(
       const html =
         path === "/"
           ? "<!doctype html><body></body>"
-          : (path === "/pin" ? pinTemplate : template)
+          : (path === "/pin"
+              ? pinTemplate.replace("data-pin", `data-pin="${fixtureKey}"`)
+              : template
+            )
               .replace(
                 "<main>",
                 path === "/thread" ? "<main data-current>" : "<main>",
@@ -177,42 +187,35 @@ test(
       .getByRole("button", { name: "Remove saved chat", exact: true })
       .waitFor();
     assert.deepEqual(saved[1], { id: chat.id, fromCurrentChat: true });
+    await page.addInitScript(() => {
+      if (location.search === "?background")
+        Object.defineProperty(document, "visibilityState", {
+          value: "hidden",
+          configurable: true,
+        });
+    });
+    const background = await mount("/pin?background");
+    assert.deepEqual(opened, []);
+    await background.locator("main").evaluate(() => {
+      delete document.visibilityState;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await background
+      .getByText("If the chat hasn’t appeared, open it again.")
+      .waitFor();
     const pin = await mount("/pin");
-    const deliver = (id, selectedAt) =>
-      page.evaluate(
-        (data) => {
-          document
-            .querySelector("iframe")
-            .contentWindow.postMessage(
-              {
-                jsonrpc: "2.0",
-                method: "ui/notifications/tool-result",
-                params: { content: [], structuredContent: data },
-              },
-              "*",
-            );
-        },
-        { id, selectedAt },
-      );
-    const time = Date.now() - 1000;
-    await deliver(chat.id, time);
     await pin
       .getByText("If the chat hasn’t appeared, open it again.")
       .waitFor();
-    await deliver(chat.id, time);
-    await deliver(other.id, time + 1);
-    await pin.getByRole("button", { name: "Open chat" }).click();
-    await deliver(chat.id, time - 60000);
-    await pin.getByText("Pinned chat", { exact: true }).waitFor();
-    await pin.getByRole("button", { name: "Open chat" }).click();
-    await pin
+    const revisited = await mount("/pin");
+    await revisited
       .getByText("If the chat hasn’t appeared, open it again.")
       .waitFor();
-    assert.deepEqual(
-      opened,
-      [chat.id, other.id, other.id, chat.id].map(
-        (id) => "codex://threads/" + id,
-      ),
-    );
+    enabled = false;
+    await revisited.getByRole("button", { name: "Open chat" }).click();
+    await revisited
+      .getByText("This chat could not be opened.", { exact: false })
+      .waitFor();
+    assert.deepEqual(opened, Array(3).fill("codex://threads/" + chat.id));
   },
 );

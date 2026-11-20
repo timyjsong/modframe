@@ -39,6 +39,22 @@ With native plugin 0.4.0, the signed-in development app opened **Installed mods*
 
 Testing the standalone implementation against the same app build produced different results. Clicking its session icon left the active chat unchanged, while clicking the host's chat row selected it. The row title now sits inside a button, which the standalone drag handler excludes. Dragging that title onto the rail added nothing. Dragging an existing standalone pin away removed it.
 
+An actual pinned button exposed a separate issue in 0.4.0. On a return visit the host could reopen the plugin page without invoking its entry tool again. An isolated trace recorded two resource reads and one entry invocation. In 0.5.0 each pin has its own resource address. The active page looks up its destination when opened. In the signed-in development profile, two clicks on the same rail icon, each preceded by opening a different chat, selected the exact fixture thread and host. The original host rail order was restored. A connected remote chat and a cold production launch still require independent verification.
+
+## Which native contracts own each feature?
+
+| Feature | Integration to use | Compatibility check |
+| --- | --- | --- |
+| Windows startup, shutdown and updates | Install the manager as a local plugin and let the packaged application start it. | Launch the original Start entry and test an actual vendor update. The development harness uses explicit flags only in its isolated process. |
+| Manager, settings and chat actions | Use the documented global and thread plugin entrypoints. The manager owns each mod’s enabled preference and its settings dialog. | Open the manager and the current-chat action independently. Disabling a mod preserves its data. |
+| Local and remote conversation navigation | Send a Codex thread link through the plugin SDK. Package 26.1117.3838.0 parses an optional `hostId`. When it is absent, the router can look up the thread among connected hosts in its own catalog. | A visible active conversation must match the intended thread and host after the first click and after switching away and clicking again. |
+| Chat titles and running state | The documented app-server `thread/read` and `thread/list` provide metadata for the server being queried. Resolve metadata from the owning host. | Rename a saved chat and finish a turn in the background. A local lookup failure must never silently substitute a different host. |
+| Narrow-rail placement, drag and badges | ChatGPT owns its destination list, ordering and selection. The built-in Pinned thread section owns a separate sidebar list. The documented plugin API currently exposes neither a drop handler for chat rows nor an unread or running badge for arbitrary destination buttons. | Test each affordance on the narrow rail. Keep independent settings and saved data usable when a rail feature is unavailable. |
+
+The remote picker remains an open dependency. The manager’s local app-server sees its own threads. We have verified the desktop router’s host-aware link handling in the installed package, but have not verified a public plugin API for enumerating chats across its connected hosts. Avoid connecting to SSH hosts separately or copying the desktop catalog into a second index. A private ChatGPT conversation also needs its own supported navigation path.
+
+The [OpenAI desktop extension reference](https://developers.openai.com/plugins/build/extensions) describes the supported plugin surfaces. The [Codex app-server reference](https://learn.chatgpt.com/docs/app-server) documents thread metadata and the built-in Pinned section.
+
 ## Acceptance test for a real update
 
 The development runner and alias probe set `CODEX_SPARKLE_ENABLED=false` in their child processes. The inspected Windows build uses that flag for its in-app Store updater. A separate profile isolates renderer data, but launching the updater from either profile can replace a Store job for the same package. Recheck the flag when the vendor build changes.

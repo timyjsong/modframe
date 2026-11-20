@@ -92,7 +92,17 @@ test("saved chats are private to the profile and survive a server restart", asyn
   );
   const open = await restored.callTool({ name: entry, arguments: {} });
   assert.equal(open.structuredContent.id, id);
-  assert.ok(Number.isFinite(open.structuredContent.selectedAt));
+  const resolve = (client) =>
+    client.callTool({ name: "resolve_pin", arguments: { key: entry } });
+  assert.deepEqual((await resolve(restored)).structuredContent, { id });
+  assert.ok(tool._meta.ui.resourceUri.includes(entry));
+  const anotherId = "00000000-0000-4000-a000-000000000002";
+  await save(restored, anotherId, "Another chat");
+  const another = (await list(restored)).find(
+    (item) => item.name === entryName(anotherId),
+  );
+  assert.notEqual(another._meta.ui.resourceUri, tool._meta.ui.resourceUri);
+  await restored.callTool({ name: "remove_pin", arguments: { id: anotherId } });
 
   const secondWindow = await connect("one");
   const setEnabled = (client, enabled) =>
@@ -101,6 +111,7 @@ test("saved chats are private to the profile and survive a server restart", asyn
       arguments: { id: "rail-pins", enabled },
     });
   await setEnabled(restored, false);
+  assert.ok((await resolve(restored)).isError);
   assert.ok((await list(restored)).some((item) => item.name === "open_mods"));
   assert.ok(
     !(await list(restored)).some(
@@ -122,12 +133,14 @@ test("saved chats are private to the profile and survive a server restart", asyn
   });
   assert.equal(otherProfile.structuredContent.mods[0].enabled, true);
   await setEnabled(restored, true);
+  assert.deepEqual((await resolve(restored)).structuredContent, { id });
   assert.equal(
     (await restored.callTool({ name: entry, arguments: {} })).structuredContent
       .id,
     id,
   );
   await restored.callTool({ name: "remove_pin", arguments: { id } });
+  assert.ok((await resolve(secondWindow)).isError);
   assert.equal(
     (await list(restored)).some((item) => item.name === entry),
     false,
