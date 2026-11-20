@@ -83,6 +83,16 @@ npm run test:native:install
 
 The first command checks initialization with debugging disabled. The second uses a headless UI driver with the product renderer integration absent and exits unsuccessfully when the drop creates no pin. The third runs the positive control with the development integration.
 
+### Can one plugin destination own multiple chat pins?
+
+On package `26.1117.3838.0`, a test in the signed-in development profile sent two different local chat links from the same Mod Manager guest using the MCP Apps open-link request. Each request selected the exact disposable chat and owning host. The ordered list of native rail destination IDs stayed identical across both visits. Explore continued to list Mod Manager and neither chat. The app's own **Pin chat** button then marked one fixture's sidebar row as pinned. The narrow rail still had the same destinations. The test restored the fixture.
+
+The installed app derives a local plugin destination's identity from the connector or server, tool and entrypoint type. The chat URL and UI resource URI do not distinguish rail destinations. Both the narrow rail and Explore consume the available destination list. Giving each chat its own global tool, as in the earlier experiment, also gives it an Explore listing. Removing that destination from the available list removes what the rail would render for its ID.
+
+To support this interaction, the host would accept a dropped chat on the narrow rail, retain its chat kind, owning host and conversation ID, and expose that pin as a user shortcut independently of the plugin catalog. ChatGPT could then render, reorder and open it like other rail items. The host could implement this directly or expose it to a mod. The current plugin contract supports navigation to a chat and lacks this shortcut capability. [Desktop chat deep links](https://learn.chatgpt.com/docs/reference/commands) · [Plugin entrypoints](https://developers.openai.com/plugins/build/extensions)
+
+The plugin-only drop check requires a new native destination ID, two successful clicks back to the owning chat, a clean Explore menu and restoration of the previous rail order after drag-away. A working renderer-only control does not satisfy this check.
+
 ## Acceptance test for a real update
 
 The development runner and alias probe set `CODEX_SPARKLE_ENABLED=false` in their child processes. The inspected Windows build uses that flag for its in-app Store updater. A separate profile isolates renderer data, but launching the updater from either profile can replace a Store job for the same package. Recheck the flag when the vendor build changes.

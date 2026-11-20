@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openManagerGuest } from './manager-guest.mjs';
-import { verifySessionPin } from './session-pin.mjs';
+import { verifyPinNavigation, verifySessionPin } from './session-pin.mjs';
 
 const title = 'Rail Pins panel example';
 const control = 'Rail Pins navigation control';
@@ -33,9 +33,14 @@ async function drag(page, source, destination) {
   }
 }
 
-async function observePluginDrop(page, rail, source, drop) {
+async function observePluginDrop(page, rail, source, drop, verifyDestination) {
   const pin = rail.getByRole('button', { name: title, exact: true });
   assert.equal(await pin.count(), 0, 'The fixture must start without a rail button.');
+  const ids = () =>
+    rail
+      .locator('button[data-sidebar-destination]')
+      .evaluateAll((buttons) => buttons.map((button) => button.dataset.sidebarDestination));
+  const before = await ids();
   assert.ok(
     await page.evaluate(() => !window[Symbol.for('mod-manager.dev.rail')] && !window.__railPins),
     'A renderer mod is active in the plugin-only check.',
@@ -91,9 +96,23 @@ async function observePluginDrop(page, rail, source, drop) {
       'Gesture did not reach the expected locations.',
     );
     assert.ok(appeared, 'Installing the plugin did not give the chat a button on the narrow rail.');
-    const box = await rail.boundingBox();
-    await drag(page, pin, { x: box.x + box.width + 115, y: drop.y });
-    await pin.waitFor({ state: 'detached', timeout: 5000 });
+    try {
+      const id = await pin.getAttribute('data-sidebar-destination');
+      assert.ok(id && !before.includes(id), 'The new chat needs its own native rail destination.');
+      const after = await ids();
+      assert.equal(after.length, before.length + 1);
+      assert.deepEqual(
+        after.filter((item) => item !== id),
+        before,
+        'Existing rail items changed.',
+      );
+      await verifyDestination(pin);
+    } finally {
+      const box = await rail.boundingBox();
+      await drag(page, pin, { x: box.x + box.width + 115, y: drop.y });
+      await pin.waitFor({ state: 'detached', timeout: 5000 });
+      assert.deepEqual(await ids(), before, 'The original native rail order was not restored.');
+    }
   } finally {
     await trace.evaluate((t) => t.stop());
     await trace.dispose();
@@ -212,7 +231,20 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
     );
     const source = row(title).and(page.locator('[data-app-action-sidebar-thread-id="' + id + '"]'));
     if (pluginOnly) {
-      await observePluginDrop(page, rail, source.locator('[data-thread-title]').first(), drop);
+      await observePluginDrop(
+        page,
+        rail,
+        source.locator('[data-thread-title]').first(),
+        drop,
+        async (hostPin) => {
+          await verifyPinNavigation(page, hostPin, { title, targetId: id, hostId: 'local' });
+          try {
+            await explore();
+          } finally {
+            await page.keyboard.press('Escape');
+          }
+        },
+      );
       return;
     }
     await drag(page, source.locator('[data-thread-title]').first(), drop);

@@ -25,7 +25,7 @@ For daily use, install Rail Pins once, close Mod Manager, and drag a chat’s si
 
 ### Rail Pins acceptance checks
 
-- Prefer a pin that belongs to ChatGPT's actual rail. It should follow the host's placement, focus order, tooltip behavior, display scaling and accessibility. A separate Windows window drawn over the rail is a different UX and needs a separate decision.
+- Each chat pin must be a destination on ChatGPT's own narrow rail, with its own identity. It must follow the host's placement, focus order, tooltip behavior, display scaling and accessibility. The renderer prototype exercises gestures in development. Daily-use acceptance requires the native rail.
 - A click counts as navigation when the intended conversation becomes visible. Test two successive selections, including a return to a previously opened pin. The native rail passed for a local Codex chat in 0.5.0 and for a connected SSH chat in 0.6.0. Both checks matched the active thread and its owning host.
 - Drag a chat from its sidebar title onto the narrow rail, reorder it alongside a native destination, then release it away from the rail to unpin. Check that pinned chats remain accessible with the sidebar collapsed. The host handles reordering existing destinations. Its [documented extension surfaces](https://developers.openai.com/plugins/build/extensions) expose no drop callback for sidebar chat rows.
 - Verify local Codex, remote Codex and ChatGPT conversations separately. Renaming a chat, switching chats, and finishing a background turn should update its tooltip, selection, and activity indicator.

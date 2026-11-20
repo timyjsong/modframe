@@ -9,7 +9,6 @@ export async function verifySessionPin(
     title = remote ? "Rail Pins remote example" : "Rail Pins panel example",
   } = {},
 ) {
-  const control = "Rail Pins navigation control";
   const rows = page.locator("[data-app-action-sidebar-thread-row]");
   const row = (name) =>
     rows.and(page.getByRole("group", { name, exact: true }));
@@ -34,7 +33,19 @@ export async function verifySessionPin(
       destination === JSON.stringify(["local", hostId, targetId]),
   );
   assert.ok(target, "The pinned fixture must match a sidebar thread and host.");
-  const { targetId, hostId } = target;
+  await verifyPinNavigation(page, pin, { title, ...target });
+}
+
+export async function verifyPinNavigation(
+  page,
+  pin,
+  { title, targetId, hostId },
+) {
+  const control = "Rail Pins navigation control";
+  const other = page
+    .locator("[data-app-action-sidebar-thread-row]")
+    .and(page.getByRole("group", { name: control, exact: true }))
+    .first();
   const active = (name, id, host) =>
     page.waitForFunction(
       ({ name, id, host }) => {
@@ -53,7 +64,6 @@ export async function verifySessionPin(
     );
 
   for (let i = 0; i < 2; i++) {
-    const other = row(control).first();
     await other
       .locator("[data-thread-title]")
       .evaluate((title) => title.closest("button").click());
