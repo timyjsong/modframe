@@ -42,6 +42,8 @@ Sidebar Numbers is a minimal example. Rail Pins also adapts native chat titles, 
 
 ## Verification
 
+For repeated builds of the native sidebar plugin in a dedicated signed-in Windows session, see [Windows Workbench](tools/windows-workbench/README.md). After installing the experiment's dependencies, run `npm run test:workbench` to exercise its queue and native backend with disposable data.
+
 ```sh
 npm test
 ```

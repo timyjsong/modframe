@@ -11,6 +11,7 @@
     "desktop:dev": "npm run build && node scripts/desktop-dev.mjs",
     "test:native": "npm run build && node scripts/desktop-dev.mjs --smoke",
     "test:native:signed-in": "npm run build && node scripts/desktop-dev.mjs --prepare-smoke && node scripts/desktop-dev.mjs --signed-in-smoke",
+    "test:workbench": "npm --prefix experiments/native-rail run build && node --test tools/windows-workbench/*.test.mjs",
     "test": "npm run build && node --test mods/rail-pins/core.test.cjs tests/*.test.mjs"
   },
   "devDependencies": {

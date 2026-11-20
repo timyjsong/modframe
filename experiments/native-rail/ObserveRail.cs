@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Threading;
 using System.Windows.Automation;
 
@@ -46,18 +45,33 @@ internal static class ObserveRail
         }
     }
 
-    [MTAThread]
-    private static int Main(string[] args)
+    internal static int Run(string executable, bool requireCold)
     {
-        if (!String.Equals(Environment.UserName, "RailTest", StringComparison.OrdinalIgnoreCase))
-        {
-            Console.Error.WriteLine("Run this observer in the RailTest Windows session.");
-            return 2;
-        }
-        if (args.Length != 1 || !File.Exists(args[0])) return 2;
         int session = Process.GetCurrentProcess().SessionId;
         bool running, rail, item;
-        Inspect(session, args[0], out running, out rail, out item);
+        Inspect(session, executable, out running, out rail, out item);
+        if (requireCold && running)
+        {
+            // Ask only the dedicated session's app to close. It may stay in the tray.
+            foreach (Process process in Process.GetProcessesByName("ChatGPT"))
+            using (process)
+            {
+                try
+                {
+                    if (IsTestProcess(process, session, executable) && process.MainWindowHandle != IntPtr.Zero)
+                        process.CloseMainWindow();
+                }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+            }
+            var closing = Stopwatch.StartNew();
+            while (running && closing.Elapsed < TimeSpan.FromSeconds(12))
+            {
+                Thread.Sleep(500);
+                Inspect(session, executable, out running, out rail, out item);
+            }
+            if (running) { Console.WriteLine("already-running app-did-not-exit"); return 1; }
+        }
         string launch = running ? "already-running" : "registered-Start-entry";
         string result = "rail-unobserved";
         try
@@ -66,12 +80,11 @@ internal static class ObserveRail
             {
                 using (Process.Start("explorer.exe", @"shell:AppsFolder\" + AppId)) { }
             }
-            Console.WriteLine("Sign in to ChatGPT here if needed. You may then switch users.");
             var elapsed = Stopwatch.StartNew();
             var railVisible = new Stopwatch();
             while (elapsed.Elapsed < TimeSpan.FromMinutes(15))
             {
-                Inspect(session, args[0], out running, out rail, out item);
+                Inspect(session, executable, out running, out rail, out item);
                 if (item) { result = "plugin-button-visible"; break; }
                 if (rail) railVisible.Start(); else railVisible.Reset();
                 if (railVisible.Elapsed >= TimeSpan.FromSeconds(45))
@@ -86,10 +99,7 @@ internal static class ObserveRail
         {
             result = "observation-error";
         }
-        string directory = Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments);
-        string name = "DesktopMods-RailTest-result-" + Guid.NewGuid().ToString("N") + ".txt";
-        File.WriteAllLines(Path.Combine(directory, name), new[] { launch, result });
-        Console.WriteLine(result);
+        Console.WriteLine(launch + " " + result);
         return result == "plugin-button-visible" ? 0 : 1;
     }
 }

@@ -10,7 +10,7 @@ Use a dedicated Windows user. The same ChatGPT account can be used for read-only
 2. In the test Windows session, run `codex plugin marketplace add .` from the built marketplace. Then run `codex plugin add rail-entry@desktop-mods-experiments`. Both commands use the test user's normal Codex home.
 3. In the dedicated Windows session, launch **ChatGPT** from its original Start entry and sign in. Check whether **Desktop Mods** appears on the narrow rail. Finding the plugin in customization alone leaves rail visibility unverified.
 
-The Windows test kit includes a read-only observer compiled from [ObserveRail.cs](ObserveRail.cs). Setup starts it in the standard `RailTest` Windows session. It activates the registered shell entry if necessary, waits for the native **App navigation** landmark, and looks for a visible **Desktop Mods** button within it. It records whether the app was already running. A locked session or an unavailable accessibility tree can make the observation inconclusive. Reports contain only the launch type and outcome. A second Windows profile shares the installed Windows package, so a real update test still needs a separate machine or VM.
+For repeated builds, use [Windows Workbench](../../tools/windows-workbench/README.md). Its observer looks for the test button inside the native **App navigation** landmark and records whether the app was already running.
 
 To remove the local experiment in the test session, run `codex plugin remove rail-entry@desktop-mods-experiments`, then `codex plugin marketplace remove desktop-mods-experiments`.
 
