@@ -31,6 +31,8 @@ Keep the explicit connection in the development runner. Before building an insta
 
 ## Acceptance test for a real update
 
+The development runner and alias probe set `CODEX_SPARKLE_ENABLED=false` in their child processes. The inspected Windows build uses that flag for its in-app Store updater. A separate profile isolates renderer data, but launching the updater from either profile can replace a Store job for the same package. Recheck the flag when the vendor build changes.
+
 Use a disposable Windows machine or VM on the normal release channel. A separate chat profile on the same Windows installation still shares the installed app package.
 
 1. Start with a vendor version eligible for an update. Record the package family and version, app build, and channel. Verify a stock launch and update offer as a baseline. Keep a VM snapshot so the candidate integration can be tested against the same transition.

@@ -36,6 +36,7 @@ function Test-NativeAlias([bool]$withConnection) {
     $start.WindowStyle = 'Hidden'
     $start.EnvironmentVariables['CODEX_HOME'] = Join-Path $root 'codex'
     $start.EnvironmentVariables['CODEX_ELECTRON_USER_DATA_PATH'] = Join-Path $root 'electron'
+    $start.EnvironmentVariables['CODEX_SPARKLE_ENABLED'] = 'false'
     $start.Arguments = "--headless=new --no-startup-window --no-first-run --user-data-dir=`"$profile`""
     if ($withConnection) {
         $start.Arguments += ' --remote-debugging-port=0 --remote-debugging-address=127.0.0.1'

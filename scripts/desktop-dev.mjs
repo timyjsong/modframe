@@ -52,6 +52,8 @@ const child = spawn(
       ...process.env,
       CODEX_HOME: path.join(root, 'codex'),
       CODEX_ELECTRON_USER_DATA_PATH: path.join(root, 'electron'),
+      // Windows Store updates are shared across all profiles of the installed package.
+      CODEX_SPARKLE_ENABLED: 'false',
     },
   },
 );
