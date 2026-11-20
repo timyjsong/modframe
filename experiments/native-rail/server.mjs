@@ -2,41 +2,119 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { entryName, label, pinStore, threadId, threadLink } from "./pins.mjs";
+import managerPage from "./manager.html";
+import pinPage from "./pin.html";
+import { version } from "./plugins/rail-entry/plugin.json";
 
-const server = new McpServer({ name: "rail-entry", version: "0.1.0" });
-const uri = "ui://rail-entry/home.html";
+const server = new McpServer({ name: "rail-entry", version });
+const dataRoot = process.env.DESKTOP_MODS_DATA;
+if (!dataRoot || !path.isAbsolute(dataRoot))
+  throw new Error("The plugin data directory is unavailable.");
+const store = pinStore(path.join(dataRoot, "pins"));
+const entries = new Map();
+const home = "ui://rail-entry/home.html";
+const pin = "ui://rail-entry/pin.html";
 const mimeType = "text/html;profile=mcp-app";
-// Workbench replaces only the browser resource between builds. Read it on each request.
 const viewPath =
   process.env.DESKTOP_MODS_WORKBENCH_VIEW || path.join(__dirname, "view.js");
-function page() {
-  const view = readFileSync(viewPath, "utf8").replace(
-    /<\/script/gi,
-    "<\\/script",
-  );
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Desktop Mods</title>
-<main><h1>Desktop Mods</h1><p>Opening the plugin…</p></main><script>${view}</script></html>`;
-}
+const appOnly = { ui: { visibility: ["app"] } };
 
-server.registerTool(
-  "open_mods",
-  {
-    title: "Desktop Mods",
-    description: "Open the desktop mod framework test page.",
+function globalEntry(title, resourceUri) {
+  return {
+    title,
     annotations: { readOnlyHint: true, openWorldHint: false },
     _meta: {
-      ui: { resourceUri: uri, visibility: ["app"] },
+      ui: { resourceUri, visibility: ["app"] },
       "openai/ui": { entrypoints: [{ type: "global" }] },
     },
-  },
-  () => ({ content: [{ type: "text", text: "Desktop Mods" }] }),
+  };
+}
+function result(data) {
+  return { content: [], structuredContent: data };
+}
+function refreshEntries() {
+  const pins = store.list();
+  const saved = new Set(pins.map((item) => item.id));
+  for (const [id, entry] of entries) {
+    if (!saved.has(id)) {
+      entry.remove();
+      entries.delete(id);
+    }
+  }
+  for (const { id, title } of pins) {
+    const entry = entries.get(id);
+    if (entry) {
+      if (entry.title !== title) entry.update({ title });
+      continue;
+    }
+    entries.set(
+      id,
+      server.registerTool(entryName(id), globalEntry(title, pin), () => {
+        if (!store.read(id))
+          return {
+            isError: true,
+            content: [{ type: "text", text: "This pin was removed." }],
+          };
+        return result({ id, selectedAt: Date.now() });
+      }),
+    );
+  }
+  return result({ pins });
+}
+server.registerTool(
+  "open_mods",
+  globalEntry("Desktop Mods", home),
+  refreshEntries,
 );
-
-server.registerResource("desktop-mods", uri, { mimeType }, () => ({
-  contents: [{ uri, mimeType, text: page() }],
-}));
-
-server.connect(new StdioServerTransport()).catch((error) => {
-  console.error(error.message);
+server.registerTool(
+  "list_pins",
+  { _meta: appOnly, annotations: { readOnlyHint: true, openWorldHint: false } },
+  refreshEntries,
+);
+server.registerTool(
+  "save_pin",
+  {
+    _meta: appOnly,
+    inputSchema: { link: threadLink, title: label },
+    annotations: { destructiveHint: false, openWorldHint: false },
+  },
+  ({ link, title }) => {
+    store.save(link, title);
+    return refreshEntries();
+  },
+);
+server.registerTool(
+  "remove_pin",
+  {
+    _meta: appOnly,
+    inputSchema: { id: threadId },
+    annotations: { openWorldHint: false },
+  },
+  ({ id }) => {
+    store.remove(id);
+    return refreshEntries();
+  },
+);
+for (const [name, uri, template] of [
+  ["desktop-mods", home, managerPage],
+  ["pinned-chat", pin, pinPage],
+]) {
+  server.registerResource(name, uri, { mimeType }, () => {
+    // Read on request so Workbench can test successive frontend builds in one installation.
+    const view = readFileSync(viewPath, "utf8").replace(
+      /<\/script/gi,
+      "<\\/script",
+    );
+    const text = template.replace(
+      "<!-- view -->",
+      () => `<script>${view}</script>`,
+    );
+    return { contents: [{ uri, mimeType, text }] };
+  });
+}
+refreshEntries();
+server.connect(new StdioServerTransport()).catch(() => {
+  console.error("Could not start Desktop Mods.");
   process.exitCode = 1;
 });

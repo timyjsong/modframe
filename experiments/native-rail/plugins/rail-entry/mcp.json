@@ -5,7 +5,8 @@
       "type": "stdio",
       "command": "node",
       "args": ["./dist/server.cjs"],
-      "cwd": "${PLUGIN_ROOT}"
+      "cwd": "${PLUGIN_ROOT}",
+      "env": { "DESKTOP_MODS_DATA": "${PLUGIN_DATA}" }
     }
   }
 }

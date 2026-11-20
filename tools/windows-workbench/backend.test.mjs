@@ -36,6 +36,7 @@ test(
     const config = JSON.parse(await readFile(configPath, "utf8"));
     const viewPath = path.join(root, "view.js");
     config.mcpServers["rail-entry"].env = {
+      ...config.mcpServers["rail-entry"].env,
       DESKTOP_MODS_WORKBENCH_VIEW: viewPath,
     };
     await writeFile(configPath, JSON.stringify(config));

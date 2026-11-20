@@ -106,6 +106,7 @@ async function ensurePlugin(cli) {
   const configFile = path.join(plugin, "mcp.json");
   const config = JSON.parse(await readFile(configFile, "utf8"));
   config.mcpServers["rail-entry"].env = {
+    ...config.mcpServers["rail-entry"].env,
     DESKTOP_MODS_WORKBENCH_VIEW: viewPath,
   };
   await writeFile(configFile, JSON.stringify(config));

@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "rail-entry",
-  "version": "0.1.0",
-  "description": "A single native sidebar entry for testing desktop launch behavior."
+  "version": "0.2.0",
+  "description": "Save local Codex chats as entries in ChatGPT's native sidebar."
 }

@@ -1,6 +1,8 @@
 # Native sidebar entry experiment
 
-This plugin advertises one global entry named **Desktop Mods**. ChatGPT owns its button, placement, and pin state. Opening it displays a small page that connects to the host through the MCP Apps SDK.
+**Desktop Mods** adds local Codex chats to ChatGPT's Explore menu. Open the manager, paste a local thread ID or a `codex://threads/…` link, enter a name, and choose **Save chat**. In Explore, use the saved entry's **Pin to sidebar** action. Select the entry to open the chat. If an updated entry has yet to appear in Explore, check again at the next normal launch.
+
+The plugin stores the chosen names and thread IDs in its profile-specific plugin data directory. ChatGPT owns the rail buttons and their placement. Saving the same thread with a different name updates its label. Removing it in the manager removes its destination. This prototype accepts local Codex threads. Private ChatGPT conversation navigation, automatic renames, activity indicators, and dragging a chat onto the rail remain separate milestones.
 
 ## Check the entry from your usual Windows session
 
@@ -36,6 +38,6 @@ For repeated builds, use [Windows Workbench](../../tools/windows-workbench/READM
 
 To remove the local experiment in the test session, run `codex plugin remove rail-entry@desktop-mods-experiments`, then `codex plugin marketplace remove desktop-mods-experiments`.
 
-The plugin is a sample contributed by this repository. The host's sidebar integration is supplied by ChatGPT. The sample exercises opening a plugin page. The existing Rail Pins renderer needs a separate integration to add individual chats to the host rail on a normal launch.
+The plugin is contributed by this repository. It registers an app-only global entry per saved chat. Selecting one asks ChatGPT to open its local thread link through the MCP Apps SDK. Reading the shared page alone does not navigate. Run `npm test` in this directory to check persistence, isolation, renames, removal and the navigation result across server restarts.
 
 [OpenAI global sidebar entries](https://developers.openai.com/plugins/build/extensions) · [Local plugin packaging](https://developers.openai.com/plugins/build/plugins)
