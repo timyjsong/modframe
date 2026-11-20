@@ -63,6 +63,26 @@ The native plugin now exposes one global destination, **Mod Manager**. Its guest
 
 The signed-in development test installed Rail Pins, closed Mod Manager, dragged a local Codex chat onto the narrow rail and returned to that same chat twice from another chat. Disable/re-enable restored the saved pin, and dragging it away removed it. Explore exposed only the manager throughout. These gestures currently depend on the development connection. A stock Start launch and vendor-driven update remain separate release checks.
 
+## Plugin-only launch and the native drop
+
+On Windows package `26.1117.3838.0` the packaged executable started the installed Mod Manager server in the signed-in development profile with no debugging arguments. The server refreshed its own initialization marker after the new process started. The test launched the package alias headlessly with a separate profile. Cold activation by clicking the original Start entry remains a separate acceptance check.
+
+In a second run, the native Mod Manager guest installed Rail Pins. With the manager closed, the test dragged a disposable local chat from its sidebar title onto the narrow rail. It observed pointer-down on the title and pointer-up over the rail. There was no browser drag-start event and no new chat button. The test driver only supplied input and observed the page. It verified that neither the development rail implementation nor standalone Rail Pins was active. The same fixture passed install, drag, navigation, toggle and unpin when the development implementation was active.
+
+The inspected rail reorder handler resolves both the dragged ID and the target ID against the list of existing navigation destinations. A chat row outside that list cannot become a new destination through that handler. The [plugin extensions reference](https://developers.openai.com/plugins/build/extensions) exposes a sidebar app entry, a conversation panel and other plugin surfaces. It describes no subscription to chat-row drops or registration of per-chat rail pins outside Explore. [Plugin lifecycle hooks](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks) run at Codex lifecycle events and have their own trust flow.
+
+Keep discovery, settings and installation in the native plugin. The missing integration belongs at the boundary between a chat row and the host rail. The acceptance criterion is a host-owned pin created by the drop, usable after closing Mod Manager. A helper starting automatically establishes process lifetime only. A Windows-drawn overlay would own its own placement, keyboard focus, accessibility, drag handling and status updates.
+
+To repeat, close the development app and use the [signed-in test fixtures](../experiments/native-rail/README.md#repeat-the-acceptance-checks). Run the checks sequentially from the repository root.
+
+```powershell
+powershell.exe -NoProfile -File tools/windows-workbench/plugin-start.ps1
+npm run probe:native:drop
+npm run test:native:install
+```
+
+The first command checks initialization with debugging disabled. The second uses a headless UI driver with the product renderer integration absent and exits unsuccessfully when the drop creates no pin. The third runs the positive control with the development integration.
+
 ## Acceptance test for a real update
 
 The development runner and alias probe set `CODEX_SPARKLE_ENABLED=false` in their child processes. The inspected Windows build uses that flag for its in-app Store updater. A separate profile isolates renderer data, but launching the updater from either profile can replace a Store job for the same package. Recheck the flag when the vendor build changes.

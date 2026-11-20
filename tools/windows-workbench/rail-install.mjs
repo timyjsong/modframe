@@ -33,7 +33,74 @@ async function drag(page, source, destination) {
   }
 }
 
-export async function verifyInstall(page, endpoint, pid) {
+async function observePluginDrop(page, rail, source, drop) {
+  const pin = rail.getByRole('button', { name: title, exact: true });
+  assert.equal(await pin.count(), 0, 'The fixture must start without a rail button.');
+  assert.ok(
+    await page.evaluate(() => !window[Symbol.for('mod-manager.dev.rail')] && !window.__railPins),
+    'A renderer mod is active in the plugin-only check.',
+  );
+  // Record event kinds during this one gesture. Do not read drag payloads.
+  const trace = await source.evaluateHandle((el) => {
+    const signal = new AbortController();
+    const result = {
+      pressedChat: false,
+      releasedOverRail: false,
+      browserDrag: false,
+      transferTypes: [],
+    };
+    el.addEventListener(
+      'pointerdown',
+      () => {
+        result.pressedChat = true;
+      },
+      { capture: true, signal: signal.signal },
+    );
+    window.addEventListener(
+      'pointerup',
+      (e) => {
+        result.releasedOverRail = !!document
+          .elementFromPoint(e.clientX, e.clientY)
+          ?.closest('[data-app-navigation-rail]');
+      },
+      { capture: true, signal: signal.signal },
+    );
+    window.addEventListener(
+      'dragstart',
+      (e) => {
+        result.browserDrag = true;
+        result.transferTypes = Array.from(e.dataTransfer?.types ?? []);
+      },
+      { capture: true, signal: signal.signal },
+    );
+    return { result, stop: () => signal.abort() };
+  });
+  try {
+    await drag(page, source, drop);
+    const appeared = await pin.waitFor({ state: 'visible', timeout: 5000 }).then(
+      () => true,
+      (e) => {
+        if (e.name === 'TimeoutError') return false;
+        throw e;
+      },
+    );
+    const result = await trace.evaluate((t) => t.result);
+    console.log('Plugin-only rail gesture:', JSON.stringify({ ...result, pinAppeared: appeared }));
+    assert.ok(
+      result.pressedChat && (result.releasedOverRail || result.browserDrag),
+      'Gesture did not reach the expected locations.',
+    );
+    assert.ok(appeared, 'Installing the plugin did not give the chat a button on the narrow rail.');
+    const box = await rail.boundingBox();
+    await drag(page, pin, { x: box.x + box.width + 115, y: drop.y });
+    await pin.waitFor({ state: 'detached', timeout: 5000 });
+  } finally {
+    await trace.evaluate((t) => t.stop());
+    await trace.dispose();
+  }
+}
+
+export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } = {}) {
   const rail = page.locator('[data-app-navigation-rail]');
   const section = rail.locator('[data-rail-pins-section]');
   const pin = rail
@@ -122,7 +189,7 @@ export async function verifyInstall(page, endpoint, pid) {
     ui.close();
     ui = undefined;
     await leaveManager();
-    await section.waitFor({ state: 'attached' });
+    if (!pluginOnly) await section.waitFor({ state: 'attached' });
     await row(title).first().waitFor();
     await row(control).first().waitFor();
     const candidates = await row(title).evaluateAll((nodes) =>
@@ -144,6 +211,10 @@ export async function verifyInstall(page, endpoint, pid) {
       await rail.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), drop),
     );
     const source = row(title).and(page.locator('[data-app-action-sidebar-thread-id="' + id + '"]'));
+    if (pluginOnly) {
+      await observePluginDrop(page, rail, source.locator('[data-thread-title]').first(), drop);
+      return;
+    }
     await drag(page, source.locator('[data-thread-title]').first(), drop);
     await pin.waitFor();
     assert.equal(await pin.getAttribute('data-rail-pin'), key);

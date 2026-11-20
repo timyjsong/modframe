@@ -14,15 +14,23 @@ const managerHeadless = process.argv.includes('--headless-manager');
 const devManager =
   process.argv.length === 2 || process.argv.includes('--mod-manager') || managerHeadless;
 const checkInstall = process.argv.includes('--test-install');
+const probePluginDrop = process.argv.includes('--probe-plugin-drop');
 const checkNativeEntry = process.argv.includes('--native-entry');
 const checkSessionPin = process.argv.includes('--native-session-pin');
 const disposable = process.argv.includes('--smoke');
 const smoke = disposable || signedInSmoke;
-const headless = smoke || checkNativeEntry || checkInstall || checkSessionPin || managerHeadless;
+const headless =
+  smoke ||
+  checkNativeEntry ||
+  checkInstall ||
+  probePluginDrop ||
+  checkSessionPin ||
+  managerHeadless;
 const waitForSignIn = process.argv.includes('--prepare-smoke');
 if (
   !devManager &&
   !checkInstall &&
+  !probePluginDrop &&
   !checkSessionPin &&
   !checkNativeEntry &&
   !waitForSignIn &&
@@ -145,7 +153,10 @@ try {
     }
     throw new Error('Timed out waiting for the development window.');
   }
-  if (devManager || checkInstall || checkSessionPin) {
+  if (probePluginDrop) {
+    const { verifyInstall } = await import('../tools/windows-workbench/rail-install.mjs');
+    await verifyInstall(await findMain(true, 150000), endpoint, child.pid, { pluginOnly: true });
+  } else if (devManager || checkInstall || checkSessionPin) {
     const { runDevRail } = await import('../tools/windows-workbench/dev-rail.mjs');
     const page = await findMain(true, 150000);
     const shutdown = new AbortController();
