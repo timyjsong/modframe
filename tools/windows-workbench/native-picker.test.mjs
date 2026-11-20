@@ -8,9 +8,10 @@ test(
   { skip: process.platform !== "win32" },
   async (t) => {
     const root = new URL("../../experiments/native-rail/", import.meta.url);
-    const [template, source] = await Promise.all([
+    const [template, source, pinTemplate] = await Promise.all([
       readFile(new URL("manager.html", root), "utf8"),
       readFile(new URL("plugins/rail-entry/dist/view.js", root), "utf8"),
+      readFile(new URL("pin.html", root), "utf8"),
     ]);
     const chat = {
       id: "00000000-0000-4000-a000-000000000001",
@@ -27,16 +28,42 @@ test(
     t.after(() => browser.close());
     const page = await browser.newPage();
     const saved = [];
+    const opened = [];
+    let enabled = true;
+    const catalog = () => ({
+      content: [],
+      structuredContent: {
+        mods: [
+          {
+            id: "rail-pins",
+            name: "Rail Pins",
+            version: "0.4.0",
+            description: "Local chat shortcuts",
+            enabled,
+          },
+        ],
+      },
+    });
     await page.exposeFunction("handleWidgetRequest", ({ method, params }) => {
       if (method === "ui/initialize")
         return {
           protocolVersion: params.protocolVersion,
           hostInfo: { name: "Test host", version: "1" },
-          hostCapabilities: { serverTools: {} },
+          hostCapabilities: { serverTools: {}, openLinks: {} },
           hostContext: { theme: "light" },
         };
+      if (method === "ui/open-link") {
+        opened.push(params.url);
+        return {};
+      }
       assert.equal(method, "tools/call");
       const args = params.arguments;
+      if (params.name === "list_mods") return catalog();
+      if (params.name === "set_mod_enabled") {
+        assert.equal(args.id, "rail-pins");
+        enabled = args.enabled;
+        return catalog();
+      }
       if (params.name === "list_pins")
         return { content: [], structuredContent: { pins: [] } };
       if (params.name === "find_chats")
@@ -61,7 +88,7 @@ test(
       const html =
         path === "/"
           ? "<!doctype html><body></body>"
-          : template
+          : (path === "/pin" ? pinTemplate : template)
               .replace(
                 "<main>",
                 path === "/thread" ? "<main data-current>" : "<main>",
@@ -80,6 +107,11 @@ test(
       await page.evaluate((path) => {
         const frame = document.createElement("iframe");
         window.addEventListener("message", async ({ data, source }) => {
+          if (
+            source === frame.contentWindow &&
+            data.method === "ui/notifications/initialized"
+          )
+            frame.dataset.connected = "true";
           if (source !== frame.contentWindow || data.id == null || !data.method)
             return;
           const result = await window.handleWidgetRequest(data);
@@ -88,10 +120,31 @@ test(
         frame.src = path;
         document.body.append(frame);
       }, path);
+      await page.locator('iframe[data-connected="true"]').waitFor();
       return page.frameLocator("iframe");
     }
     const picker = await mount("/manager");
-    assert.equal(await picker.locator("input:not([type=search])").count(), 0);
+    await picker.getByRole("heading", { name: "Installed mods" }).waitFor();
+    assert.equal(await picker.getByRole("searchbox").count(), 0);
+    const toggle = picker.getByRole("switch", { name: "Enable Rail Pins" });
+    await toggle.uncheck();
+    await picker.getByText("Rail Pins disabled.", { exact: false }).waitFor();
+    assert.equal(
+      await picker
+        .getByRole("button", { name: "Rail Pins settings" })
+        .isDisabled(),
+      true,
+    );
+    await toggle.check();
+    await picker.getByRole("button", { name: "Rail Pins settings" }).click();
+    await picker.getByRole("dialog", { name: "Rail Pins" }).waitFor();
+    assert.equal(
+      await picker
+        .getByRole("dialog")
+        .locator("input:not([type=search])")
+        .count(),
+      0,
+    );
     await picker.getByRole("searchbox").fill("Second");
     await picker.getByRole("button", { name: "Search", exact: true }).click();
     await picker
@@ -99,23 +152,23 @@ test(
       .click();
     await picker.getByText("Saved to Explore.", { exact: true }).waitFor();
     assert.deepEqual(saved, [{ id: other.id }]);
+    await picker.getByRole("button", { name: "Done" }).click();
+    assert.equal(await picker.getByRole("dialog").count(), 0);
 
     const panel = await mount("/thread");
     await panel.getByText("Opening this chat…", { exact: true }).waitFor();
     await page.evaluate((chat) => {
-      document
-        .querySelector("iframe")
-        .contentWindow.postMessage(
-          {
-            jsonrpc: "2.0",
-            method: "ui/notifications/tool-result",
-            params: {
-              content: [],
-              structuredContent: { current: chat, saved: false },
-            },
+      document.querySelector("iframe").contentWindow.postMessage(
+        {
+          jsonrpc: "2.0",
+          method: "ui/notifications/tool-result",
+          params: {
+            content: [],
+            structuredContent: { current: chat, saved: false },
           },
-          "*",
-        );
+        },
+        "*",
+      );
     }, chat);
     await panel
       .getByRole("button", { name: "Save this chat", exact: true })
@@ -124,5 +177,42 @@ test(
       .getByRole("button", { name: "Remove saved chat", exact: true })
       .waitFor();
     assert.deepEqual(saved[1], { id: chat.id, fromCurrentChat: true });
+    const pin = await mount("/pin");
+    const deliver = (id, selectedAt) =>
+      page.evaluate(
+        (data) => {
+          document
+            .querySelector("iframe")
+            .contentWindow.postMessage(
+              {
+                jsonrpc: "2.0",
+                method: "ui/notifications/tool-result",
+                params: { content: [], structuredContent: data },
+              },
+              "*",
+            );
+        },
+        { id, selectedAt },
+      );
+    const time = Date.now() - 1000;
+    await deliver(chat.id, time);
+    await pin
+      .getByText("If the chat hasn’t appeared, open it again.")
+      .waitFor();
+    await deliver(chat.id, time);
+    await deliver(other.id, time + 1);
+    await pin.getByRole("button", { name: "Open chat" }).click();
+    await deliver(chat.id, time - 60000);
+    await pin.getByText("Pinned chat", { exact: true }).waitFor();
+    await pin.getByRole("button", { name: "Open chat" }).click();
+    await pin
+      .getByText("If the chat hasn’t appeared, open it again.")
+      .waitFor();
+    assert.deepEqual(
+      opened,
+      [chat.id, other.id, other.id, chat.id].map(
+        (id) => "codex://threads/" + id,
+      ),
+    );
   },
 );

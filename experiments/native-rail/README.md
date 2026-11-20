@@ -1,8 +1,10 @@
 # Native sidebar entry experiment
 
-From an open local Codex chat, select **Show tabs → New tab → More tools and shortcut options → Rail Pins → Save this chat**. From **Explore → Desktop Mods**, you can also choose a recent chat or search by title and click **Save**. The plugin gets the chat's identity and title from Codex. In Explore, use **Pin to sidebar** beside the saved chat to keep it on the narrow rail. If a newly saved entry has yet to appear in Explore, check again at the next normal launch.
+Open **Desktop Mods** on the narrow rail or in the app’s **Explore** menu to see installed mods, their versions and their switches. **Rail Pins → Settings** opens a dialog where you can choose a recent local chat, search by title, or remove a saved chat. Switching Rail Pins off preserves those chats. ChatGPT may refresh the visible entries at its next launch.
 
-The manager stores saved chats in its profile-specific plugin data directory. It asks the local Codex app-server for chat summaries. The chat panel uses the host-supplied thread identity and checks it again when saving. If it cannot resolve the chat, it offers the title picker. ChatGPT owns rail placement. Removing a saved chat in the manager removes its destination. Private ChatGPT conversations, automatic rename tracking, activity indicators and dragging a chat onto the rail remain separate milestones.
+From an open local Codex chat, select **Show tabs → New tab → More tools and shortcut options → Rail Pins → Save this chat**. The plugin gets the chat's identity and title from Codex. In Explore, use **Pin to sidebar** beside the saved chat to keep it on the narrow rail.
+
+The manager stores saved chats in its profile-specific plugin data directory. It asks the local Codex app-server for chat summaries. The chat panel uses the host-supplied thread identity and checks it again when saving. If it cannot resolve the chat, it offers the title picker. ChatGPT owns rail placement and reordering. Removing a saved chat in the manager removes its destination. Remote Codex chats, regular ChatGPT conversations, automatic title updates, selection and activity indicators, drag-to-pin, and drag-away remain open.
 
 ## Check the entry from your usual Windows session
 

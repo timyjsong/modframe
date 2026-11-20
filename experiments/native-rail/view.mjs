@@ -7,7 +7,7 @@ import { version } from "./plugins/rail-entry/plugin.json";
 
 const app = new App({ name: "Desktop Mods", version });
 const element = (selector) => document.querySelector(selector);
-const status = element('[role="status"]');
+const status = element("#pin-status") ?? element('[role="status"]');
 function theme(context) {
   if (context?.theme) applyDocumentTheme(context.theme);
   if (context?.styles?.variables)
@@ -21,8 +21,7 @@ async function call(name, args = {}) {
   return response.structuredContent;
 }
 
-function prepareManager() {
-  const inChat = !!element("main[data-current]");
+function prepareRailSettings(inChat) {
   let pins = new Map(),
     chats = new Map(),
     current,
@@ -116,7 +115,7 @@ function prepareManager() {
       if (request === revision) element("#more").disabled = false;
     }
   }
-  element("form").onsubmit = (e) => {
+  element("#picker form").onsubmit = (e) => {
     e.preventDefault();
     search = element("[name=query]").value.trim();
     void find(search);
@@ -127,9 +126,12 @@ function prepareManager() {
     const { pins: stored } = await call("list_pins");
     pins = new Map(stored.map((p) => [p.id, p]));
     render();
-    await find("");
+    search = element("[name=query]").value.trim();
+    await find(search);
   }
   if (inChat) {
+    element("main").append(element("#rail-settings"));
+    element("#rail-settings").hidden = false;
     element("#current").hidden = false;
     app.ontoolresult = async ({ isError, structuredContent }) => {
       current = isError ? null : structuredContent?.current;
@@ -151,20 +153,108 @@ function prepareManager() {
   };
 }
 
+function prepareDashboard(views) {
+  const dashboard = element("#dashboard"),
+    dialog = element("#settings"),
+    message = element("#dashboard-status");
+  dashboard.hidden = false;
+  element("#close-settings").onclick = () => dialog.close();
+  function render(mods) {
+    element("#mods").replaceChildren(
+      ...mods.map((mod) => {
+        const row = document.createElement("li"),
+          info = document.createElement("div"),
+          title = document.createElement("strong"),
+          details = document.createElement("small"),
+          actions = document.createElement("div"),
+          toggle = document.createElement("input");
+        title.textContent = mod.name;
+        details.textContent = mod.description + " · v" + mod.version;
+        info.append(title, details);
+        actions.className = "mod-actions";
+        toggle.type = "checkbox";
+        toggle.setAttribute("role", "switch");
+        toggle.setAttribute("aria-label", "Enable " + mod.name);
+        toggle.checked = mod.enabled;
+        toggle.onchange = async () => {
+          toggle.disabled = true;
+          try {
+            const result = await call("set_mod_enabled", {
+              id: mod.id,
+              enabled: toggle.checked,
+            });
+            render(result.mods);
+            element("#mods")
+              .querySelector('[role=switch][data-mod="' + mod.id + '"]')
+              ?.focus();
+            message.textContent =
+              mod.name +
+              (mod.enabled ? " disabled." : " enabled.") +
+              " Sidebar changes may appear on the next launch.";
+          } catch {
+            toggle.checked = mod.enabled;
+            toggle.disabled = false;
+            message.textContent = "Could not update " + mod.name + ".";
+          }
+        };
+        toggle.dataset.mod = mod.id;
+        actions.append(toggle);
+        if (views.has(mod.id)) {
+          const settings = document.createElement("button");
+          settings.textContent = "Settings";
+          settings.disabled = !mod.enabled;
+          settings.setAttribute("aria-label", mod.name + " settings");
+          settings.onclick = async () => {
+            element("#settings-title").textContent = mod.name;
+            for (const section of dialog.querySelectorAll(
+              "[data-mod-settings]",
+            ))
+              section.hidden = section.dataset.modSettings !== mod.id;
+            dialog.showModal();
+            status.textContent = "";
+            try {
+              await views.get(mod.id)();
+            } catch {
+              status.textContent = "Could not load settings.";
+            }
+          };
+          actions.append(settings);
+        }
+        row.append(info, actions);
+        return row;
+      }),
+    );
+  }
+  return async () => {
+    try {
+      render((await call("list_mods")).mods);
+    } catch {
+      message.textContent = "Could not load installed mods.";
+    }
+  };
+}
+
 function preparePin() {
   const button = document.querySelector("button");
   let id,
-    opened = false;
+    lastSelection,
+    pending = null;
   async function open() {
-    if (opened || !id) return;
-    opened = true;
+    if (!id || pending === id) return;
+    const target = id;
+    pending = target;
+    button.hidden = false;
+    status.textContent = "Opening chat…";
     try {
-      const response = await app.openLink({ url: "codex://threads/" + id });
+      const response = await app.openLink({ url: "codex://threads/" + target });
       if (response?.isError) throw Error();
+      if (id === target)
+        status.textContent = "If the chat hasn’t appeared, open it again.";
     } catch {
-      opened = false;
-      status.textContent = "ChatGPT could not open this chat.";
-      button.hidden = false;
+      if (id === target)
+        status.textContent = "ChatGPT could not open this chat.";
+    } finally {
+      if (pending === target) pending = null;
     }
   }
   button.onclick = open;
@@ -175,10 +265,15 @@ function preparePin() {
         structuredContent?.id,
       )
     ) {
+      id = null;
+      button.hidden = true;
       status.textContent = "This chat pin is unavailable.";
       return;
     }
     id = structuredContent.id;
+    const selection = id + ":" + structuredContent.selectedAt;
+    if (selection === lastSelection) return;
+    lastSelection = selection;
     // Restoring an old plugin view must not redirect the user away from their current chat.
     const age = Date.now() - structuredContent.selectedAt;
     if (age >= 0 && age < 30000) void open();
@@ -189,7 +284,12 @@ function preparePin() {
   };
 }
 const pinView = !!element("[data-pin]");
-const ready = pinView ? preparePin() : prepareManager();
+const inChat = !!element("main[data-current]");
+const ready = pinView
+  ? preparePin()
+  : inChat
+    ? prepareRailSettings(true)
+    : prepareDashboard(new Map([["rail-pins", prepareRailSettings(false)]]));
 app
   .connect()
   .then(async () => {
@@ -197,5 +297,6 @@ app
     await ready?.();
   })
   .catch(() => {
-    status.textContent = "Could not connect to Desktop Mods.";
+    const message = pinView || inChat ? status : element("#dashboard-status");
+    message.textContent = "Could not connect to Desktop Mods.";
   });

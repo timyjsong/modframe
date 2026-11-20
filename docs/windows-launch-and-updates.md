@@ -35,6 +35,10 @@ After the package changed from `26.1111.2228.0` to `26.1117.3838.0`, the everyda
 
 This establishes host discovery and navigation to a local plugin. Cold activation through the original Start entry with the plugin installed, updates with the manager installed, and individual session pins on that path each need their own verification. Repeat the sidebar check with `npm run test:native:entry` after the [development plugin setup](../experiments/native-rail/README.md).
 
+With native plugin 0.4.0, the signed-in development app opened **Installed mods** and showed the saved test chat in a separate **Rail Pins** settings dialog. Selecting its destination from the native menu opened the intended conversation. After switching to a second synthetic chat, selecting the first destination again returned to that conversation. Both checks verified the active sidebar row and that the plugin view dismissed. The test left host rail placement alone. Clicking a physically pinned session destination on an ordinary Start launch remains an open check.
+
+Testing the standalone implementation against the same app build produced different results. Clicking its session icon left the active chat unchanged, while clicking the host's chat row selected it. The row title now sits inside a button, which the standalone drag handler excludes. Dragging that title onto the rail added nothing. Dragging an existing standalone pin away removed it.
+
 ## Acceptance test for a real update
 
 The development runner and alias probe set `CODEX_SPARKLE_ENABLED=false` in their child processes. The inspected Windows build uses that flag for its in-app Store updater. A separate profile isolates renderer data, but launching the updater from either profile can replace a Store job for the same package. Recheck the flag when the vendor build changes.

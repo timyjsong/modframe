@@ -58,38 +58,89 @@
       [hidden] {
         display: none !important;
       }
+      dialog {
+        color: inherit;
+        background: var(--color-background-primary, Canvas);
+        border: 1px solid var(--color-border-primary, GrayText);
+        border-radius: var(--border-radius-lg, 0.8rem);
+        width: min(32rem, calc(100% - 4rem));
+        max-height: 80vh;
+        padding: 1rem;
+      }
+      dialog::backdrop {
+        background: rgb(0 0 0 / 0.38);
+      }
+      .settings-heading,
+      .mod-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+      }
+      .settings-heading {
+        justify-content: space-between;
+      }
+      #mods li {
+        align-items: start;
+        padding: 0.8rem 0;
+      }
+      #mods small {
+        display: block;
+        margin-top: 0.25rem;
+      }
+      input[role="switch"] {
+        width: 1.15rem;
+        height: 1.15rem;
+        flex: none;
+      }
+      #current ~ [role="status"]:empty,
+      #dashboard-status:empty {
+        display: none;
+      }
     </style>
   </head>
   <body>
     <main>
-      <h1>Rail Pins</h1>
-      <section id="current" hidden>
-        <h2 id="chat-name">Opening this chat…</h2>
-        <button id="save-current" hidden>Save this chat</button>
+      <section id="dashboard" hidden>
+        <h1>Desktop Mods</h1>
+        <h2>Installed mods</h2>
+        <ul id="mods" aria-label="Installed mods"></ul>
+        <p id="dashboard-status" role="status"></p>
       </section>
-      <section id="picker" hidden>
-        <h2>Choose a local Codex chat</h2>
-        <form role="search">
-          <input
-            name="query"
-            type="search"
-            aria-label="Search chats by title"
-            placeholder="Search chats by title"
-            maxlength="200"
-          /><button>Search</button>
-        </form>
-        <ul id="chats" aria-label="Chats"></ul>
-        <button id="more" hidden>Show more</button>
-      </section>
-      <p role="status"></p>
-      <section id="saved" hidden>
-        <h2>Saved chats</h2>
-        <ul id="pins"></ul>
-      </section>
-      <p>
-        To keep a saved chat on the rail, open Explore and choose “Pin to
-        sidebar” beside its name.
-      </p>
+      <dialog id="settings" aria-labelledby="settings-title">
+        <header class="settings-heading">
+          <h2 id="settings-title"></h2>
+          <button type="button" id="close-settings">Done</button>
+        </header>
+        <section id="rail-settings" data-mod-settings="rail-pins" hidden>
+          <section id="current" hidden>
+            <h2 id="chat-name">Opening this chat…</h2>
+            <button id="save-current" hidden>Save this chat</button>
+          </section>
+          <section id="picker" hidden>
+            <h2>Choose a local Codex chat</h2>
+            <form role="search">
+              <input
+                name="query"
+                type="search"
+                aria-label="Search chats by title"
+                placeholder="Search chats by title"
+                maxlength="200"
+              /><button>Search</button>
+            </form>
+            <ul id="chats" aria-label="Chats"></ul>
+            <button id="more" hidden>Show more</button>
+          </section>
+          <p id="pin-status" role="status"></p>
+          <section id="saved" hidden>
+            <h2>Saved chats</h2>
+            <ul id="pins"></ul>
+          </section>
+          <p>
+            To keep a saved chat on the rail, open Explore and choose “Pin to
+            sidebar” beside its name.
+          </p>
+        </section>
+      </dialog>
     </main>
     <!-- view -->
   </body>

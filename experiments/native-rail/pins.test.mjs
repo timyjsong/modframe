@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { entryName } from "./pins.mjs";
+import { modPreferences } from "./mods.mjs";
 
 test("saved chats are private to the profile and survive a server restart", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "desktop-mods-pins-"));
@@ -94,6 +95,38 @@ test("saved chats are private to the profile and survive a server restart", asyn
   assert.ok(Number.isFinite(open.structuredContent.selectedAt));
 
   const secondWindow = await connect("one");
+  const setEnabled = (client, enabled) =>
+    client.callTool({
+      name: "set_mod_enabled",
+      arguments: { id: "rail-pins", enabled },
+    });
+  await setEnabled(restored, false);
+  assert.ok((await list(restored)).some((item) => item.name === "open_mods"));
+  assert.ok(
+    !(await list(restored)).some(
+      (item) => item.name === entry || item.name === "open_chat_pin",
+    ),
+  );
+  assert.ok(
+    (await secondWindow.callTool({ name: entry, arguments: {} })).isError,
+  );
+  assert.ok(
+    (await secondWindow.callTool({ name: "remove_pin", arguments: { id } }))
+      .isError,
+  );
+  const disabledWindow = await connect("one");
+  assert.ok(!(await list(disabledWindow)).some((item) => item.name === entry));
+  const otherProfile = await other.callTool({
+    name: "list_mods",
+    arguments: {},
+  });
+  assert.equal(otherProfile.structuredContent.mods[0].enabled, true);
+  await setEnabled(restored, true);
+  assert.equal(
+    (await restored.callTool({ name: entry, arguments: {} })).structuredContent
+      .id,
+    id,
+  );
   await restored.callTool({ name: "remove_pin", arguments: { id } });
   assert.equal(
     (await list(restored)).some((item) => item.name === entry),
@@ -107,4 +140,20 @@ test("saved chats are private to the profile and survive a server restart", asyn
       .structuredContent.pins,
     [],
   );
+});
+test("each installed mod owns an independent enabled preference", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "desktop-mods-settings-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const installed = [{ id: "first" }, { id: "second" }];
+  const settings = modPreferences(root, installed);
+  settings.setEnabled("first", false);
+  settings.setEnabled("second", false);
+  settings.setEnabled("first", true);
+  assert.deepEqual(
+    modPreferences(root, installed)
+      .list()
+      .map((m) => m.enabled),
+    [true, false],
+  );
+  assert.throws(() => settings.setEnabled("../missing", false));
 });

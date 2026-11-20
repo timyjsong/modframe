@@ -5,6 +5,7 @@ Codex Desktop Mods is a Windows framework for independently managed mods inside 
 | Requirement | Acceptance check | Current status |
 | --- | --- | --- |
 | Independent toggles | Disable a mod from **Mods** while a chat is open. Its UI and listeners are removed, other mods keep working, and the chat stays open. Re-enable it to recover its saved data. Each toggle persists across launches. | Rail Pins and Sidebar Numbers passed the signed-in native toggle and renderer-reload checks. Browser tests cover a full browser restart. |
+| Manager dashboard | The manager opens on installed mods. Each has a version, an independent switch, and a settings dialog when configurable. Rail Pins opens its chat picker from its settings or chat panel. | Implemented in the native plugin development build. Tests cover toggling, preserved pins, and stale requests from another window. |
 | Install a mod for the next launch | Put a valid mod folder in the user's mods directory and launch ChatGPT. The manager lists it without a user build step. Discovery on the next launch is sufficient. | Open. Bundled mods are currently discovered at build time. |
 | Ordinary Windows launch | After one-time setup, launch from the vendor's Start entry, the user's existing taskbar pin, a fresh pin made from Start, and the vendor-installed executable in its normal activation context. Enabled mods load with the user's usual profile. There is no separate launcher or recurring connection prompt. A background helper is acceptable. | A locally installed plugin opened a saved Codex chat through the signed-in development app's native Explore menu. The original Start entry and other ordinary launch paths still need cold-launch verification. |
 | Native operation and updates | The app owns its profile, normal commands, menus, notifications, shutdown, and update flow. Accept an actual vendor update through its normal UI, let it relaunch, and verify the new package version. ChatGPT must remain usable if the manager or a mod fails. | Open. A successful update check is evidence for the check itself. Installation and relaunch need a real version transition. |
@@ -21,6 +22,13 @@ For daily use, pin from the chat's menu or by dragging its sidebar row onto the 
 2. **Original Start entry.** Install the manager once. On a cold launch from ChatGPT's registered Start entry, open the manager from the native rail or Explore menu. Record the launch source and verify the manager opens with the usual profile and without extra launch arguments.
 3. **Daily use.** From that same launch, pin a ChatGPT chat and a Codex chat to the narrow rail. Check navigation, drag-to-pin, reorder, drag-away, rename, selected state, working and unread indicators. Toggle the mod, restart the app, and verify the saved pins and the other mod's setting. Provide a reversible install before switching over. Standalone is retired for everyday use. Importing its pins is optional.
 4. **Release readiness.** Exercise the in-app updater with the manager installed. Verify the other Windows activation paths, drop-in mods on next launch, and local Doctor before publishing v1.
+
+### Rail Pins acceptance checks
+
+- A click counts as navigation when the intended conversation becomes visible. Test two successive selections, including a return to a previously opened pin. A successful SDK response alone is insufficient.
+- Drag a chat from its sidebar title onto the narrow rail, reorder it alongside a native destination, then release it away from the rail to unpin. Check that pinned chats remain accessible with the sidebar collapsed. The host handles reordering existing destinations. Its [documented extension surfaces](https://developers.openai.com/plugins/build/extensions) expose no drop callback for sidebar chat rows.
+- Verify local Codex, remote Codex and ChatGPT conversations separately. Renaming a chat, switching chats, and finishing a background turn should update its tooltip, selection, and activity indicator.
+- On a machine that previously ran standalone, distinguish the process Windows started from any second process using legacy launch arguments. Record which process displayed the manager and which supplied the per-chat icons.
 
 ## Future repair and contribution workflow
 

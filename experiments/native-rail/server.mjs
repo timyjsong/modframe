@@ -5,6 +5,7 @@ import path from "node:path";
 import { entryName, label, pinStore, threadId, threadLink } from "./pins.mjs";
 import { z } from "zod";
 import { listChats, readChat } from "./chats.mjs";
+import { modPreferences } from "./mods.mjs";
 import managerPage from "./manager.html";
 import pinPage from "./pin.html";
 import { version } from "./plugins/rail-entry/plugin.json";
@@ -14,6 +15,12 @@ const dataRoot = process.env.DESKTOP_MODS_DATA;
 if (!dataRoot || !path.isAbsolute(dataRoot))
   throw new Error("The plugin data directory is unavailable.");
 const store = pinStore(path.join(dataRoot, "pins"));
+const mods = modPreferences(dataRoot);
+const railEnabled = () => mods.enabled("rail-pins");
+const disabled = () => ({
+  isError: true,
+  content: [{ type: "text", text: "Rail Pins is disabled." }],
+});
 const entries = new Map();
 const home = "ui://rail-entry/home.html";
 const pin = "ui://rail-entry/pin.html";
@@ -36,7 +43,12 @@ function result(data) {
   return { content: [], structuredContent: data };
 }
 function refreshEntries() {
-  const pins = store.list();
+  const enabled = railEnabled();
+  if (chatPanel.enabled !== enabled) {
+    if (enabled) chatPanel.enable();
+    else chatPanel.disable();
+  }
+  const pins = enabled ? store.list() : [];
   const saved = new Set(pins.map((item) => item.id));
   for (const [id, entry] of entries) {
     if (!saved.has(id)) {
@@ -53,6 +65,7 @@ function refreshEntries() {
     entries.set(
       id,
       server.registerTool(entryName(id), uiEntry(title, pin), () => {
+        if (!railEnabled()) return disabled();
         if (!store.read(id))
           return {
             isError: true,
@@ -64,16 +77,42 @@ function refreshEntries() {
   }
   return result({ pins });
 }
-server.registerTool("open_mods", uiEntry("Desktop Mods", home), refreshEntries);
+function listMods() {
+  return result({ mods: mods.list() });
+}
+server.registerTool("open_mods", uiEntry("Desktop Mods", home), listMods);
+server.registerTool(
+  "list_mods",
+  { _meta: appOnly, annotations: { readOnlyHint: true, openWorldHint: false } },
+  listMods,
+);
+server.registerTool(
+  "set_mod_enabled",
+  {
+    _meta: appOnly,
+    inputSchema: { id: z.string(), enabled: z.boolean() },
+    annotations: {
+      openWorldHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+    },
+  },
+  ({ id, enabled }) => {
+    mods.setEnabled(id, enabled);
+    refreshEntries();
+    return listMods();
+  },
+);
 const currentPage = "ui://rail-entry/current.html";
 const readOnly = { readOnlyHint: true, openWorldHint: false };
-server.registerTool(
+const chatPanel = server.registerTool(
   "open_chat_pin",
   {
     ...uiEntry("Rail Pins", currentPage, "thread"),
     inputSchema: {},
   },
   async (_args, extra) => {
+    if (!railEnabled()) return disabled();
     const id = threadId.safeParse(extra._meta?.threadId);
     if (!id.success) return result({ current: null });
     try {
@@ -94,7 +133,10 @@ server.registerTool(
       cursor: z.string().max(4096).optional(),
     },
   },
-  async ({ query, cursor }) => result(await listChats(dataRoot, query, cursor)),
+  async ({ query, cursor }) =>
+    railEnabled()
+      ? result(await listChats(dataRoot, query, cursor))
+      : disabled(),
 );
 server.registerTool(
   "save_chat",
@@ -104,6 +146,7 @@ server.registerTool(
     inputSchema: { id: threadId, fromCurrentChat: z.boolean().optional() },
   },
   async ({ id, fromCurrentChat }, extra) => {
+    if (!railEnabled()) return disabled();
     if (
       fromCurrentChat &&
       threadId.safeParse(extra._meta?.threadId).data !== id
@@ -114,6 +157,7 @@ server.registerTool(
       };
     }
     const chat = await readChat(dataRoot, id);
+    if (!railEnabled()) return disabled();
     store.save(chat.id, chat.title);
     return refreshEntries();
   },
@@ -131,6 +175,7 @@ server.registerTool(
     annotations: { destructiveHint: false, openWorldHint: false },
   },
   ({ link, title }) => {
+    if (!railEnabled()) return disabled();
     store.save(link, title);
     return refreshEntries();
   },
@@ -143,6 +188,7 @@ server.registerTool(
     annotations: { openWorldHint: false },
   },
   ({ id }) => {
+    if (!railEnabled()) return disabled();
     store.remove(id);
     return refreshEntries();
   },
