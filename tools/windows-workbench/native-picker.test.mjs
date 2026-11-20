@@ -30,6 +30,8 @@ test(
     const saved = [];
     const opened = [];
     const fixtureKey = "pin_" + "a".repeat(32);
+    const remote = { ...other, hostId: "ssh:work+example/lab" };
+    let destination = { id: chat.id };
     let enabled = true;
     const catalog = () => ({
       content: [],
@@ -62,7 +64,7 @@ test(
       if (params.name === "resolve_pin") {
         assert.equal(args.key, fixtureKey);
         return enabled
-          ? { content: [], structuredContent: { id: chat.id } }
+          ? { content: [], structuredContent: destination }
           : { isError: true, content: [] };
       }
       if (params.name === "list_mods") return catalog();
@@ -77,7 +79,9 @@ test(
         return {
           content: [],
           structuredContent: {
-            chats: [chat, other].filter((c) => c.title.includes(args.query)),
+            chats: (args.source === "ssh" ? [remote] : [chat, other]).filter(
+              (c) => c.title.includes(args.query),
+            ),
             nextCursor: null,
           },
         };
@@ -86,7 +90,9 @@ test(
       return {
         content: [],
         structuredContent: {
-          pins: [chat, other].filter((c) => c.id === args.id),
+          pins: [chat, other, remote].filter((c) =>
+            saved.some((s) => s.id === c.id && s.hostId === c.hostId),
+          ),
         },
       };
     });
@@ -162,6 +168,17 @@ test(
       .click();
     await picker.getByText("Saved to Explore.", { exact: true }).waitFor();
     assert.deepEqual(saved, [{ id: other.id }]);
+    await picker
+      .getByRole("combobox", { name: "Chat location" })
+      .selectOption("ssh");
+    await picker.getByText(remote.hostId, { exact: true }).waitFor();
+    await picker
+      .getByRole("button", { name: "Save Second chat", exact: true })
+      .click();
+    await picker
+      .getByRole("button", { name: "Saved Second chat", exact: true })
+      .waitFor();
+    assert.deepEqual(saved[1], { id: other.id, hostId: remote.hostId });
     await picker.getByRole("button", { name: "Done" }).click();
     assert.equal(await picker.getByRole("dialog").count(), 0);
 
@@ -186,7 +203,7 @@ test(
     await panel
       .getByRole("button", { name: "Remove saved chat", exact: true })
       .waitFor();
-    assert.deepEqual(saved[1], { id: chat.id, fromCurrentChat: true });
+    assert.deepEqual(saved[2], { id: chat.id, fromCurrentChat: true });
     await page.addInitScript(() => {
       if (location.search === "?background")
         Object.defineProperty(document, "visibilityState", {
@@ -211,11 +228,19 @@ test(
     await revisited
       .getByText("If the chat hasn’t appeared, open it again.")
       .waitFor();
+    destination = { id: remote.id, hostId: remote.hostId };
+    const remotePin = await mount("/pin");
+    await remotePin
+      .getByText("If the chat hasn’t appeared, open it again.")
+      .waitFor();
     enabled = false;
-    await revisited.getByRole("button", { name: "Open chat" }).click();
-    await revisited
+    await remotePin.getByRole("button", { name: "Open chat" }).click();
+    await remotePin
       .getByText("This chat could not be opened.", { exact: false })
       .waitFor();
-    assert.deepEqual(opened, Array(3).fill("codex://threads/" + chat.id));
+    assert.deepEqual(opened, [
+      ...Array(3).fill("codex://threads/" + chat.id),
+      "codex://threads/" + remote.id + "?hostId=ssh%3Awork%2Bexample%2Flab",
+    ]);
   },
 );

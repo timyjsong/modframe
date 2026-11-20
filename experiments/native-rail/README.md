@@ -1,10 +1,12 @@
 # Native sidebar entry experiment
 
-Open **Desktop Mods** on the narrow rail or in the app’s **Explore** menu to see installed mods, their versions and their switches. **Rail Pins → Settings** opens a dialog where you can choose a recent local chat, search by title, or remove a saved chat. Switching Rail Pins off preserves those chats. ChatGPT may refresh the visible entries at its next launch.
+Open **Desktop Mods → Rail Pins → Settings**, choose **Local** or **Remote (SSH)**, then search by title and select **Save**. Open **Explore** and choose **Pin to sidebar** beside the saved chat. Clicking its rail icon opens the chat on its original host. The remote host must be connected in Codex. Switching Rail Pins off preserves saved chats. ChatGPT may refresh the visible entries at its next launch.
 
 From an open local Codex chat, select **Show tabs → New tab → More tools and shortcut options → Rail Pins → Save this chat**. The plugin gets the chat's identity and title from Codex. In Explore, use **Pin to sidebar** beside the saved chat to keep it on the narrow rail.
 
-The manager stores saved chats in its profile-specific plugin data directory. It asks the local Codex app-server for chat summaries. The chat panel uses the host-supplied thread identity and checks it again when saving. If it cannot resolve the chat, it offers the title picker. ChatGPT owns rail placement and reordering. Removing a saved chat in the manager removes its destination. Remote Codex chats, regular ChatGPT conversations, automatic title updates, selection and activity indicators, drag-to-pin, and drag-away remain open.
+Use the manager’s **Remote (SSH)** picker for SSH chats. With the plugin installed in the Windows development profile, the SSH chat’s own tools menu did not list Rail Pins.
+
+The manager stores saved chats in its profile-specific plugin data directory. Local summaries come from the local Codex app-server. For SSH, it reads title, thread ID and host ID from the desktop sidebar’s own SQLite catalog and passes a host-qualified thread link to the app. This read-only adapter depends on the desktop schema and a Node runtime with `node:sqlite`. ChatGPT owns connections, navigation, rail placement and reordering. Removing a saved chat in the manager removes its destination. Regular ChatGPT conversations, automatic title updates, selection and activity indicators, drag-to-pin, and drag-away remain open.
 
 ## Check the entry from your usual Windows session
 

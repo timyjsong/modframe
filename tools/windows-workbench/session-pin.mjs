@@ -3,8 +3,13 @@ import { entryName } from "../../experiments/native-rail/pins.mjs";
 
 // These are disposable fixtures in the signed-in development profile.
 // Only the user-visible native controls are used to open the destination.
-export async function verifySessionPin(page, { remote = false } = {}) {
-  const title = remote ? "Rail Pins remote example" : "Rail Pins panel example";
+export async function verifySessionPin(
+  page,
+  {
+    remote = false,
+    title = remote ? "Rail Pins remote example" : "Rail Pins panel example",
+  } = {},
+) {
   const control = "Rail Pins navigation control";
   const rows = page.locator("[data-app-action-sidebar-thread-row]");
   const row = (name) =>
@@ -27,7 +32,9 @@ export async function verifySessionPin(page, { remote = false } = {}) {
       targetId?.startsWith("local:") &&
       hostId &&
       (hostId !== "local") === remote &&
-      destination?.includes(entryName(targetId.slice("local:".length))),
+      destination?.includes(
+        entryName(targetId.slice("local:".length), remote ? hostId : undefined),
+      ),
   );
   assert.ok(target, "The pinned fixture must match a sidebar thread and host.");
   const { targetId, hostId } = target;

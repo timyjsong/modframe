@@ -36,6 +36,7 @@
         margin: 0.5rem 0;
       }
       input,
+      select,
       button {
         font: inherit;
         border: 1px solid var(--color-border-primary, GrayText);
@@ -117,8 +118,12 @@
             <button id="save-current" hidden>Save this chat</button>
           </section>
           <section id="picker" hidden>
-            <h2>Choose a local Codex chat</h2>
+            <h2>Choose a Codex chat</h2>
             <form role="search">
+              <select name="source" aria-label="Chat location">
+                <option value="local">Local</option>
+                <option value="ssh">Remote (SSH)</option>
+              </select>
               <input
                 name="query"
                 type="search"

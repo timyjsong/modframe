@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { threadId } from "./pins.mjs";
+import { catalogOwners, readRemoteChat } from "./desktop-catalog.mjs";
 
 // The host gives the plugin a private data directory inside the active Codex home.
 // An unfamiliar layout must never fall back to the user's default profile.
@@ -95,7 +96,8 @@ function summary(thread) {
     .trim();
   return { id: id.data, title };
 }
-export async function readChat(data, id) {
+export async function readChat(data, id, hostId) {
+  if (hostId) return readRemoteChat(profileForData(data), id, hostId);
   const result = await request(profileForData(data), "thread/read", {
     threadId: id,
     includeTurns: false,
@@ -103,6 +105,16 @@ export async function readChat(data, id) {
   const chat = summary(result.thread);
   if (!chat || chat.id !== id) throw Error("This local chat is unavailable.");
   return chat;
+}
+export async function currentChat(data, id) {
+  const owners = await catalogOwners(profileForData(data), id).catch(() => []);
+  if (owners.length > 1)
+    throw Error("Choose the chat and its host in Rail Pins settings.");
+  return readChat(
+    data,
+    id,
+    owners[0]?.kind === "ssh" ? owners[0].hostId : undefined,
+  );
 }
 export async function listChats(data, query, cursor) {
   const result = await request(profileForData(data), "thread/list", {

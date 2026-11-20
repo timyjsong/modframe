@@ -2,9 +2,17 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { entryName, label, pinStore, threadId, threadLink } from "./pins.mjs";
+import {
+  entryName,
+  label,
+  pinStore,
+  remoteHost,
+  threadId,
+  threadLink,
+} from "./pins.mjs";
 import { z } from "zod";
-import { listChats, readChat } from "./chats.mjs";
+import { currentChat, listChats, profileForData, readChat } from "./chats.mjs";
+import { listRemoteChats } from "./desktop-catalog.mjs";
 import { modPreferences } from "./mods.mjs";
 import managerPage from "./manager.html";
 import pinPage from "./pin.html";
@@ -56,13 +64,16 @@ function registerPage(name, uri, template) {
 }
 function resolveDestination(key) {
   if (!railEnabled()) return disabled();
-  const id = entries.get(key)?.id;
-  if (!id || !store.read(id))
+  const entry = entries.get(key);
+  if (!entry || !store.read(entry.id, entry.hostId))
     return {
       isError: true,
       content: [{ type: "text", text: "This pin was removed." }],
     };
-  return result({ id });
+  return result({
+    id: entry.id,
+    ...(entry.hostId ? { hostId: entry.hostId } : {}),
+  });
 }
 function refreshEntries() {
   const enabled = railEnabled();
@@ -71,16 +82,16 @@ function refreshEntries() {
     else chatPanel.disable();
   }
   const pins = enabled ? store.list() : [];
-  const saved = new Set(pins.map((item) => item.id));
+  const saved = new Set(pins.map((item) => entryName(item.id, item.hostId)));
   for (const [key, entry] of entries) {
-    if (!saved.has(entry.id)) {
+    if (!saved.has(key)) {
       entry.tool.remove();
       entry.resource.remove();
       entries.delete(key);
     }
   }
-  for (const { id, title } of pins) {
-    const key = entryName(id);
+  for (const { id, hostId, title } of pins) {
+    const key = entryName(id, hostId);
     const entry = entries.get(key);
     if (entry) {
       if (entry.tool.title !== title) entry.tool.update({ title });
@@ -95,7 +106,7 @@ function refreshEntries() {
     const tool = server.registerTool(key, uiEntry(title, uri), () =>
       resolveDestination(key),
     );
-    entries.set(key, { id, resource, tool });
+    entries.set(key, { id, hostId, resource, tool });
   }
   return result({ pins });
 }
@@ -138,8 +149,11 @@ const chatPanel = server.registerTool(
     const id = threadId.safeParse(extra._meta?.threadId);
     if (!id.success) return result({ current: null });
     try {
-      const current = await readChat(dataRoot, id.data);
-      return result({ current, saved: Boolean(store.read(current.id)) });
+      const current = await currentChat(dataRoot, id.data);
+      return result({
+        current,
+        saved: Boolean(store.read(current.id, current.hostId)),
+      });
     } catch {
       return result({ current: null });
     }
@@ -152,22 +166,31 @@ server.registerTool(
     annotations: readOnly,
     inputSchema: {
       query: z.string().trim().max(200).optional(),
+      source: z.enum(["local", "ssh"]).optional(),
       cursor: z.string().max(4096).optional(),
     },
   },
-  async ({ query, cursor }) =>
-    railEnabled()
-      ? result(await listChats(dataRoot, query, cursor))
-      : disabled(),
+  async ({ query, cursor, source }) => {
+    if (!railEnabled()) return disabled();
+    return result(
+      source === "ssh"
+        ? await listRemoteChats(profileForData(dataRoot), query, cursor)
+        : await listChats(dataRoot, query, cursor),
+    );
+  },
 );
 server.registerTool(
   "save_chat",
   {
     _meta: appOnly,
     annotations: { destructiveHint: false, openWorldHint: false },
-    inputSchema: { id: threadId, fromCurrentChat: z.boolean().optional() },
+    inputSchema: {
+      id: threadId,
+      hostId: remoteHost.optional(),
+      fromCurrentChat: z.boolean().optional(),
+    },
   },
-  async ({ id, fromCurrentChat }, extra) => {
+  async ({ id, hostId, fromCurrentChat }, extra) => {
     if (!railEnabled()) return disabled();
     if (
       fromCurrentChat &&
@@ -178,9 +201,13 @@ server.registerTool(
         content: [{ type: "text", text: "The open chat has changed." }],
       };
     }
-    const chat = await readChat(dataRoot, id);
+    const chat = fromCurrentChat
+      ? await currentChat(dataRoot, id)
+      : await readChat(dataRoot, id, hostId);
+    if (chat.hostId !== hostId)
+      throw Error("The open chat's host has changed.");
     if (!railEnabled()) return disabled();
-    store.save(chat.id, chat.title);
+    store.save(chat.id, chat.title, chat.hostId);
     return refreshEntries();
   },
 );
@@ -215,12 +242,12 @@ server.registerTool(
   "remove_pin",
   {
     _meta: appOnly,
-    inputSchema: { id: threadId },
+    inputSchema: { id: threadId, hostId: remoteHost.optional() },
     annotations: { openWorldHint: false },
   },
-  ({ id }) => {
+  ({ id, hostId }) => {
     if (!railEnabled()) return disabled();
-    store.remove(id);
+    store.remove(id, hostId);
     return refreshEntries();
   },
 );

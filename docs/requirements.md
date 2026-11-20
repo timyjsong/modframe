@@ -25,7 +25,7 @@ For daily use, pin from the chat's menu or by dragging its sidebar row onto the 
 
 ### Rail Pins acceptance checks
 
-- A click counts as navigation when the intended conversation becomes visible. Test two successive selections, including a return to a previously opened pin. The 0.5.0 development plugin passed this check on the actual rail for a local Codex chat. The remote-host case remains open.
+- A click counts as navigation when the intended conversation becomes visible. Test two successive selections, including a return to a previously opened pin. The native rail passed for a local Codex chat in 0.5.0 and for a connected SSH chat in 0.6.0. Both checks matched the active thread and its owning host.
 - Drag a chat from its sidebar title onto the narrow rail, reorder it alongside a native destination, then release it away from the rail to unpin. Check that pinned chats remain accessible with the sidebar collapsed. The host handles reordering existing destinations. Its [documented extension surfaces](https://developers.openai.com/plugins/build/extensions) expose no drop callback for sidebar chat rows.
 - Verify local Codex, remote Codex and ChatGPT conversations separately. Renaming a chat, switching chats, and finishing a background turn should update its tooltip, selection, and activity indicator.
 - On a machine that previously ran standalone, distinguish the process Windows started from any second process using legacy launch arguments. Record which process displayed the manager and which supplied the per-chat icons.

@@ -7,7 +7,7 @@ export const nativeMods = [
     id: "rail-pins",
     name: "Rail Pins",
     version: plugin.version,
-    description: "Keep shortcuts to local Codex chats on the sidebar.",
+    description: "Keep shortcuts to local and SSH Codex chats on the sidebar.",
   },
 ];
 export function modPreferences(dataRoot, installed = nativeMods) {
