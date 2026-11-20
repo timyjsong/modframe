@@ -27,7 +27,7 @@ The running app's own updater returned `up_to_date` on the production channel fo
 - **Windows app extensions** need the host to declare and load the extension. The inspected ChatGPT manifest has zero `AppExtensionHost` declarations. It declares an extension as a provider, a separate role. [Microsoft app extension model](https://learn.microsoft.com/en-us/windows/apps/develop/launch/app-extensions)
 - **MSIX modification packages** can deliver customizations separately from a vendor package. This would be worth testing if ChatGPT exposes a documented setting or add-in that it reads during ordinary startup. Packaging files separately does not itself establish that the app will load the manager. [Microsoft modification packages](https://learn.microsoft.com/en-us/windows/msix/modification-packages)
 
-Keep the explicit connection in the development runner. Before building an installer or startup watcher, demonstrate one manager-owned rail item on a cold launch from the original Start entry. The demonstration needs to use the normal profile, preserve package identity, and work without editing shortcuts or requesting approval on each launch. A new vendor extension point would be a reason to repeat this investigation.
+Keep the explicit connection in the development runner. Qualify a production loader by demonstrating one manager-owned rail item on a cold launch from the original Start entry. The demonstration needs to use the normal profile, preserve package identity, and work without editing shortcuts or requesting approval on each launch. Internal runtime hooks and Windows loading mechanisms are eligible for investigation. Document their compatibility dependencies and verify the original launch and update flows.
 
 ## Sidebar plugin on package 26.1117.3838.0
 
@@ -98,6 +98,23 @@ The installed app derives a local plugin destination's identity from the connect
 The shared destination list explains why the earlier experiment exposed chats in Explore. Rail Pins avoids that coupling by keeping each chat’s identity and order in the mod. Clicking a chat button can still use the app’s own navigation.
 
 The drop check looks for the chat button in **Pinned chats**, below the existing rail pins. It checks navigation, the Explore menu and the order of the existing rail buttons. The same placement check runs with the development integration active. Passing in that profile verifies the UI. Ordinary Windows startup and an actual in-app update require their own checks.
+
+## Startup mechanisms investigated on November 20, 2026
+
+The installed package identifies its runtime as Owl in `resources/owl-electron-app.json`. The main executable loads a Chromium runtime and provides Electron-compatible APIs to the desktop JavaScript. Standard Electron loading options require verification on this runtime.
+
+In the dedicated signed-in profile, the packaged alias launched headlessly with debugging arguments absent and the test app's updater disabled. Mod Manager initialized. The following checks then examined possible ways to load a renderer adapter.
+
+| Candidate | Observed result |
+| --- | --- |
+| Node attach after startup | The browser process and its Chromium children, including the NodeService utility process, exposed no `node-debug-handler-<pid>` mapping. Ordinary Node child processes did expose mappings, providing a control for the read-only inspection. This build therefore offers no observed Node attach handler in the processes hosting the desktop UI. |
+| Node environment preload | Supplying `NODE_OPTIONS=--require=<marker module>` only to the development process produced no marker record, although Mod Manager initialized. The same marker module worked in a standalone Node control. |
+| Persistent Chromium debugging preference | Upstream Chromium starts the server enabled by this preference in approval mode. Each incoming connection requires approval. This provides evidence about the underlying implementation and needs runtime verification for Owl. [Chromium implementation](https://github.com/chromium/chromium/blob/main/chrome/browser/devtools/remote_debugging_server.cc) |
+| Windows modification package | Windows supports a separately installed package that overlays files and registry values for a main package. A disposable fixture has been built to examine loading through its registered app identity, updating the main fixture, and removing the overlay. Registration and execution are pending administrator approval. [Microsoft modification packages](https://learn.microsoft.com/en-us/windows/msix/modification-packages) |
+
+The modification-package experiment uses a separate synthetic application because a modification package targeting ChatGPT would apply across its profiles. Its unsigned executable package requires administrator registration. A successful fixture test would establish the Windows behavior. Applying a loader to ChatGPT would still need a suitable entry point and its own compatibility and updater tests.
+
+Overriding the entire desktop JavaScript archive could leave an older application body active after a vendor update. Any design using a file overlay must address that version mismatch before deployment. The installation adds only Mod Manager to Explore, while the renderer adapter mounts the mod's Pinned chats section.
 
 ## Acceptance test for a real update
 
