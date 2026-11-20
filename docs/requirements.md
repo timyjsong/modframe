@@ -13,6 +13,13 @@ Codex Desktop Mods is a Windows framework for independently managed mods inside 
 
 The [Windows investigation](windows-launch-and-updates.md) records which launch paths have been tested and how to verify a full update.
 
+## Milestones for switching to the manager
+
+1. **Independent mods.** In a signed-in development profile, toggle Rail Pins off and on, keep Sidebar Numbers active, and restore pin order after a reload.
+2. **Original Start entry.** Install the manager once. On a cold launch from ChatGPT's registered Start entry, open the manager from the native rail or Explore menu. Record the launch source and verify the manager opens with the usual profile and without extra launch arguments.
+3. **Daily use.** From that same launch, pin a ChatGPT chat and a Codex chat to the narrow rail. Check navigation, drag-to-pin, reorder, drag-away, rename, selected state, working and unread indicators. Toggle the mod, restart the app, and verify the saved pins and the other mod's setting. Provide a reversible install before switching over. Standalone is retired for everyday use. Importing its pins is optional.
+4. **Release readiness.** Exercise the in-app updater with the manager installed. Verify the other Windows activation paths, drop-in mods on next launch, and local Doctor before publishing v1.
+
 ## Future repair and contribution workflow
 
 A user can choose **Investigate with Codex** from a Doctor report. The session receives the relevant source and a redacted report, reproduces the failure in an isolated profile, and prepares a patch with a regression test. The user can keep the fix local.

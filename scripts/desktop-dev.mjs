@@ -10,12 +10,10 @@ import { chromium } from 'playwright-core';
 if (process.platform !== 'win32')
   throw new Error('This test requires the Windows desktop package.');
 const signedInSmoke = process.argv.includes('--signed-in-smoke');
+const checkNativeEntry = process.argv.includes('--native-entry');
 const disposable = process.argv.includes('--smoke');
 const smoke = disposable || signedInSmoke;
-const bundle = await readFile(
-  new URL(smoke ? '../dist/native-smoke.js' : '../dist/desktop-mods.js', import.meta.url),
-  'utf8',
-);
+const headless = smoke || checkNativeEntry;
 const waitForSignIn = process.argv.includes('--prepare-smoke');
 const root = disposable
   ? await mkdtemp(path.join(tmpdir(), 'desktop-mods-native-'))
@@ -39,14 +37,14 @@ const alias = path.join(
 const child = spawn(
   alias,
   [
-    ...(smoke ? ['--headless=new', '--no-startup-window'] : []),
+    ...(headless ? ['--headless=new', '--no-startup-window'] : []),
     '--user-data-dir=' + profile,
     '--remote-debugging-port=0',
     '--remote-debugging-address=127.0.0.1',
     '--no-first-run',
   ],
   {
-    windowsHide: smoke,
+    windowsHide: headless,
     stdio: 'ignore',
     env: {
       ...process.env,
@@ -133,13 +131,20 @@ try {
     }
     throw new Error('Timed out waiting for the development window.');
   }
-  if (waitForSignIn) {
+  if (checkNativeEntry) {
+    const page = await findMain(true, 60000);
+    await verifyNativeEntry(page);
+  } else if (waitForSignIn) {
     await findMain(false, 30000);
     console.log('Development window ready for manual sign-in. Waiting for its native rail.');
     await findMain(true, Infinity);
     console.log('The development profile is ready for headless tests. Closing its window.');
   } else {
     const page = await findMain(signedInSmoke, 60000);
+    const bundle = await readFile(
+      new URL(smoke ? '../dist/native-smoke.js' : '../dist/desktop-mods.js', import.meta.url),
+      'utf8',
+    );
     const mainOnly =
       "if (window === window.top && location.protocol === 'app:' && location.host === '-' && location.pathname === '/index.html' && !/avatar-overlay|detached-window/.test(location.href)) {\n" +
       bundle +
@@ -164,6 +169,26 @@ try {
   }
   await exited;
   if (disposable) await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
+
+async function verifyNativeEntry(page) {
+  const rail = page.locator('[data-app-navigation-rail]');
+  const view = page.locator('webview[title="Desktop Mods"]');
+  if (await view.isVisible()) {
+    await rail.locator('button[data-sidebar-destination^="builtin:"]').first().click({ timeout: 15000 });
+    await view.waitFor({ state: 'hidden', timeout: 15000 });
+  }
+  let entry = rail.getByRole('button', { name: 'Desktop Mods', exact: true });
+  let location = 'pinned rail';
+  if (!(await entry.isVisible())) {
+    await rail.getByRole('button', { name: /^(Explore|Your stuff)$/i }).click({ timeout: 15000 });
+    entry = page.locator('[data-explore-row]').getByText('Desktop Mods', { exact: true });
+    location = 'Explore menu';
+  }
+  await entry.click({ timeout: 45000 });
+  // The app hosts plugin content in a separate Electron guest.
+  await view.waitFor({ state: 'visible', timeout: 30000 });
+  console.log('ChatGPT opened the installed plugin from its native ' + location + '.');
 }
 
 async function smokeTest(page, mainOnly) {

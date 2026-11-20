@@ -29,6 +29,12 @@ The running app's own updater returned `up_to_date` on the production channel fo
 
 Keep the explicit connection in the development runner. Before building an installer or startup watcher, demonstrate one manager-owned rail item on a cold launch from the original Start entry. The demonstration needs to use the normal profile, preserve package identity, and work without editing shortcuts or requesting approval on each launch. A new vendor extension point would be a reason to repeat this investigation.
 
+## Sidebar plugin on package 26.1117.3838.0
+
+After the package changed from `26.1111.2228.0` to `26.1117.3838.0`, the everyday app was running the newer version without a remote-debugging argument. The plugin was installed only in a separate signed-in development profile. In that profile, ChatGPT listed **Desktop Mods** under **Explore** and opened an Electron guest view titled **Desktop Mods** when selected. The test observed this through the development connection without loading the renderer mod bundle or changing the account's rail pins. The test app also logged that its own updater was disabled.
+
+This establishes host discovery and navigation to a local plugin. Cold activation through the original Start entry with the plugin installed, updates with the manager installed, and individual session pins on that path each need their own verification. Repeat the sidebar check with `npm run test:native:entry` after the [development plugin setup](../experiments/native-rail/README.md).
+
 ## Acceptance test for a real update
 
 The development runner and alias probe set `CODEX_SPARKLE_ENABLED=false` in their child processes. The inspected Windows build uses that flag for its in-app Store updater. A separate profile isolates renderer data, but launching the updater from either profile can replace a Store job for the same package. Recheck the flag when the vendor build changes.
