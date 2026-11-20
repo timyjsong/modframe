@@ -53,7 +53,9 @@ test(
       ["plugin", "add", "rail-entry@desktop-mods-experiments"],
       options,
     );
-    const first = Buffer.from('document.title = "First build";');
+    const first = await readFile(
+      path.join(market, "plugins/rail-entry/dist/view.js"),
+    );
     const second = Buffer.from('document.title = "Second build";');
     await writeFile(viewPath, first);
     assert.equal(await verifyView("codex.exe", options, first), true);

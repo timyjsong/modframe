@@ -1,4 +1,4 @@
-// Run the native app against dedicated development data. Smoke tests use a disposable profile.
+// Signed-in checks reuse the development profile. The unsigned smoke test uses a temporary one.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm } from 'node:fs/promises';
@@ -124,19 +124,18 @@ try {
       }
       await delay(300);
     }
-    throw new Error(
-      'Timed out waiting for ' +
-        (requireRail ? 'the development rail' : 'the development window') +
-        '.',
-    );
+    if (requireRail) {
+      throw new Error(
+        'Timed out waiting for the development rail. If the test profile needs sign-in, run npm run desktop:signin.',
+      );
+    }
+    throw new Error('Timed out waiting for the development window.');
   }
   if (waitForSignIn) {
     await findMain(false, 30000);
     console.log('Development window ready for manual sign-in. Waiting for its native rail.');
     await findMain(true, Infinity);
-    console.log(
-      'Development rail is visible. Closing the dedicated process for the headless handoff.',
-    );
+    console.log('The development profile is ready for headless tests. Closing its window.');
   } else {
     const page = await findMain(signedInSmoke, 60000);
     const mainOnly =

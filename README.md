@@ -42,7 +42,7 @@ Sidebar Numbers is a minimal example. Rail Pins also adapts native chat titles, 
 
 ## Verification
 
-For repeated builds of the native sidebar plugin in a dedicated signed-in Windows session, see [Windows Workbench](tools/windows-workbench/README.md). After installing the experiment's dependencies, run `npm run test:workbench` to exercise its queue and native backend with disposable data.
+Run routine tests from your usual Windows account. With the experiment's dependencies installed, `npm run test:workbench` checks the queue and verifies that the native backend serves the current sidebar plugin build using disposable data. To check the original Windows Start entry on a separate desktop, see [Windows Workbench](tools/windows-workbench/README.md).
 
 ```sh
 npm test
@@ -52,4 +52,4 @@ This builds `dist/desktop-mods.js`, runs the pin model and lifecycle tests, and 
 
 On Windows, `npm run test:native` checks a newly launched headless desktop process with disposable data. It verifies two-mod toggling if the fresh profile exposes a rail. If the app requires sign-in first, it checks that the manager stays dormant and reports the native interaction test as skipped.
 
-For a signed-in rail check, run `npm run test:native:signed-in` with the development instance closed. Sign in yourself in the development window. When the rail appears, the runner closes that window and reopens the same development profile headlessly. The test uses two synthetic pins and tab-scoped mod storage, verifies both toggles across a renderer reload, then closes the test process.
+For a signed-in rail check, run `npm run test:native:signed-in` with the development instance closed. It runs headlessly using the saved development profile and closes its own process when finished. Two synthetic pins and tab-scoped storage exercise mod isolation, pin order, and the disabled setting across a renderer reload. On first use, or if ChatGPT requires authentication again, `npm run desktop:signin` opens the dedicated sign-in window and closes it once the rail appears. After a reboot, the headless check can run as soon as you sign into your usual Windows account.

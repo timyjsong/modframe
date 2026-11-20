@@ -2,7 +2,11 @@
 
 Workbench runs repeatable tests in a dedicated standard Windows account while another user works at the console. Its first desktop test uses the native ChatGPT sidebar plugin. Each request selects a built-in test and produces a separate result.
 
-## Set up once
+## Routine checks after a reboot
+
+From your usual Windows login, run `npm run test:workbench` to build the sidebar plugin and verify the native backend serves it. Run `npm run test:native:signed-in` to test mod toggles in the saved development profile headlessly. These checks run on demand. Only the second needs a ChatGPT sign-in in that profile. See the [project verification instructions](../../README.md#verification) for first-time setup.
+
+## Set up the dedicated desktop for Start-entry checks
 
 The publishing user builds the sample with `npm ci` and `npm run build` in `experiments/native-rail`, then runs `tools/windows-workbench/stage.ps1`. This publishes the fixed host, worker, and initial browser resource under `%ProgramData%\WindowsWorkbench`. The inbox and builds are writable by the publisher and readable by the test user.
 
