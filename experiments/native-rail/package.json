@@ -1,0 +1,13 @@
+{
+  "name": "native-rail-experiment",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild view.mjs --bundle --minify --outfile=plugins/rail-entry/dist/view.js && esbuild server.mjs --bundle --platform=node --format=cjs --outfile=plugins/rail-entry/dist/server.cjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "1.7.5",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "esbuild": "0.28.2"
+  }
+}
