@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import plugin from "./plugins/rail-entry/plugin.json" with { type: "json" };
 
@@ -7,29 +15,75 @@ export const nativeMods = [
     id: "rail-pins",
     name: "Rail Pins",
     version: plugin.version,
-    description: "Keep shortcuts to local and SSH Codex chats on the sidebar.",
+    description: "Open a local or SSH Codex chat from the narrow sidebar.",
+    details:
+      "Save a chat from Rail Pins in Explore, then choose Pin to sidebar beside its name. Each shortcut opens the chat on its original host.",
   },
 ];
-export function modPreferences(dataRoot, installed = nativeMods) {
-  const directory = path.join(dataRoot, "disabled-mods");
-  const ids = new Set(installed.map((mod) => mod.id));
-  function marker(id) {
+
+export function modPreferences(dataRoot, catalog = nativeMods) {
+  const ids = new Set(catalog.map((mod) => mod.id));
+  function file(group, id) {
     if (!ids.has(id)) throw Error("Unknown mod.");
-    return path.join(directory, id);
+    return path.join(dataRoot, group, id);
+  }
+  function write(group, id, value) {
+    const destination = file(group, id);
+    mkdirSync(path.dirname(destination), { recursive: true });
+    const temporary = destination + "." + randomUUID() + ".tmp";
+    try {
+      writeFileSync(temporary, value, { flag: "wx", mode: 0o600 });
+      renameSync(temporary, destination);
+    } finally {
+      rmSync(temporary, { force: true });
+    }
+  }
+  function installed(id) {
+    try {
+      return readFileSync(file("installations", id), "utf8") === "installed";
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+    // Earlier builds bundled Rail Pins. Keep existing pins and explicit disablement.
+    return (
+      id === "rail-pins" &&
+      (existsSync(path.join(dataRoot, "pins")) ||
+        existsSync(file("disabled-mods", id)))
+    );
+  }
+  function requireInstalled(id) {
+    if (!installed(id)) throw Error("Install this mod first.");
   }
   function enabled(id) {
-    return !existsSync(marker(id));
+    return installed(id) && !existsSync(file("disabled-mods", id));
+  }
+  function showChatAction() {
+    return !existsSync(file("hide-chat-action", "rail-pins"));
+  }
+  function flag(group, id, on) {
+    if (on) write(group, id, "1");
+    else rmSync(file(group, id), { force: true });
   }
   return {
     enabled,
-    list: () => installed.map((mod) => ({ ...mod, enabled: enabled(mod.id) })),
+    showChatAction,
+    list: () =>
+      catalog.map((mod) => ({
+        ...mod,
+        installed: installed(mod.id),
+        enabled: enabled(mod.id),
+        ...(mod.id === "rail-pins" ? { showChatAction: showChatAction() } : {}),
+      })),
+    setInstalled(id, value) {
+      write("installations", id, value ? "installed" : "uninstalled");
+    },
     setEnabled(id, value) {
-      const file = marker(id);
-      if (value) rmSync(file, { force: true });
-      else {
-        mkdirSync(directory, { recursive: true });
-        writeFileSync(file, "", { mode: 0o600 });
-      }
+      requireInstalled(id);
+      flag("disabled-mods", id, !value);
+    },
+    setShowChatAction(value) {
+      requireInstalled("rail-pins");
+      flag("hide-chat-action", "rail-pins", !value);
     },
   };
 }

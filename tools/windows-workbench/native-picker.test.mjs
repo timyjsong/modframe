@@ -8,10 +8,11 @@ test(
   { skip: process.platform !== "win32" },
   async (t) => {
     const root = new URL("../../experiments/native-rail/", import.meta.url);
-    const [template, source, pinTemplate] = await Promise.all([
+    const [template, source, pinTemplate, railTemplate] = await Promise.all([
       readFile(new URL("manager.html", root), "utf8"),
       readFile(new URL("plugins/rail-entry/dist/view.js", root), "utf8"),
       readFile(new URL("pin.html", root), "utf8"),
+      readFile(new URL("rail.html", root), "utf8"),
     ]);
     const chat = {
       id: "00000000-0000-4000-a000-000000000001",
@@ -32,7 +33,9 @@ test(
     const fixtureKey = "pin_" + "a".repeat(32);
     const remote = { ...other, hostId: "ssh:work+example/lab" };
     let destination = { id: chat.id };
-    let enabled = true;
+    let enabled = true,
+      installed = false,
+      showChatAction = true;
     const catalog = () => ({
       content: [],
       structuredContent: {
@@ -42,7 +45,10 @@ test(
             name: "Rail Pins",
             version: "0.4.0",
             description: "Local chat shortcuts",
+            installed,
             enabled,
+            showChatAction,
+            details: "Pin a local or SSH Codex chat.",
           },
         ],
       },
@@ -68,6 +74,14 @@ test(
           : { isError: true, content: [] };
       }
       if (params.name === "list_mods") return catalog();
+      if (params.name === "set_mod_installed") {
+        installed = args.installed;
+        return catalog();
+      }
+      if (params.name === "set_rail_chat_action") {
+        showChatAction = args.show;
+        return catalog();
+      }
       if (params.name === "set_mod_enabled") {
         assert.equal(args.id, "rail-pins");
         enabled = args.enabled;
@@ -103,11 +117,13 @@ test(
           ? "<!doctype html><body></body>"
           : (path === "/pin"
               ? pinTemplate.replace("data-pin", `data-pin="${fixtureKey}"`)
-              : template
+              : path === "/manager"
+                ? template
+                : railTemplate
             )
               .replace(
-                "<main>",
-                path === "/thread" ? "<main data-current>" : "<main>",
+                "<main data-rail>",
+                path === "/thread" ? "<main data-current>" : "<main data-rail>",
               )
               .replace(
                 "<!-- view -->",
@@ -139,28 +155,39 @@ test(
       await page.locator('iframe[data-connected="true"]').waitFor();
       return page.frameLocator("iframe");
     }
-    const picker = await mount("/manager");
-    await picker.getByRole("heading", { name: "Installed mods" }).waitFor();
-    assert.equal(await picker.getByRole("searchbox").count(), 0);
-    const toggle = picker.getByRole("switch", { name: "Enable Rail Pins" });
+    const manager = await mount("/manager");
+    await manager.getByText("You haven’t installed any mods yet.").waitFor();
+    await manager.getByRole("button", { name: "Explore mods" }).click();
+    await manager
+      .getByRole("button", { name: "View Rail Pins details" })
+      .click();
+    const details = manager.getByRole("dialog", {
+      name: "Rail Pins",
+      exact: true,
+    });
+    await details.getByRole("button", { name: "Install", exact: true }).click();
+    await details.getByText("Rail Pins installed.").waitFor();
+    await details.getByRole("button", { name: "Done" }).click();
+    await manager
+      .getByRole("button", { name: "Installed", exact: true })
+      .first()
+      .click();
+    const toggle = manager.getByRole("switch", { name: "Enable Rail Pins" });
     await toggle.uncheck();
-    await picker.getByText("Rail Pins disabled.", { exact: false }).waitFor();
-    assert.equal(
-      await picker
-        .getByRole("button", { name: "Rail Pins settings" })
-        .isDisabled(),
-      true,
-    );
+    await manager.getByText("Rail Pins disabled.", { exact: true }).waitFor();
     await toggle.check();
-    await picker.getByRole("button", { name: "Rail Pins settings" }).click();
-    await picker.getByRole("dialog", { name: "Rail Pins" }).waitFor();
-    assert.equal(
-      await picker
-        .getByRole("dialog")
-        .locator("input:not([type=search])")
-        .count(),
-      0,
-    );
+    await manager.getByRole("button", { name: "Rail Pins settings" }).click();
+    const settings = manager.getByRole("dialog", {
+      name: "Rail Pins settings",
+    });
+    await settings
+      .getByRole("checkbox", { name: "Show Rail Pins in chat tools" })
+      .uncheck();
+    await settings.getByText("Settings saved.").waitFor();
+    assert.equal(showChatAction, false);
+    assert.equal(await manager.locator("#chats,#pins,#picker").count(), 0);
+    await settings.getByRole("button", { name: "Done" }).click();
+    const picker = await mount("/rail");
     await picker.getByRole("searchbox").fill("Second");
     await picker.getByRole("button", { name: "Search", exact: true }).click();
     await picker
@@ -179,8 +206,6 @@ test(
       .getByRole("button", { name: "Saved Second chat", exact: true })
       .waitFor();
     assert.deepEqual(saved[1], { id: other.id, hostId: remote.hostId });
-    await picker.getByRole("button", { name: "Done" }).click();
-    assert.equal(await picker.getByRole("dialog").count(), 0);
 
     const panel = await mount("/thread");
     await panel.getByText("Opening this chat…", { exact: true }).waitFor();

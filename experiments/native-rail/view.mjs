@@ -3,6 +3,7 @@ import {
   applyDocumentTheme,
   applyHostStyleVariables,
 } from "@modelcontextprotocol/ext-apps";
+import { dashboard } from "./dashboard.mjs";
 import { version } from "./plugins/rail-entry/plugin.json";
 
 const app = new App({ name: "Desktop Mods", version });
@@ -21,7 +22,7 @@ async function call(name, args = {}) {
   return response.structuredContent;
 }
 
-function prepareRailSettings(inChat) {
+function prepareRailPins(inChat) {
   const key = (chat) => JSON.stringify([chat.hostId ?? "local", chat.id]);
   const index = (items) => new Map(items.map((item) => [key(item), item]));
   let pins = new Map(),
@@ -145,8 +146,6 @@ function prepareRailSettings(inChat) {
     await find(search);
   }
   if (inChat) {
-    element("main").append(element("#rail-settings"));
-    element("#rail-settings").hidden = false;
     element("#current").hidden = false;
     app.ontoolresult = async ({ isError, structuredContent }) => {
       current = isError ? null : structuredContent?.current;
@@ -165,87 +164,6 @@ function prepareRailSettings(inChat) {
   }
   return async () => {
     if (!inChat) await picker();
-  };
-}
-
-function prepareDashboard(views) {
-  const dashboard = element("#dashboard"),
-    dialog = element("#settings"),
-    message = element("#dashboard-status");
-  dashboard.hidden = false;
-  element("#close-settings").onclick = () => dialog.close();
-  function render(mods) {
-    element("#mods").replaceChildren(
-      ...mods.map((mod) => {
-        const row = document.createElement("li"),
-          info = document.createElement("div"),
-          title = document.createElement("strong"),
-          details = document.createElement("small"),
-          actions = document.createElement("div"),
-          toggle = document.createElement("input");
-        title.textContent = mod.name;
-        details.textContent = mod.description + " · v" + mod.version;
-        info.append(title, details);
-        actions.className = "mod-actions";
-        toggle.type = "checkbox";
-        toggle.setAttribute("role", "switch");
-        toggle.setAttribute("aria-label", "Enable " + mod.name);
-        toggle.checked = mod.enabled;
-        toggle.onchange = async () => {
-          toggle.disabled = true;
-          try {
-            const result = await call("set_mod_enabled", {
-              id: mod.id,
-              enabled: toggle.checked,
-            });
-            render(result.mods);
-            element("#mods")
-              .querySelector('[role=switch][data-mod="' + mod.id + '"]')
-              ?.focus();
-            message.textContent =
-              mod.name +
-              (mod.enabled ? " disabled." : " enabled.") +
-              " Sidebar changes may appear on the next launch.";
-          } catch {
-            toggle.checked = mod.enabled;
-            toggle.disabled = false;
-            message.textContent = "Could not update " + mod.name + ".";
-          }
-        };
-        toggle.dataset.mod = mod.id;
-        actions.append(toggle);
-        if (views.has(mod.id)) {
-          const settings = document.createElement("button");
-          settings.textContent = "Settings";
-          settings.disabled = !mod.enabled;
-          settings.setAttribute("aria-label", mod.name + " settings");
-          settings.onclick = async () => {
-            element("#settings-title").textContent = mod.name;
-            for (const section of dialog.querySelectorAll(
-              "[data-mod-settings]",
-            ))
-              section.hidden = section.dataset.modSettings !== mod.id;
-            dialog.showModal();
-            status.textContent = "";
-            try {
-              await views.get(mod.id)();
-            } catch {
-              status.textContent = "Could not load settings.";
-            }
-          };
-          actions.append(settings);
-        }
-        row.append(info, actions);
-        return row;
-      }),
-    );
-  }
-  return async () => {
-    try {
-      render((await call("list_mods")).mods);
-    } catch {
-      message.textContent = "Could not load installed mods.";
-    }
   };
 }
 
@@ -285,9 +203,9 @@ const pinView = !!element("[data-pin]");
 const inChat = !!element("main[data-current]");
 const ready = pinView
   ? preparePin()
-  : inChat
-    ? prepareRailSettings(true)
-    : prepareDashboard(new Map([["rail-pins", prepareRailSettings(false)]]));
+  : inChat || element("main[data-rail]")
+    ? prepareRailPins(inChat)
+    : dashboard(call);
 app
   .connect()
   .then(async () => {
@@ -295,6 +213,6 @@ app
     await ready?.();
   })
   .catch(() => {
-    const message = pinView || inChat ? status : element("#dashboard-status");
+    const message = status;
     message.textContent = "Could not connect to Desktop Mods.";
   });

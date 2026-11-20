@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Desktop Mods</title>
     <style>
       :root {
@@ -9,142 +10,146 @@
         font: 100% var(--font-sans, system-ui);
         color: var(--color-text-primary, CanvasText);
       }
+      * {
+        box-sizing: border-box;
+      }
       main {
-        max-width: 36rem;
-        margin: 2rem auto;
-        padding: 0 1rem;
+        max-width: 44rem;
+        margin: clamp(1rem, 6vh, 4rem) auto;
+        padding: 0 1.25rem;
       }
       h1 {
-        font-size: 1.4rem;
+        font-size: 1.65rem;
+        margin: 0 0 1rem;
       }
       h2 {
-        font-size: 1.05rem;
+        font-size: 1.15rem;
       }
-      p,
-      small {
-        color: var(--color-text-secondary, GrayText);
-      }
-      form,
-      li {
+      nav,
+      .actions,
+      header {
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: 0.5rem;
+        flex-wrap: wrap;
       }
+      header,
       li {
         justify-content: space-between;
-        overflow-wrap: anywhere;
-        margin: 0.5rem 0;
       }
-      input,
-      select,
+      nav {
+        border-bottom: 1px solid var(--color-border-primary, GrayText);
+        padding-bottom: 0.6rem;
+        margin-bottom: 1.6rem;
+      }
       button {
         font: inherit;
-        border: 1px solid var(--color-border-primary, GrayText);
-        border-radius: var(--border-radius-md, 0.5rem);
-        padding: 0.45rem 0.65rem;
         color: inherit;
-        background: var(--color-background-primary, Canvas);
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--border-radius-md, 0.5rem);
+        padding: 0.4rem 0.7rem;
       }
-      input {
-        flex: 1;
-        min-width: 0;
-      }
-      button:hover {
+      button:hover,
+      nav button[aria-pressed="true"] {
         background: var(--color-background-secondary, ButtonFace);
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+      .action {
+        border-color: var(--color-border-primary, GrayText);
       }
       ul {
         list-style: none;
+        margin: 0;
         padding: 0;
       }
-      [hidden] {
-        display: none !important;
-      }
-      dialog {
-        color: inherit;
-        background: var(--color-background-primary, Canvas);
-        border: 1px solid var(--color-border-primary, GrayText);
-        border-radius: var(--border-radius-lg, 0.8rem);
-        width: min(32rem, calc(100% - 4rem));
-        max-height: 80vh;
-        padding: 1rem;
-      }
-      dialog::backdrop {
-        background: rgb(0 0 0 / 0.38);
-      }
-      .settings-heading,
-      .mod-actions {
+      li {
         display: flex;
         align-items: center;
-        gap: 0.65rem;
-      }
-      .settings-heading {
-        justify-content: space-between;
-      }
-      #mods li {
-        align-items: start;
+        gap: 0.75rem;
         padding: 0.8rem 0;
+        flex-wrap: wrap;
       }
-      #mods small {
+      li + li {
+        border-top: 1px solid var(--color-border-primary, GrayText);
+      }
+      .summary {
+        flex: 1 1 14rem;
+        min-width: 0;
+      }
+      .name {
+        font-weight: 600;
+        padding: 0.25rem 0;
+        text-align: left;
+      }
+      small,
+      p {
+        color: var(--color-text-secondary, GrayText);
+        line-height: 1.5;
+      }
+      small {
         display: block;
-        margin-top: 0.25rem;
+      }
+      dialog {
+        width: min(28rem, calc(100% - 2rem));
+        padding: 1.2rem;
+        border: 1px solid var(--color-border-primary, GrayText);
+        border-radius: var(--border-radius-lg, 0.85rem);
+        color: inherit;
+        background: var(--color-background-primary, Canvas);
+      }
+      dialog::backdrop {
+        background: rgb(0 0 0/0.35);
+      }
+      dialog h2 {
+        margin: 0;
+      }
+      dialog label {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        margin-top: 1rem;
       }
       input[role="switch"] {
         width: 1.15rem;
         height: 1.15rem;
-        flex: none;
       }
-      #current ~ [role="status"]:empty,
-      #dashboard-status:empty {
+      [hidden] {
+        display: none !important;
+      }
+      [role="status"]:empty {
         display: none;
       }
     </style>
   </head>
   <body>
     <main>
-      <section id="dashboard" hidden>
-        <h1>Desktop Mods</h1>
-        <h2>Installed mods</h2>
-        <ul id="mods" aria-label="Installed mods"></ul>
-        <p id="dashboard-status" role="status"></p>
-      </section>
-      <dialog id="settings" aria-labelledby="settings-title">
-        <header class="settings-heading">
-          <h2 id="settings-title"></h2>
-          <button type="button" id="close-settings">Done</button>
+      <h1>Desktop Mods</h1>
+      <nav aria-label="Mod library">
+        <button id="installed" aria-pressed="true">Installed</button
+        ><button id="explore" aria-pressed="false">Explore mods</button>
+      </nav>
+      <h2 id="heading">Installed mods</h2>
+      <p id="empty" hidden>You haven’t installed any mods yet.</p>
+      <ul id="mods" aria-labelledby="heading"></ul>
+      <p role="status" id="dashboard-status"></p>
+      <dialog id="details" aria-labelledby="mod-name">
+        <header>
+          <h2 id="mod-name"></h2>
+          <button id="close">Done</button>
         </header>
-        <section id="rail-settings" data-mod-settings="rail-pins" hidden>
-          <section id="current" hidden>
-            <h2 id="chat-name">Opening this chat…</h2>
-            <button id="save-current" hidden>Save this chat</button>
-          </section>
-          <section id="picker" hidden>
-            <h2>Choose a Codex chat</h2>
-            <form role="search">
-              <select name="source" aria-label="Chat location">
-                <option value="local">Local</option>
-                <option value="ssh">Remote (SSH)</option>
-              </select>
-              <input
-                name="query"
-                type="search"
-                aria-label="Search chats by title"
-                placeholder="Search chats by title"
-                maxlength="200"
-              /><button>Search</button>
-            </form>
-            <ul id="chats" aria-label="Chats"></ul>
-            <button id="more" hidden>Show more</button>
-          </section>
-          <p id="pin-status" role="status"></p>
-          <section id="saved" hidden>
-            <h2>Saved chats</h2>
-            <ul id="pins"></ul>
-          </section>
-          <p>
-            To keep a saved chat on the rail, open Explore and choose “Pin to
-            sidebar” beside its name.
-          </p>
-        </section>
+        <small id="version"></small>
+        <p id="description"></p>
+        <label id="chat-setting" hidden
+          ><input type="checkbox" id="chat-action" />Show Rail Pins in chat
+          tools</label
+        >
+        <button class="action" id="install"></button>
+        <p role="status" id="dialog-status"></p>
       </dialog>
     </main>
     <!-- view -->

@@ -1,12 +1,14 @@
 # Native sidebar entry experiment
 
-Open **Desktop Mods → Rail Pins → Settings**, choose **Local** or **Remote (SSH)**, then search by title and select **Save**. Open **Explore** and choose **Pin to sidebar** beside the saved chat. Clicking its rail icon opens the chat on its original host. The remote host must be connected in Codex. Switching Rail Pins off preserves saved chats. ChatGPT may refresh the visible entries at its next launch.
+Open **Desktop Mods → Explore mods → Rail Pins → Install**. The **Installed** page has an enable switch and settings for each configurable mod. The catalog ships with the manager. Profiles with saved Rail Pins or an explicit disable preference retain their previous installation.
+
+To use Rail Pins, open **Rail Pins** from ChatGPT’s **Explore** menu. Choose **Local** or **Remote (SSH)**, search by title and select **Save**. Use **Pin to sidebar** beside the saved chat in Explore. Clicking its rail icon opens the chat on its original host. The SSH host must be connected in Codex. Disabling or uninstalling Rail Pins preserves its saved chats. ChatGPT may refresh visible entries on the next launch.
 
 From an open local Codex chat, select **Show tabs → New tab → More tools and shortcut options → Rail Pins → Save this chat**. The plugin gets the chat's identity and title from Codex. In Explore, use **Pin to sidebar** beside the saved chat to keep it on the narrow rail.
 
-Use the manager’s **Remote (SSH)** picker for SSH chats. With the plugin installed in the Windows development profile, the SSH chat’s own tools menu did not list Rail Pins.
+Use Rail Pins’ **Remote (SSH)** picker for SSH chats. With the plugin installed in the Windows development profile, the SSH chat’s own tools menu did not list Rail Pins.
 
-The manager stores saved chats in its profile-specific plugin data directory. Local summaries come from the local Codex app-server. For SSH, it reads title, thread ID and host ID from the desktop sidebar’s own SQLite catalog and passes a host-qualified thread link to the app. This read-only adapter depends on the desktop schema and a Node runtime with `node:sqlite`. ChatGPT owns connections, navigation, rail placement and reordering. Removing a saved chat in the manager removes its destination. Regular ChatGPT conversations, automatic title updates, selection and activity indicators, drag-to-pin, and drag-away remain open.
+Rail Pins stores saved chats in the profile-specific plugin data directory. Local summaries come from the local Codex app-server. For SSH, it reads title, thread ID and host ID from the desktop sidebar’s own SQLite catalog and passes a host-qualified thread link to the app. This read-only adapter depends on the desktop schema and a Node runtime with `node:sqlite`. ChatGPT owns connections, navigation, rail placement and reordering. Removing a saved chat in Rail Pins removes its destination. Regular ChatGPT conversations, automatic title updates, selection and activity indicators, drag-to-pin, and drag-away remain open.
 
 ## Check the entry from your usual Windows session
 

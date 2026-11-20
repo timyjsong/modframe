@@ -15,6 +15,7 @@ import { currentChat, listChats, profileForData, readChat } from "./chats.mjs";
 import { listRemoteChats } from "./desktop-catalog.mjs";
 import { modPreferences } from "./mods.mjs";
 import managerPage from "./manager.html";
+import railPage from "./rail.html";
 import pinPage from "./pin.html";
 import { version } from "./plugins/rail-entry/plugin.json";
 
@@ -77,9 +78,11 @@ function resolveDestination(key) {
 }
 function refreshEntries() {
   const enabled = railEnabled();
-  if (chatPanel.enabled !== enabled) {
-    if (enabled) chatPanel.enable();
-    else chatPanel.disable();
+  for (const [tool, active] of [
+    [railLibrary, enabled],
+    [chatPanel, enabled && mods.showChatAction()],
+  ]) {
+    if (tool.enabled !== active) active ? tool.enable() : tool.disable();
   }
   const pins = enabled ? store.list() : [];
   const saved = new Set(pins.map((item) => entryName(item.id, item.hostId)));
@@ -113,6 +116,11 @@ function refreshEntries() {
 function listMods() {
   return result({ mods: mods.list() });
 }
+function updateMods(change) {
+  change();
+  refreshEntries();
+  return listMods();
+}
 server.registerTool("open_mods", uiEntry("Desktop Mods", home), listMods);
 server.registerTool(
   "list_mods",
@@ -130,11 +138,39 @@ server.registerTool(
       idempotentHint: true,
     },
   },
-  ({ id, enabled }) => {
-    mods.setEnabled(id, enabled);
-    refreshEntries();
-    return listMods();
+  ({ id, enabled }) => updateMods(() => mods.setEnabled(id, enabled)),
+);
+server.registerTool(
+  "set_mod_installed",
+  {
+    _meta: appOnly,
+    inputSchema: { id: z.string(), installed: z.boolean() },
+    annotations: {
+      openWorldHint: false,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
   },
+  ({ id, installed }) => updateMods(() => mods.setInstalled(id, installed)),
+);
+server.registerTool(
+  "set_rail_chat_action",
+  {
+    _meta: appOnly,
+    inputSchema: { show: z.boolean() },
+    annotations: {
+      openWorldHint: false,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  ({ show }) => updateMods(() => mods.setShowChatAction(show)),
+);
+const pickerPage = "ui://rail-entry/rail.html";
+const railLibrary = server.registerTool(
+  "open_rail_pins",
+  uiEntry("Rail Pins", pickerPage),
+  () => (railEnabled() ? refreshEntries() : disabled()),
 );
 const currentPage = "ui://rail-entry/current.html";
 const readOnly = { readOnlyHint: true, openWorldHint: false };
@@ -145,7 +181,7 @@ const chatPanel = server.registerTool(
     inputSchema: {},
   },
   async (_args, extra) => {
-    if (!railEnabled()) return disabled();
+    if (!railEnabled() || !mods.showChatAction()) return disabled();
     const id = threadId.safeParse(extra._meta?.threadId);
     if (!id.success) return result({ current: null });
     try {
@@ -253,10 +289,11 @@ server.registerTool(
 );
 for (const [name, uri, template] of [
   ["desktop-mods", home, managerPage],
+  ["rail-pins", pickerPage, railPage],
   [
     "current-chat",
     currentPage,
-    managerPage.replace("<main>", "<main data-current>"),
+    railPage.replace("<main data-rail>", "<main data-current>"),
   ],
 ]) {
   registerPage(name, uri, template);

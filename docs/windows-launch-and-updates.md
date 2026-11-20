@@ -55,6 +55,8 @@ In 0.6.0 the SSH picker reads the active profile’s native sidebar catalog. The
 
 The [OpenAI desktop extension reference](https://developers.openai.com/plugins/build/extensions) describes the supported plugin surfaces. The [Codex app-server reference](https://learn.chatgpt.com/docs/app-server) documents thread metadata and the built-in Pinned section.
 
+In 0.7.0, the development profile’s native Desktop Mods page passed the library, details, install, enable-state and settings checks. With Rail Pins installed and the manager closed, the test dragged a disposable sidebar chat onto the narrow rail. It verified both pointer endpoints and compared the native destination list before and after release. The drop created no destination. In this build the rail's drag handler sorts existing navigation items. The published plugin entrypoints give the mod its own views, with no documented subscription to this host gesture. Direct pinning and drag-away remain daily-use acceptance checks.
+
 ## Acceptance test for a real update
 
 The development runner and alias probe set `CODEX_SPARKLE_ENABLED=false` in their child processes. The inspected Windows build uses that flag for its in-app Store updater. A separate profile isolates renderer data, but launching the updater from either profile can replace a Store job for the same package. Recheck the flag when the vendor build changes.

@@ -51,6 +51,14 @@ test("saved chats are private to the profile and survive a server restart", asyn
     client.callTool({ name: "save_pin", arguments: { link, title } });
   const list = async (client) => (await client.listTools()).tools;
   const first = await connect("one");
+  assert.ok(
+    !(await list(first)).some((tool) => tool.name === "open_rail_pins"),
+  );
+  assert.ok((await save(first, id, "Before install")).isError);
+  await first.callTool({
+    name: "set_mod_installed",
+    arguments: { id: "rail-pins", installed: true },
+  });
   const panel = (await list(first)).find(
     (item) => item.name === "open_chat_pin",
   );
@@ -146,8 +154,37 @@ test("saved chats are private to the profile and survive a server restart", asyn
     name: "list_mods",
     arguments: {},
   });
-  assert.equal(otherProfile.structuredContent.mods[0].enabled, true);
+  assert.equal(otherProfile.structuredContent.mods[0].installed, false);
   await setEnabled(restored, true);
+  const install = (value) =>
+    restored.callTool({
+      name: "set_mod_installed",
+      arguments: { id: "rail-pins", installed: value },
+    });
+  await install(false);
+  assert.ok((await resolve(secondWindow)).isError);
+  assert.ok(
+    (
+      await secondWindow.callTool({
+        name: "set_mod_enabled",
+        arguments: { id: "rail-pins", enabled: true },
+      })
+    ).isError,
+  );
+  await install(true);
+  assert.ok(
+    (await list(restored)).some((tool) => tool.name === "open_rail_pins"),
+  );
+  await restored.callTool({
+    name: "set_rail_chat_action",
+    arguments: { show: false },
+  });
+  assert.ok(
+    !(await list(restored)).some((tool) => tool.name === "open_chat_pin"),
+  );
+  assert.ok(
+    (await list(restored)).some((tool) => tool.name === "open_rail_pins"),
+  );
   assert.deepEqual((await resolve(restored)).structuredContent, { id });
   assert.equal(
     (await restored.callTool({ name: entry, arguments: {} })).structuredContent
@@ -174,6 +211,8 @@ test("each installed mod owns an independent enabled preference", async (t) => {
   t.after(() => rm(root, { recursive: true, force: true }));
   const installed = [{ id: "first" }, { id: "second" }];
   const settings = modPreferences(root, installed);
+  settings.setInstalled("first", true);
+  settings.setInstalled("second", true);
   settings.setEnabled("first", false);
   settings.setEnabled("second", false);
   settings.setEnabled("first", true);
@@ -184,11 +223,36 @@ test("each installed mod owns an independent enabled preference", async (t) => {
     [true, false],
   );
   assert.throws(() => settings.setEnabled("../missing", false));
+  settings.setInstalled("first", false);
+  assert.deepEqual(
+    settings.list().map((m) => m.installed),
+    [false, true],
+  );
+});
+
+test("upgrades preserve existing pins and explicit disablement without auto-installing on a fresh profile", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "desktop-mods-upgrade-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const state = () => modPreferences(root).list()[0];
+  assert.equal(state().installed, false);
+  await mkdir(path.join(root, "pins"));
+  assert.equal(state().enabled, true);
+  modPreferences(root).setEnabled("rail-pins", false);
+  assert.equal(state().installed, true);
+  assert.equal(state().enabled, false);
+  modPreferences(root).setInstalled("rail-pins", false);
+  assert.equal(state().installed, false);
+  modPreferences(root).setInstalled("rail-pins", true);
+  assert.equal(state().enabled, false);
 });
 
 test("SSH pins retain their host when IDs collide or the plugin restarts", async (t) => {
   const { root, connect } = await testProfiles(t);
   const client = await connect("one");
+  await client.callTool({
+    name: "set_mod_installed",
+    arguments: { id: "rail-pins", installed: true },
+  });
   const id = "00000000-0000-4000-a000-000000000001";
   const { DatabaseSync } = await import("node:sqlite");
   const profile = path.join(root, "one");
