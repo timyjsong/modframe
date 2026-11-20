@@ -6,16 +6,13 @@
     <style>
       :root {
         color-scheme: light dark;
-        font-family: var(--font-sans, system-ui);
+        font: 100% var(--font-sans, system-ui);
         color: var(--color-text-primary, CanvasText);
-      }
-      body {
-        margin: 0;
       }
       main {
         max-width: 36rem;
         margin: 2rem auto;
-        padding: 0 1.25rem;
+        padding: 0 1rem;
       }
       h1 {
         font-size: 1.4rem;
@@ -23,77 +20,76 @@
       h2 {
         font-size: 1.05rem;
       }
-      p {
+      p,
+      small {
         color: var(--color-text-secondary, GrayText);
       }
       form,
-      label {
-        display: grid;
-        gap: 0.4rem;
+      li {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
       }
-      form {
-        gap: 0.75rem;
+      li {
+        justify-content: space-between;
+        overflow-wrap: anywhere;
+        margin: 0.5rem 0;
       }
-      label,
       input,
       button {
         font: inherit;
-      }
-      input,
-      button {
         border: 1px solid var(--color-border-primary, GrayText);
         border-radius: var(--border-radius-md, 0.5rem);
-        padding: 0.45rem 0.7rem;
+        padding: 0.45rem 0.65rem;
         color: inherit;
         background: var(--color-background-primary, Canvas);
       }
-      button {
-        justify-self: start;
+      input {
+        flex: 1;
+        min-width: 0;
       }
       button:hover {
         background: var(--color-background-secondary, ButtonFace);
       }
       ul {
-        padding: 0;
         list-style: none;
+        padding: 0;
       }
-      li {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        margin: 0.5rem 0;
-        overflow-wrap: anywhere;
+      [hidden] {
+        display: none !important;
       }
     </style>
   </head>
   <body>
     <main>
-      <h1>Desktop Mods</h1>
-      <h2>Rail Pins</h2>
-      <form>
-        <label
-          >Local Codex chat link or thread ID<input
-            name="link"
-            required
-            autocomplete="off"
-            spellcheck="false"
-        /></label>
-        <label
-          >Name on the rail<input
-            name="title"
-            required
-            maxlength="100"
-            autocomplete="off"
-        /></label>
-        <button type="submit" disabled>Save chat</button>
-      </form>
-      <p>
-        Find saved chats in Explore. Choose “Pin to sidebar” to keep one on the
-        rail.
-      </p>
-      <ul aria-label="Saved chats"></ul>
+      <h1>Rail Pins</h1>
+      <section id="current" hidden>
+        <h2 id="chat-name">Opening this chat…</h2>
+        <button id="save-current" hidden>Save this chat</button>
+      </section>
+      <section id="picker" hidden>
+        <h2>Choose a local Codex chat</h2>
+        <form role="search">
+          <input
+            name="query"
+            type="search"
+            aria-label="Search chats by title"
+            placeholder="Search chats by title"
+            maxlength="200"
+          /><button>Search</button>
+        </form>
+        <ul id="chats" aria-label="Chats"></ul>
+        <button id="more" hidden>Show more</button>
+      </section>
       <p role="status"></p>
+      <section id="saved" hidden>
+        <h2>Saved chats</h2>
+        <ul id="pins"></ul>
+      </section>
+      <p>
+        To keep a saved chat on the rail, open Explore and choose “Pin to
+        sidebar” beside its name.
+      </p>
     </main>
     <!-- view -->
   </body>

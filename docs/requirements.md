@@ -15,6 +15,8 @@ The [Windows investigation](windows-launch-and-updates.md) records which launch 
 
 ## Milestones for switching to the manager
 
+For daily use, pin from the chat's menu or by dragging its sidebar row onto the rail. The host supplies its identity and title. A title picker is also useful for managing several chats. Users should never have to find a thread ID, paste a link, or type a rail label to pin a chat.
+
 1. **Independent mods.** In a signed-in development profile, toggle Rail Pins off and on, keep Sidebar Numbers active, and restore pin order after a reload.
 2. **Original Start entry.** Install the manager once. On a cold launch from ChatGPT's registered Start entry, open the manager from the native rail or Explore menu. Record the launch source and verify the manager opens with the usual profile and without extra launch arguments.
 3. **Daily use.** From that same launch, pin a ChatGPT chat and a Codex chat to the narrow rail. Check navigation, drag-to-pin, reorder, drag-away, rename, selected state, working and unread indicators. Toggle the mod, restart the app, and verify the saved pins and the other mod's setting. Provide a reversible install before switching over. Standalone is retired for everyday use. Importing its pins is optional.

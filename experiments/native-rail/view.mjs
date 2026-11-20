@@ -6,56 +6,151 @@ import {
 import { version } from "./plugins/rail-entry/plugin.json";
 
 const app = new App({ name: "Desktop Mods", version });
-const status = document.querySelector('[role="status"]');
+const element = (selector) => document.querySelector(selector);
+const status = element('[role="status"]');
 function theme(context) {
   if (context?.theme) applyDocumentTheme(context.theme);
   if (context?.styles?.variables)
     applyHostStyleVariables(context.styles.variables);
 }
 app.onhostcontextchanged = theme;
-async function manager() {
-  const form = document.querySelector("form");
-  const list = document.querySelector("ul");
-  async function update(name, args, message = "") {
-    const response = await app.callServerTool({ name, arguments: args });
-    if (response.isError || !Array.isArray(response.structuredContent?.pins))
-      throw Error();
-    list.replaceChildren(
-      ...response.structuredContent.pins.map(({ id, title }) => {
-        const row = document.createElement("li");
-        const text = document.createElement("span");
-        text.textContent = title;
-        const remove = document.createElement("button");
-        remove.textContent = "Remove";
-        remove.setAttribute("aria-label", "Remove " + title);
-        remove.onclick = () =>
-          update("remove_pin", { id }, "Removed.").catch(() => {
-            status.textContent = "Could not remove this chat.";
-          });
-        row.append(text, remove);
-        return row;
+async function call(name, args = {}) {
+  const response = await app.callServerTool({ name, arguments: args });
+  if (response.isError || !response.structuredContent)
+    throw Error("Request failed");
+  return response.structuredContent;
+}
+
+function prepareManager() {
+  const inChat = !!element("main[data-current]");
+  let pins = new Map(),
+    chats = new Map(),
+    current,
+    cursor,
+    search = "",
+    revision = 0;
+  const row = (title, buttonLabel, handler) => {
+    const li = document.createElement("li"),
+      label = document.createElement("span"),
+      button = document.createElement("button");
+    label.textContent = title;
+    button.textContent = buttonLabel;
+    button.disabled = !handler;
+    button.setAttribute("aria-label", buttonLabel + " " + title);
+    button.onclick = handler;
+    li.append(label, button);
+    return li;
+  };
+  function render() {
+    element("#saved").hidden = inChat || pins.size === 0;
+    element("#pins").replaceChildren(
+      ...Array.from(pins.values(), (p) =>
+        row(p.title, "Remove", (e) => change(p, false, e.currentTarget)),
+      ),
+    );
+    element("#chats").replaceChildren(
+      ...Array.from(chats.values(), (c) => {
+        const saved = pins.has(c.id);
+        return row(
+          c.title,
+          saved ? "Saved" : "Save",
+          saved ? null : (e) => change(c, true, e.currentTarget),
+        );
       }),
     );
-    status.textContent = message;
-  }
-  await update("list_pins", {});
-  form.querySelector("button").disabled = false;
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    const args = Object.fromEntries(new FormData(form));
-    try {
-      await update(
-        "save_pin",
-        args,
-        "Saved. If Explore is already open, check again on your next launch.",
-      );
-      form.reset();
-    } catch {
-      status.textContent =
-        "Could not save. Enter a local Codex thread ID or a codex://threads/ link and a name.";
+    element("#more").hidden = !cursor;
+    if (current) {
+      const button = element("#save-current");
+      element("#chat-name").textContent = current.title;
+      button.textContent = pins.has(current.id)
+        ? "Remove saved chat"
+        : "Save this chat";
+      button.hidden = false;
+      button.onclick = (e) =>
+        change(current, !pins.has(current.id), e.currentTarget);
     }
+  }
+  async function change(chat, save, button) {
+    button.disabled = true;
+    try {
+      const args =
+        save && inChat && current
+          ? { id: chat.id, fromCurrentChat: true }
+          : { id: chat.id };
+      const result = await call(save ? "save_chat" : "remove_pin", args);
+      pins = new Map(result.pins.map((pin) => [pin.id, pin]));
+      render();
+      status.textContent = save ? "Saved to Explore." : "Removed.";
+    } catch {
+      status.textContent = save
+        ? "Could not save this chat. Reopen Rail Pins and try again."
+        : "Could not remove this chat.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+  async function find(query, more = false) {
+    const request = ++revision,
+      next = more ? cursor : undefined;
+    if (!more) {
+      chats.clear();
+      cursor = null;
+      render();
+    }
+    status.textContent = "Finding chats…";
+    element("#more").disabled = true;
+    try {
+      const page = await call("find_chats", {
+        query,
+        ...(next ? { cursor: next } : {}),
+      });
+      if (request !== revision) return;
+      for (const chat of page.chats) chats.set(chat.id, chat);
+      cursor = page.nextCursor;
+      render();
+      status.textContent = chats.size ? "" : "No matching local chats.";
+    } catch {
+      if (request === revision)
+        status.textContent = "Could not load local chats. Try searching again.";
+    } finally {
+      if (request === revision) element("#more").disabled = false;
+    }
+  }
+  element("form").onsubmit = (e) => {
+    e.preventDefault();
+    search = element("[name=query]").value.trim();
+    void find(search);
+  };
+  element("#more").onclick = () => find(search, true);
+  async function picker() {
+    element("#picker").hidden = false;
+    const { pins: stored } = await call("list_pins");
+    pins = new Map(stored.map((p) => [p.id, p]));
+    render();
+    await find("");
+  }
+  if (inChat) {
+    element("#current").hidden = false;
+    app.ontoolresult = async ({ isError, structuredContent }) => {
+      current = isError ? null : structuredContent?.current;
+      if (!current) {
+        element("#save-current").hidden = true;
+        element("#chat-name").textContent = "Choose the chat to save below.";
+        await picker().catch(() => {
+          status.textContent = "Could not load local chats.";
+        });
+        return;
+      }
+      element("#picker").hidden = true;
+      pins = new Map(structuredContent.saved ? [[current.id, current]] : []);
+      render();
+    };
+  }
+  return async () => {
+    if (!inChat) await picker();
   };
 }
+
 function preparePin() {
   const button = document.querySelector("button");
   let id,
@@ -93,13 +188,13 @@ function preparePin() {
     }
   };
 }
-const pinView = !!document.querySelector("[data-pin]");
-if (pinView) preparePin();
+const pinView = !!element("[data-pin]");
+const ready = pinView ? preparePin() : prepareManager();
 app
   .connect()
   .then(async () => {
     theme(app.getHostContext());
-    if (!pinView) await manager();
+    await ready?.();
   })
   .catch(() => {
     status.textContent = "Could not connect to Desktop Mods.";

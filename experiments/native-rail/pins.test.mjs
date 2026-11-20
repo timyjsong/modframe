@@ -35,6 +35,26 @@ test("saved chats are private to the profile and survive a server restart", asyn
     client.callTool({ name: "save_pin", arguments: { link, title } });
   const list = async (client) => (await client.listTools()).tools;
   const first = await connect("one");
+  const panel = (await list(first)).find(
+    (item) => item.name === "open_chat_pin",
+  );
+  assert.deepEqual(panel._meta["openai/ui"].entrypoints, [{ type: "thread" }]);
+  assert.equal(
+    (await first.callTool({ name: panel.name, arguments: {} }))
+      .structuredContent.current,
+    null,
+  );
+  const moved = await first.callTool({
+    name: "save_chat",
+    arguments: { id, fromCurrentChat: true },
+    _meta: { threadId: "00000000-0000-4000-a000-000000000002" },
+  });
+  assert.equal(moved.isError, true);
+  assert.deepEqual(
+    (await first.callTool({ name: "list_pins", arguments: {} }))
+      .structuredContent.pins,
+    [],
+  );
   for (const invalid of [
     "https://example.test/" + id,
     "../" + id,

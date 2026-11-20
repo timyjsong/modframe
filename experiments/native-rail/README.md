@@ -1,8 +1,8 @@
 # Native sidebar entry experiment
 
-**Desktop Mods** adds local Codex chats to ChatGPT's Explore menu. Open the manager, paste a local thread ID or a `codex://threads/…` link, enter a name, and choose **Save chat**. In Explore, use the saved entry's **Pin to sidebar** action. Select the entry to open the chat. If an updated entry has yet to appear in Explore, check again at the next normal launch.
+From an open local Codex chat, select **Show tabs → New tab → More tools and shortcut options → Rail Pins → Save this chat**. From **Explore → Desktop Mods**, you can also choose a recent chat or search by title and click **Save**. The plugin gets the chat's identity and title from Codex. In Explore, use **Pin to sidebar** beside the saved chat to keep it on the narrow rail. If a newly saved entry has yet to appear in Explore, check again at the next normal launch.
 
-The plugin stores the chosen names and thread IDs in its profile-specific plugin data directory. ChatGPT owns the rail buttons and their placement. Saving the same thread with a different name updates its label. Removing it in the manager removes its destination. This prototype accepts local Codex threads. Private ChatGPT conversation navigation, automatic renames, activity indicators, and dragging a chat onto the rail remain separate milestones.
+The manager stores saved chats in its profile-specific plugin data directory. It asks the local Codex app-server for chat summaries. The chat panel uses the host-supplied thread identity and checks it again when saving. If it cannot resolve the chat, it offers the title picker. ChatGPT owns rail placement. Removing a saved chat in the manager removes its destination. Private ChatGPT conversations, automatic rename tracking, activity indicators and dragging a chat onto the rail remain separate milestones.
 
 ## Check the entry from your usual Windows session
 

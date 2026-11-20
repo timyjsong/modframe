@@ -3,6 +3,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { entryName, label, pinStore, threadId, threadLink } from "./pins.mjs";
+import { z } from "zod";
+import { listChats, readChat } from "./chats.mjs";
 import managerPage from "./manager.html";
 import pinPage from "./pin.html";
 import { version } from "./plugins/rail-entry/plugin.json";
@@ -20,13 +22,13 @@ const viewPath =
   process.env.DESKTOP_MODS_WORKBENCH_VIEW || path.join(__dirname, "view.js");
 const appOnly = { ui: { visibility: ["app"] } };
 
-function globalEntry(title, resourceUri) {
+function uiEntry(title, resourceUri, type = "global") {
   return {
     title,
     annotations: { readOnlyHint: true, openWorldHint: false },
     _meta: {
       ui: { resourceUri, visibility: ["app"] },
-      "openai/ui": { entrypoints: [{ type: "global" }] },
+      "openai/ui": { entrypoints: [{ type }] },
     },
   };
 }
@@ -50,7 +52,7 @@ function refreshEntries() {
     }
     entries.set(
       id,
-      server.registerTool(entryName(id), globalEntry(title, pin), () => {
+      server.registerTool(entryName(id), uiEntry(title, pin), () => {
         if (!store.read(id))
           return {
             isError: true,
@@ -62,10 +64,59 @@ function refreshEntries() {
   }
   return result({ pins });
 }
+server.registerTool("open_mods", uiEntry("Desktop Mods", home), refreshEntries);
+const currentPage = "ui://rail-entry/current.html";
+const readOnly = { readOnlyHint: true, openWorldHint: false };
 server.registerTool(
-  "open_mods",
-  globalEntry("Desktop Mods", home),
-  refreshEntries,
+  "open_chat_pin",
+  {
+    ...uiEntry("Rail Pins", currentPage, "thread"),
+    inputSchema: {},
+  },
+  async (_args, extra) => {
+    const id = threadId.safeParse(extra._meta?.threadId);
+    if (!id.success) return result({ current: null });
+    try {
+      const current = await readChat(dataRoot, id.data);
+      return result({ current, saved: Boolean(store.read(current.id)) });
+    } catch {
+      return result({ current: null });
+    }
+  },
+);
+server.registerTool(
+  "find_chats",
+  {
+    _meta: appOnly,
+    annotations: readOnly,
+    inputSchema: {
+      query: z.string().trim().max(200).optional(),
+      cursor: z.string().max(4096).optional(),
+    },
+  },
+  async ({ query, cursor }) => result(await listChats(dataRoot, query, cursor)),
+);
+server.registerTool(
+  "save_chat",
+  {
+    _meta: appOnly,
+    annotations: { destructiveHint: false, openWorldHint: false },
+    inputSchema: { id: threadId, fromCurrentChat: z.boolean().optional() },
+  },
+  async ({ id, fromCurrentChat }, extra) => {
+    if (
+      fromCurrentChat &&
+      threadId.safeParse(extra._meta?.threadId).data !== id
+    ) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: "The open chat has changed." }],
+      };
+    }
+    const chat = await readChat(dataRoot, id);
+    store.save(chat.id, chat.title);
+    return refreshEntries();
+  },
 );
 server.registerTool(
   "list_pins",
@@ -98,6 +149,11 @@ server.registerTool(
 );
 for (const [name, uri, template] of [
   ["desktop-mods", home, managerPage],
+  [
+    "current-chat",
+    currentPage,
+    managerPage.replace("<main>", "<main data-current>"),
+  ],
   ["pinned-chat", pin, pinPage],
 ]) {
   server.registerResource(name, uri, { mimeType }, () => {
