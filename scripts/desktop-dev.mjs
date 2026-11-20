@@ -10,12 +10,25 @@ import { chromium } from 'playwright-core';
 if (process.platform !== 'win32')
   throw new Error('This test requires the Windows desktop package.');
 const signedInSmoke = process.argv.includes('--signed-in-smoke');
+const managerHeadless = process.argv.includes('--headless-manager');
+const devManager =
+  process.argv.length === 2 || process.argv.includes('--mod-manager') || managerHeadless;
+const checkInstall = process.argv.includes('--test-install');
 const checkNativeEntry = process.argv.includes('--native-entry');
 const checkSessionPin = process.argv.includes('--native-session-pin');
 const disposable = process.argv.includes('--smoke');
 const smoke = disposable || signedInSmoke;
-const headless = smoke || checkNativeEntry || checkSessionPin;
+const headless = smoke || checkNativeEntry || checkInstall || checkSessionPin || managerHeadless;
 const waitForSignIn = process.argv.includes('--prepare-smoke');
+if (
+  !devManager &&
+  !checkInstall &&
+  !checkSessionPin &&
+  !checkNativeEntry &&
+  !waitForSignIn &&
+  !smoke
+)
+  throw new Error('Unknown development runner mode.');
 const root = disposable
   ? await mkdtemp(path.join(tmpdir(), 'desktop-mods-native-'))
   : path.join(process.env.LOCALAPPDATA, 'CodexDesktopMods', 'Development');
@@ -132,10 +145,37 @@ try {
     }
     throw new Error('Timed out waiting for the development window.');
   }
-  if (checkSessionPin) {
-    const { verifySessionPin } = await import('../tools/windows-workbench/session-pin.mjs');
+  if (devManager || checkInstall || checkSessionPin) {
+    const { runDevRail } = await import('../tools/windows-workbench/dev-rail.mjs');
     const page = await findMain(true, 150000);
-    await verifySessionPin(page, { remote: process.argv.includes('--remote-pin') });
+    const shutdown = new AbortController();
+    exited.then(() => shutdown.abort());
+    console.log('Mod Manager development profile ready.');
+    const worker = runDevRail(page, path.join(root, 'codex'), shutdown.signal);
+    try {
+      if (checkInstall || checkSessionPin) {
+        const verify = checkInstall
+          ? (await import('../tools/windows-workbench/rail-install.mjs')).verifyInstall(
+              page,
+              endpoint,
+              child.pid,
+            )
+          : (await import('../tools/windows-workbench/session-pin.mjs')).verifySessionPin(page, {
+              remote: process.argv.includes('--remote-pin'),
+            });
+        await Promise.race([
+          verify,
+          worker.then(() => {
+            throw new Error('Development window closed during the test.');
+          }),
+        ]);
+      } else {
+        await worker;
+      }
+    } finally {
+      shutdown.abort();
+      await worker;
+    }
   } else if (checkNativeEntry) {
     const page = await findMain(true, 60000);
     await verifyNativeEntry(page);
@@ -146,24 +186,12 @@ try {
     console.log('The development profile is ready for headless tests. Closing its window.');
   } else {
     const page = await findMain(signedInSmoke, 60000);
-    const bundle = await readFile(
-      new URL(smoke ? '../dist/native-smoke.js' : '../dist/desktop-mods.js', import.meta.url),
-      'utf8',
-    );
+    const bundle = await readFile(new URL('../dist/native-smoke.js', import.meta.url), 'utf8');
     const mainOnly =
       "if (window === window.top && location.protocol === 'app:' && location.host === '-' && location.pathname === '/index.html' && !/avatar-overlay|detached-window/.test(location.href)) {\n" +
       bundle +
       '\n}';
-    if (!smoke) {
-      await context.addInitScript({ content: mainOnly });
-      await page.evaluate(mainOnly);
-      console.log(
-        'Development profile opened. Mods appears on the navigation rail after sign-in. Quit the development instance to finish.',
-      );
-      await exited;
-    } else {
-      await smokeTest(page, mainOnly);
-    }
+    await smokeTest(page, mainOnly);
   }
 } finally {
   if (verified && child.exitCode === null) await session.send('Browser.close').catch(() => {});
@@ -178,16 +206,19 @@ try {
 
 async function verifyNativeEntry(page) {
   const rail = page.locator('[data-app-navigation-rail]');
-  const view = page.locator('webview[title="Desktop Mods"]');
+  const view = page.locator('webview[title="Mod Manager"]');
   if (await view.isVisible()) {
-    await rail.locator('button[data-sidebar-destination^="builtin:"]').first().click({ timeout: 15000 });
+    await rail
+      .locator('button[data-sidebar-destination^="builtin:"]')
+      .first()
+      .click({ timeout: 15000 });
     await view.waitFor({ state: 'hidden', timeout: 15000 });
   }
-  let entry = rail.getByRole('button', { name: 'Desktop Mods', exact: true });
+  let entry = rail.getByRole('button', { name: 'Mod Manager', exact: true });
   let location = 'pinned rail';
   if (!(await entry.isVisible())) {
     await rail.getByRole('button', { name: /^(Explore|Your stuff)$/i }).click({ timeout: 15000 });
-    entry = page.locator('[data-explore-row]').getByText('Desktop Mods', { exact: true });
+    entry = page.locator('[data-explore-row]').getByText('Mod Manager', { exact: true });
     location = 'Explore menu';
   }
   await entry.click({ timeout: 45000 });

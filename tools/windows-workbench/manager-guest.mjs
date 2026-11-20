@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+
+// Electron hosts the plugin in a separate guest. Playwright's main page does
+// not expose its content frame. Limit this test connection to the spawned app.
+export async function openManagerGuest(endpoint, pid) {
+  assert.equal(new URL(endpoint).hostname, '127.0.0.1');
+  const socket = new WebSocket(endpoint);
+  const requests = new Map();
+  const contexts = new Map();
+  let sequence = 0;
+  function call(method, params = {}, sessionId) {
+    const id = ++sequence;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        requests.delete(id);
+        reject(new Error('Development guest timed out during ' + method));
+      }, 10000);
+      requests.set(id, (message) => {
+        clearTimeout(timer);
+        if (message.error) reject(new Error(message.error.message));
+        else resolve(message.result);
+      });
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+  }
+  socket.addEventListener('message', ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.id) {
+      requests.get(message.id)?.(message);
+      requests.delete(message.id);
+    } else if (message.method === 'Runtime.executionContextCreated') {
+      const context = message.params.context;
+      if (context.auxData?.isDefault)
+        contexts.set(message.sessionId + ':' + context.id, [message.sessionId, context.id]);
+    } else if (message.method === 'Runtime.executionContextDestroyed') {
+      contexts.delete(message.sessionId + ':' + message.params.executionContextId);
+    }
+  });
+  async function evaluate([sessionId, contextId], expression) {
+    const { result, exceptionDetails } = await call(
+      'Runtime.evaluate',
+      { contextId, expression, returnByValue: true },
+      sessionId,
+    );
+    if (exceptionDetails) throw new Error('Cannot read the Mod Manager guest control.');
+    return result.value;
+  }
+  try {
+    await once(socket, 'open', { signal: AbortSignal.timeout(10000) });
+    const { processInfo } = await call('SystemInfo.getProcessInfo');
+    assert.ok(
+      processInfo.some((p) => p.type === 'browser' && p.id === pid),
+      'Unexpected development process.',
+    );
+    const attached = new Set();
+    const deadline = Date.now() + 45000;
+    while (Date.now() < deadline) {
+      const { targetInfos } = await call('Target.getTargets');
+      for (const target of targetInfos) {
+        if (!['iframe', 'webview', 'page'].includes(target.type) || attached.has(target.targetId))
+          continue;
+        try {
+          const { sessionId } = await call('Target.attachToTarget', {
+            targetId: target.targetId,
+            flatten: true,
+          });
+          await call('Runtime.enable', {}, sessionId);
+          attached.add(target.targetId);
+        } catch {
+          /* A guest can be replaced while opening the page. */
+        }
+      }
+      for (const context of contexts.values()) {
+        const ready = await evaluate(
+          context,
+          'document.title === "Mod Manager" && !!document.querySelector("#mods .entry")',
+        ).catch(() => false);
+        if (ready) {
+          const element = (selector) => 'document.querySelector(' + JSON.stringify(selector) + ')';
+          return {
+            click: (selector) => evaluate(context, element(selector) + '.click()'),
+            text: (selector) => evaluate(context, element(selector) + '.textContent'),
+            checked: (selector) => evaluate(context, element(selector) + '.checked'),
+            close: () => socket.close(),
+          };
+        }
+      }
+      await delay(250);
+    }
+    throw new Error('Mod Manager did not render its catalog in the development guest.');
+  } catch (error) {
+    socket.close();
+    throw error;
+  }
+}

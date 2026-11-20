@@ -26,7 +26,7 @@ node tools/windows-workbench/submit.mjs cold-rail
 ```
 
 - **status** reports the worker environment.
-- **rail** publishes the new browser-side plugin build. The worker checks its SHA-256, serves it through the installed local plugin, reads the page back through a fresh vendor backend, and compares the served script with the submitted build. Separately, it looks for a visible **Desktop Mods** button in the native app. A visible button on a warm launch does not prove the open page refreshed.
+- **rail** publishes the new browser-side plugin build. The worker checks its SHA-256, serves it through the installed local plugin, reads the page back through a fresh vendor backend, and compares the served script with the submitted build. Separately, it looks for a visible **Mod Manager** button in the native app. A visible button on a warm launch does not prove the open page refreshed.
 - **cold-rail** adds a graceful close request for ChatGPT in the Workbench session before activating the registered Start entry. A refusal to exit or a missing rail produces an incomplete result. The worker never force-quits ChatGPT.
 
 Each submission prints the job ID, build hash when applicable, and result path. Results and a timestamped heartbeat are in `%ProgramData%\WindowsWorkbenchResults`. A missing result is pending. A stale heartbeat means the worker may be offline. Pending jobs survive a worker restart. Completed job IDs are skipped. Submitting again creates a new run.

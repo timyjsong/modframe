@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { entryName } from "../../experiments/native-rail/pins.mjs";
 
 // These are disposable fixtures in the signed-in development profile.
 // Only the user-visible native controls are used to open the destination.
@@ -19,7 +18,7 @@ export async function verifySessionPin(
     exact: true,
   });
   await pin.waitFor({ state: "visible", timeout: 20000 });
-  const destination = await pin.getAttribute("data-sidebar-destination");
+  const destination = await pin.getAttribute("data-rail-pin");
   const candidates = await row(title).evaluateAll((rows) =>
     rows.map((row) => ({
       targetId: row.dataset.appActionSidebarThreadId,
@@ -32,9 +31,7 @@ export async function verifySessionPin(
       targetId?.startsWith("local:") &&
       hostId &&
       (hostId !== "local") === remote &&
-      destination?.includes(
-        entryName(targetId.slice("local:".length), remote ? hostId : undefined),
-      ),
+      destination === JSON.stringify(["local", hostId, targetId]),
   );
   assert.ok(target, "The pinned fixture must match a sidebar thread and host.");
   const { targetId, hostId } = target;

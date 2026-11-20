@@ -1,20 +1,15 @@
-# Native sidebar entry experiment
+# Mod Manager in the native development profile
 
-Open **Desktop Mods → Explore mods → Rail Pins → Install**. The **Installed** page has an enable switch and settings for each configurable mod. The catalog ships with the manager. Profiles with saved Rail Pins or an explicit disable preference retain their previous installation.
+Open **Explore → Mod Manager → Library → Rail Pins → Install**. Close the manager, then drag a chat's sidebar title onto the narrow rail. Click its icon to return to the chat. Drag the icon along the pin section to reorder it, or away from the rail to unpin it. Open **Installed → Rail Pins → Settings** to disable the mod and re-enable it with its saved pins.
 
-To use Rail Pins, open **Rail Pins** from ChatGPT’s **Explore** menu. Choose **Local** or **Remote (SSH)**, search by title and select **Save**. Use **Pin to sidebar** beside the saved chat in Explore. Clicking its rail icon opens the chat on its original host. The SSH host must be connected in Codex. Disabling or uninstalling Rail Pins preserves its saved chats. ChatGPT may refresh visible entries on the next launch.
+ChatGPT registers one project entry in Explore. The manager's guest serves the catalog, mod details and settings. In the isolated development session, the runner reads the plugin's local preferences and mounts Rail Pins in the app's main renderer. Opening a mounted chat uses its native sidebar control. This build verifies local Codex chat navigation. Remote Codex, regular ChatGPT chats, and rail gestures after an ordinary Windows Start launch still need qualification on this integration.
 
-From an open local Codex chat, select **Show tabs → New tab → More tools and shortcut options → Rail Pins → Save this chat**. The plugin gets the chat's identity and title from Codex. In Explore, use **Pin to sidebar** beside the saved chat to keep it on the narrow rail.
+## Install in the development profile
 
-Use Rail Pins’ **Remote (SSH)** picker for SSH chats. With the plugin installed in the Windows development profile, the SSH chat’s own tools menu did not list Rail Pins.
-
-Rail Pins stores saved chats in the profile-specific plugin data directory. Local summaries come from the local Codex app-server. For SSH, it reads title, thread ID and host ID from the desktop sidebar’s own SQLite catalog and passes a host-qualified thread link to the app. This read-only adapter depends on the desktop schema and a Node runtime with `node:sqlite`. ChatGPT owns connections, navigation, rail placement and reordering. Removing a saved chat in Rail Pins removes its destination. Regular ChatGPT conversations, automatic title updates, selection and activity indicators, drag-to-pin, and drag-away remain open.
-
-## Check the entry from your usual Windows session
-
-The headless development profile has its own plugin installation. From the repository root in PowerShell, build the sample and install it there:
+Run these commands from the repository root on Windows with Node.js 22+, the Codex CLI and the ChatGPT desktop package installed. The development profile has its own plugin installation and sign-in.
 
 ```powershell
+npm ci
 npm --prefix experiments/native-rail ci
 npm --prefix experiments/native-rail run build
 $previousCodexHome = $env:CODEX_HOME
@@ -27,25 +22,23 @@ try {
 } finally {
     $env:CODEX_HOME = $previousCodexHome
 }
-npm run test:native:entry
+npm run desktop:dev
 ```
 
-The test requires the signed-in development profile described in the [project README](../../README.md#verification). It looks for a pinned **Desktop Mods** button or opens the app's **Explore** menu and selects the installed entry. It checks that ChatGPT opens the plugin's guest view. It leaves the account's pin order alone and keeps the renderer mod bundle out of this test.
+Sign into the development window on first use. Reuse the same profile with `npm run desktop:dev`. The additional renderer connection belongs to the development runner. The Windows package, Start entry and everyday profile keep their normal configuration.
 
-To test a session icon already pinned to the narrow rail, use two disposable chats in the development profile. Name them `Rail Pins panel example` and `Rail Pins navigation control`. Save the former with the development plugin and use ChatGPT’s **Pin to sidebar** action. Run `node scripts/desktop-dev.mjs --native-session-pin` from the repository root. The check switches away and clicks the actual pin twice, verifies the active thread and host, and checks that the plugin view dismissed. It leaves rail placement alone. To check a connected remote host, use a pinned fixture named `Rail Pins remote example` and add `--remote-pin`.
+## Repeat the acceptance checks
 
-## Check the original Start entry
+With the development window closed, `npm run test:native:entry` verifies that the native Explore entry or its pinned button opens Mod Manager. This check uses the plugin alone.
 
-For a cold launch use a Windows profile where the experiment is intended to be available in normal use. ChatGPT can sync its sidebar preferences to the signed-in account.
+For `npm run test:native:install`, the signed-in development sidebar needs two disposable local chats named **Rail Pins panel example** and **Rail Pins navigation control**. Leave the former unpinned. The test installs from the real catalog, closes the page, drags the chat onto the rail, clicks it twice after switching away, disables and re-enables the mod, then drags the pin away. It checks Explore with a pin present. All input stays inside the spawned headless window.
 
-1. Run `npm ci` and `npm run build` in this directory. The resulting marketplace contains the `.agents` and `plugins` directories. The installed server needs Node.js on the test user's PATH.
-2. In that profile, run `codex plugin marketplace add .` from the built marketplace, followed by `codex plugin add rail-entry@desktop-mods-experiments`. Use the profile's normal Codex home.
-3. After fully quitting ChatGPT at a convenient time, launch it from its original Start entry. Open **Explore → Desktop Mods**, or use the pinned entry if present. Record whether the plugin page opens, and whether an entry was already pinned.
+If several local chats share the disposable target's name, the test runner accepts its UUID in `MOD_MANAGER_TEST_THREAD`. This selector is for automated fixtures.
 
-For repeated builds, use [Windows Workbench](../../tools/windows-workbench/README.md). Its observer looks for the test button inside the native **App navigation** landmark and records whether the app was already running.
+For a previously pinned fixture, `node scripts/desktop-dev.mjs --native-session-pin` checks repeat navigation on the running development renderer. To exercise a connected SSH host, use a pinned chat named **Rail Pins remote example** and pass `--remote-pin`. Both checks use **Rail Pins navigation control** to switch away.
 
-To remove the local experiment in the test session, run `codex plugin remove rail-entry@desktop-mods-experiments`, then `codex plugin marketplace remove desktop-mods-experiments`.
+## Test ordinary Windows launch separately
 
-The plugin registers an app-only global entry and a distinct UI resource for each saved chat. ChatGPT can reopen that resource without calling the entry tool a second time. When the view becomes visible, it resolves its opaque pin key against the current saved pins and asks the host to open the thread. Disabling the mod or removing a pin also disables navigation from a stale view. Run `npm test` in this directory to check persistence, resource identity, removal and mod isolation across server restarts.
+The registered plugin can expose Mod Manager independently of the development runner. The [Windows investigation](../../docs/windows-launch-and-updates.md) tracks startup, updater and gesture acceptance separately. [Windows Workbench](../../tools/windows-workbench/README.md) can check the original Start entry in a dedicated Windows session.
 
-[OpenAI global sidebar entries](https://developers.openai.com/plugins/build/extensions) · [Local plugin packaging](https://developers.openai.com/plugins/build/plugins)
+To remove the experiment from the development profile, use the same development `CODEX_HOME` as above and run `codex plugin remove rail-entry@desktop-mods-experiments`, then `codex plugin marketplace remove desktop-mods-experiments`.

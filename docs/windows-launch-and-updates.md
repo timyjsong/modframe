@@ -57,6 +57,12 @@ The [OpenAI desktop extension reference](https://developers.openai.com/plugins/b
 
 In 0.7.0, the development profile’s native Desktop Mods page passed the library, details, install, enable-state and settings checks. With Rail Pins installed and the manager closed, the test dragged a disposable sidebar chat onto the narrow rail. It verified both pointer endpoints and compared the native destination list before and after release. The drop created no destination. In this build the rail's drag handler sorts existing navigation items. The published plugin entrypoints give the mod its own views, with no documented subscription to this host gesture. Direct pinning and drag-away remain daily-use acceptance checks.
 
+## Development milestone in 0.8
+
+The native plugin now exposes one global destination, **Mod Manager**. Its guest uses the host theme and follows the built-in Plugins catalog for discovery, details and settings. The development runner watches the manager's per-profile preferences and applies Rail Pins to its own running renderer. Saved pin identities include their owning host. A mounted chat opens through its native sidebar row.
+
+The signed-in development test installed Rail Pins, closed Mod Manager, dragged a local Codex chat onto the narrow rail and returned to that same chat twice from another chat. Disable/re-enable restored the saved pin, and dragging it away removed it. Explore exposed only the manager throughout. These gestures currently depend on the development connection. A stock Start launch and vendor-driven update remain separate release checks.
+
 ## Acceptance test for a real update
 
 The development runner and alias probe set `CODEX_SPARKLE_ENABLED=false` in their child processes. The inspected Windows build uses that flag for its in-app Store updater. A separate profile isolates renderer data, but launching the updater from either profile can replace a Store job for the same package. Recheck the flag when the vendor build changes.

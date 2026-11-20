@@ -8,16 +8,16 @@ import {
 } from "node:fs";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import plugin from "./plugins/rail-entry/plugin.json" with { type: "json" };
+import railPins from "../../mods/rail-pins/mod.json" with { type: "json" };
 
 export const nativeMods = [
   {
-    id: "rail-pins",
-    name: "Rail Pins",
-    version: plugin.version,
-    description: "Open a local or SSH Codex chat from the narrow sidebar.",
+    id: railPins.id,
+    name: railPins.name,
+    version: railPins.version,
+    description: "Pin chats to the navigation rail.",
     details:
-      "Save a chat from Rail Pins in Explore, then choose Pin to sidebar beside its name. Each shortcut opens the chat on its original host.",
+      "Drag a chat from the sidebar onto the rail to pin it. Click its icon to open the chat, drag it along the rail to reorder, or drag it away to unpin.",
   },
 ];
 
@@ -65,6 +65,14 @@ export function modPreferences(dataRoot, catalog = nativeMods) {
     else rmSync(file(group, id), { force: true });
   }
   return {
+    identify() {
+      mkdirSync(dataRoot, { recursive: true });
+      writeFileSync(
+        path.join(dataRoot, "mod-manager.owner"),
+        "mod-manager-v1",
+        { mode: 0o600 },
+      );
+    },
     enabled,
     showChatAction,
     list: () =>

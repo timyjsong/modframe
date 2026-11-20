@@ -1,10 +1,16 @@
 # Codex Desktop Mods
 
-An unofficial Windows mod framework for the Codex desktop app. The Mods panel lets you turn individual mods on or off while the app is running. Each mod keeps its saved data when disabled.
+Mod Manager is an unofficial Windows mod platform for the ChatGPT desktop app. In the signed-in development profile, open **Explore → Mod Manager**, choose **Rail Pins** in the Library and select **Install**. Close the manager and drag a chat from the sidebar onto the narrow rail. Click the icon to return to that chat. Drag it away to unpin.
 
 See the [product requirements](docs/requirements.md) for the v1 scope and the [Windows launch and update investigation](docs/windows-launch-and-updates.md) for the current release blockers.
 
-## Try the manager
+## Try the native development build
+
+Follow the [development plugin setup](experiments/native-rail/README.md), then run `npm run desktop:dev`. The official app opens in a separate profile under `%LOCALAPPDATA%\CodexDesktopMods\Development`. On first use, sign in there. Mod Manager is the project's only Explore entry. Use its Installed tab to configure or disable Rail Pins. Turning it on again restores its pins. Installing or toggling Rail Pins takes effect during the same app session.
+
+ChatGPT supplies the manager's plugin entry. The development runner connects the installed mod to the app's rail. Delivering that gesture through the ordinary Windows Start entry is an open release requirement.
+
+## Try the renderer preview
 
 With Node.js 22 or later installed, run the following from this checkout:
 
@@ -19,13 +25,9 @@ You can also open the built `dist/index.html` directly in Edge or Chrome. The fi
 
 The preview runs the desktop renderer bundle against a sample chat list. It stores data in this browser profile under the preview's origin. The manager keeps its own pins.
 
-## Try it in a separate native window
-
-On Windows with the ChatGPT desktop package installed, run `npm run desktop:dev`. The command opens the official app with a separate development profile under `%LOCALAPPDATA%\CodexDesktopMods\Development`. On first use, sign in there. **Mods** appears when the navigation rail mounts. Use the same command on subsequent launches to reuse that profile's pins and mod settings. Quit the development instance to end the session.
-
 ## Add a bundled mod
 
-Create a directory under `mods/` with a manifest named `mod.json` and an entry named `index.js`. The next build discovers it automatically. The directory name must match the manifest ID.
+The renderer preview discovers a directory under `mods/` with a manifest named `mod.json` and an entry named `index.js` at build time. The directory name must match the manifest ID. The native development catalog currently ships Rail Pins.
 
 ```json
 {

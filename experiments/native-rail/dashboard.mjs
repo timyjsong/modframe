@@ -1,136 +1,138 @@
 const byId = (id) => document.getElementById(id);
-
 export function dashboard(call) {
-  let catalog = [],
-    exploring = false,
+  const dialog = byId("details"),
+    search = byId("search");
+  let mods = [],
+    installedOnly = false,
     selected,
     configuring = false,
-    pending = false;
-  const dialog = byId("details");
-  function button(text, action, label) {
-    const el = document.createElement("button");
-    el.textContent = text;
-    if (label) el.setAttribute("aria-label", label);
-    el.onclick = action;
-    return el;
-  }
+    busy = false;
   function open(mod, settings = false) {
     selected = mod.id;
     configuring = settings;
     byId("dialog-status").textContent = "";
-    renderDialog(mod);
+    renderDetails(mod);
     dialog.showModal();
   }
-  function renderDialog(mod) {
+  function renderDetails(mod) {
     byId("mod-name").textContent = mod.name + (configuring ? " settings" : "");
     byId("version").textContent = "Version " + mod.version;
-    byId("description").hidden = configuring;
     byId("description").textContent = mod.details;
-    byId("chat-setting").hidden = !(
-      configuring &&
-      mod.installed &&
-      mod.id === "rail-pins"
+    byId("description").hidden = configuring;
+    byId("preferences").hidden = !configuring;
+    byId("enabled").checked = mod.enabled;
+    byId("enabled-label").textContent = "Enable " + mod.name;
+    byId("chat-action-setting").hidden =
+      typeof mod.showChatAction !== "boolean";
+    byId("chat-action").checked = mod.showChatAction;
+    byId("settings").hidden = !mod.installed || configuring;
+    byId("settings").onclick = () => {
+      configuring = true;
+      renderDetails(mod);
+    };
+    const install = byId("install");
+    install.hidden = configuring;
+    install.classList.toggle("primary", !mod.installed);
+    install.textContent = mod.installed ? "Uninstall" : "Install";
+    install.onclick = () => installMod(mod);
+  }
+  function installMod(mod) {
+    return change(
+      "set_mod_installed",
+      { id: mod.id, installed: !mod.installed },
+      mod.name + (mod.installed ? " uninstalled." : " installed."),
     );
-    byId("chat-action").checked = mod.showChatAction === true;
-    byId("install").hidden = configuring;
-    byId("install").textContent = mod.installed ? "Uninstall" : "Install";
-    byId("install").onclick = () =>
-      change(
-        "set_mod_installed",
-        { id: mod.id, installed: !mod.installed },
-        mod.name + (mod.installed ? " uninstalled." : " installed."),
-      );
+  }
+  function row(mod) {
+    const li = document.createElement("li"),
+      details = document.createElement("button"),
+      action = document.createElement("button");
+    details.className = "entry";
+    details.setAttribute("aria-label", "View " + mod.name + " details");
+    details.append(byId("rail-icon").content.cloneNode(true));
+    const text = document.createElement("span"),
+      name = document.createElement("span"),
+      desc = document.createElement("small");
+    text.className = "text";
+    name.className = "name";
+    name.textContent = mod.name;
+    desc.textContent = mod.description;
+    text.append(name, desc);
+    details.append(text);
+    details.onclick = () => open(mod);
+    action.className = "row-action";
+    action.textContent = mod.installed ? "⋯" : "+";
+    action.setAttribute(
+      "aria-label",
+      (mod.installed ? "Manage " : "Install ") + mod.name,
+    );
+    action.onclick = () => (mod.installed ? open(mod) : installMod(mod));
+    li.append(details, action);
+    return li;
   }
   function render() {
-    byId("installed").setAttribute("aria-pressed", String(!exploring));
-    byId("explore").setAttribute("aria-pressed", String(exploring));
-    byId("heading").textContent = exploring ? "Explore mods" : "Installed mods";
-    const visible = catalog.filter((mod) => exploring || mod.installed);
-    byId("empty").hidden = visible.length > 0;
-    byId("mods").replaceChildren(
-      ...visible.map((mod) => {
-        const item = document.createElement("li"),
-          summary = document.createElement("div");
-        summary.className = "summary";
-        const name = button(mod.name, () => open(mod));
-        name.className = "name";
-        const description = document.createElement("small");
-        description.textContent = mod.description;
-        summary.append(name, description);
-        const actions = document.createElement("div");
-        actions.className = "actions";
-        if (exploring) {
-          const detail = button(
-            mod.installed ? "Installed" : "View details",
-            () => open(mod),
-            "View " + mod.name + " details",
-          );
-          detail.className = "action";
-          actions.append(detail);
-        } else {
-          if (mod.id === "rail-pins")
-            actions.append(
-              button("Settings", () => open(mod, true), mod.name + " settings"),
-            );
-          const toggle = document.createElement("input");
-          toggle.type = "checkbox";
-          toggle.setAttribute("role", "switch");
-          toggle.checked = mod.enabled;
-          toggle.setAttribute("aria-label", "Enable " + mod.name);
-          toggle.onchange = () =>
-            change(
-              "set_mod_enabled",
-              { id: mod.id, enabled: toggle.checked },
-              mod.name + (toggle.checked ? " enabled." : " disabled."),
-            );
-          actions.append(toggle);
-        }
-        item.append(summary, actions);
-        return item;
-      }),
+    byId("library").setAttribute("aria-pressed", String(!installedOnly));
+    byId("installed").setAttribute("aria-pressed", String(installedOnly));
+    byId("heading").textContent = installedOnly
+      ? "Installed mods"
+      : "Available mods";
+    const q = search.value.trim().toLowerCase();
+    const visible = mods.filter(
+      (m) =>
+        (!installedOnly || m.installed) &&
+        (m.name + " " + m.description).toLowerCase().includes(q),
     );
-    if (dialog.open) renderDialog(catalog.find((mod) => mod.id === selected));
+    byId("mods").replaceChildren(...visible.map(row));
+    byId("empty").hidden = visible.length > 0;
+    byId("empty").textContent = q
+      ? "No matching mods."
+      : "You haven’t installed any mods yet.";
+    if (dialog.open) renderDetails(mods.find((m) => m.id === selected));
   }
   async function change(tool, args, message) {
-    if (pending) return;
-    pending = true;
-    const outlet = dialog.open
-      ? byId("dialog-status")
-      : byId("dashboard-status");
-    const focused = document.activeElement?.getAttribute("aria-label");
-    const controls = [...document.querySelectorAll("button,input")];
+    if (busy) return;
+    busy = true;
+    const status = byId(dialog.open ? "dialog-status" : "dashboard-status");
+    const focus = document.activeElement;
+    const controls = [...document.querySelectorAll("input,button")];
     controls.forEach((el) => (el.disabled = true));
     try {
-      catalog = (await call(tool, args)).mods;
-      outlet.textContent = message;
+      mods = (await call(tool, args)).mods;
+      status.textContent = message;
     } catch {
-      outlet.textContent = "Could not save this change. Try again.";
+      status.textContent = "Could not save this change. Try again.";
     } finally {
-      pending = false;
       controls.forEach((el) => (el.disabled = false));
+      busy = false;
       render();
-      if (focused && !dialog.open)
-        [...byId("mods").querySelectorAll("[aria-label]")]
-          .find((el) => el.getAttribute("aria-label") === focused)
-          ?.focus();
+      if (focus?.isConnected && !focus.hidden) focus.focus();
+      else byId("mods").querySelector(".entry")?.focus();
     }
   }
-  function browse(value) {
-    exploring = value;
-    byId("dashboard-status").textContent = "";
+  byId("installed").onclick = () => {
+    installedOnly = true;
     render();
-  }
-  byId("installed").onclick = () => browse(false);
-  byId("explore").onclick = () => browse(true);
+  };
+  byId("library").onclick = () => {
+    installedOnly = false;
+    render();
+  };
   byId("close").onclick = () => dialog.close();
+  byId("enabled").onchange = (e) =>
+    change(
+      "set_mod_enabled",
+      { id: selected, enabled: e.target.checked },
+      "Settings saved.",
+    );
   byId("chat-action").onchange = (e) =>
     change(
       "set_rail_chat_action",
       { show: e.target.checked },
       "Settings saved.",
     );
+  search.oninput = render;
   return async () => {
-    catalog = (await call("list_mods")).mods;
+    mods = (await call("list_mods")).mods;
     render();
   };
 }

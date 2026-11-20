@@ -12,7 +12,7 @@ internal static class ObserveRail
     private static readonly Condition Navigation = new PropertyCondition(
         AutomationElement.NameProperty, "App navigation");
     private static readonly Condition PluginButton = new AndCondition(
-        new PropertyCondition(AutomationElement.NameProperty, "Desktop Mods"),
+        new PropertyCondition(AutomationElement.NameProperty, "Mod Manager"),
         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
         new PropertyCondition(AutomationElement.IsOffscreenProperty, false));
 

@@ -2,7 +2,7 @@ import { createSessionStatus } from './native-status.js';
 import { fibers } from '../../framework/react-tree.js';
 import model from './core.cjs';
 
-export function activate({ app, storage, signal }) {
+export function activate({ app, storage, signal, showChatAction = true }) {
   if (window.__railPins) throw new Error('Standalone Rail Pins already owns this rail.');
   const ROW = '[data-app-action-sidebar-thread-row]';
   const CHAT = app.chatRows;
@@ -127,6 +127,14 @@ export function activate({ app, storage, signal }) {
   }
   function navigate(p) {
     hideTooltip();
+    const row = [...document.querySelectorAll(CHAT)].find((node) => readChat(node)?.key === p.key);
+    const title = row?.querySelector('[data-thread-title]');
+    const target = title?.closest('button,a[href]') ?? row?.querySelector('a[href]');
+    if (target && row.contains(target)) {
+      target.click();
+      schedule();
+      return;
+    }
     window.dispatchEvent(
       new MessageEvent('message', { data: { type: 'navigate-to-route', path: p.path } }),
     );
@@ -797,12 +805,12 @@ export function activate({ app, storage, signal }) {
       const p = button ? state.pins.find((x) => x.key === button.dataset.railPin) : readChat(row);
       if (row) menuChat = p;
       else if (!own(e.target) && !e.target.closest('[role="menu"]')) menuChat = null;
-      if (
-        !p ||
-        !rail ||
-        (!button && e.target.closest('button,input,textarea,[contenteditable="true"]'))
-      )
-        return;
+      if (!p || !rail) return;
+      if (!button) {
+        if (e.target.closest('input,textarea,[contenteditable="true"]')) return;
+        const action = e.target.closest('button');
+        if (action && action !== row?.querySelector('[data-thread-title]')?.closest('button')) return;
+      }
       // A pin can be clicked during its settling animation. Freeze its visible
       // position through mouse-up so the browser still delivers the click.
       for (const animation of settling.values()) animation.pause();
@@ -949,7 +957,7 @@ export function activate({ app, storage, signal }) {
     window,
     'contextmenu',
     (e) => {
-      if (!(e.target instanceof Element) || own(e.target)) return;
+      if (!showChatAction || !(e.target instanceof Element) || own(e.target)) return;
       const row = e.target.closest(CHAT),
         p = readChat(row);
       menuChat = p;
