@@ -13,7 +13,7 @@ Codex Desktop Mods is a Windows framework for independently managed mods inside 
 | Compatibility after updates | Keep framework data and mod settings outside the vendor package. Keep knowledge of native UI and state in small adapters. When a capability disappears, suspend the affected feature, preserve its data, and keep compatible features running. | Partial. For example, a change to the activity indicator should leave ordinary pin navigation available. Verify failure behavior on each supported capability. |
 | Local Doctor for v1 | Run diagnostics even when the in-app manager cannot open. Report the app and framework versions, the launch/attachment result, and which mod capabilities passed, failed, or could not be checked. Running Doctor requires no AI session or upload. | Planned after the native launch and updater investigation. |
 
-The [Windows investigation](windows-launch-and-updates.md) records which launch paths have been tested and how to verify a full update.
+The [Windows investigation](windows-launch-and-updates.md) records which launch paths have been tested and how to verify a full update. The [native loader findings](native-loader-findings.md) describe a successful renderer marker in an isolated runtime copy and a separate version-scoped Windows overlay experiment. They leave original Start activation, signed ordinary-user installation and the real updater checks open.
 
 ## Milestones for switching to the manager
 
