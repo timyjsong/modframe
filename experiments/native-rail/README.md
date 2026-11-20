@@ -2,7 +2,7 @@
 
 Open **Explore → Mod Manager → Library → Rail Pins → Install**. Close the manager, then drag a chat's sidebar title onto the narrow rail. Click its icon to return to the chat. Drag the icon along the pin section to reorder it, or away from the rail to unpin it. Open **Installed → Rail Pins → Settings** to disable the mod and re-enable it with its saved pins.
 
-ChatGPT registers one project entry in Explore. The manager's guest serves the catalog, mod details and settings. In the isolated development session, the runner reads the plugin's local preferences and mounts Rail Pins in the app's main renderer. Opening a mounted chat uses its native sidebar control. This build verifies local Codex chat navigation. Remote Codex, regular ChatGPT chats, and rail gestures after an ordinary Windows Start launch still need qualification on this integration.
+The installation adds only **Mod Manager** to Explore. Rail Pins places the chat buttons in its own **Pinned chats** section inside the narrow rail, below the existing pins. The manager's guest serves the catalog, mod details and settings. In the isolated development session, the runner reads the plugin's local preferences and mounts Rail Pins in the app's main renderer. Opening a mounted chat uses its native sidebar control. This build verifies local Codex chat navigation. Remote Codex, regular ChatGPT chats, and rail gestures after an ordinary Windows Start launch still need qualification on this integration.
 
 ## Install in the development profile
 

@@ -6,7 +6,7 @@ See the [product requirements](docs/requirements.md) for the v1 scope and the [W
 
 ## Try the native development build
 
-Follow the [development plugin setup](experiments/native-rail/README.md), then run `npm run desktop:dev`. The official app opens in a separate profile under `%LOCALAPPDATA%\CodexDesktopMods\Development`. On first use, sign in there. Mod Manager is the project's only Explore entry. Use its Installed tab to configure or disable Rail Pins. Turning it on again restores its pins. Installing or toggling Rail Pins takes effect during the same app session.
+Follow the [development plugin setup](experiments/native-rail/README.md), then run `npm run desktop:dev`. The official app opens in a separate profile under `%LOCALAPPDATA%\CodexDesktopMods\Development`. On first use, sign in there. The only entry the installation adds to Explore is **Mod Manager**. Rail Pins adds a **Pinned chats** section below the existing pins in the narrow rail. Use the Installed tab in Mod Manager to configure or disable Rail Pins. Turning it on again restores its pins. Installing or toggling Rail Pins takes effect during the same app session.
 
 ChatGPT supplies the manager's plugin entry. The development runner connects the installed mod to the app's rail. Delivering that gesture through the ordinary Windows Start entry is an open release requirement.
 

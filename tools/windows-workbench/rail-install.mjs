@@ -33,14 +33,43 @@ async function drag(page, source, destination) {
   }
 }
 
-async function observePluginDrop(page, rail, source, drop, verifyDestination) {
+function nativeOrder(rail) {
+  return rail
+    .locator('button[data-sidebar-destination]')
+    .evaluateAll((buttons) =>
+      buttons
+        .filter((button) => !button.closest('section[aria-label="Pinned chats"]'))
+        .map((button) => button.dataset.sidebarDestination),
+    );
+}
+
+async function verifyPinPlacement(rail, pin, before) {
+  const section = rail.getByRole('region', { name: 'Pinned chats', exact: true });
+  assert.equal(await section.count(), 1, 'Expected one Pinned chats section inside the rail.');
+  assert.equal(await section.getByRole('button', { name: title, exact: true }).count(), 1);
+  assert.ok(await pin.isVisible());
+  assert.deepEqual(await nativeOrder(rail), before, 'Pinning changed the existing rail items.');
+  const followsPins = await section.evaluate((el) => {
+    const rail = el.closest('[data-app-navigation-rail]');
+    const buttons = [...rail.querySelectorAll('button[data-sidebar-destination]')].filter(
+      (button) => !el.contains(button) && button.getClientRects().length,
+    );
+    const top = el.getBoundingClientRect().top;
+    return (
+      buttons.length > 0 &&
+      buttons.every(
+        (button) =>
+          (button.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+          button.getBoundingClientRect().bottom <= top + 1,
+      )
+    );
+  });
+  assert.ok(followsPins, 'Pinned chats must follow the existing items in the rail pin group.');
+}
+
+async function observePluginDrop(page, rail, source, drop, before, verifyNavigation) {
   const pin = rail.getByRole('button', { name: title, exact: true });
   assert.equal(await pin.count(), 0, 'The fixture must start without a rail button.');
-  const ids = () =>
-    rail
-      .locator('button[data-sidebar-destination]')
-      .evaluateAll((buttons) => buttons.map((button) => button.dataset.sidebarDestination));
-  const before = await ids();
   assert.ok(
     await page.evaluate(() => !window[Symbol.for('mod-manager.dev.rail')] && !window.__railPins),
     'A renderer mod is active in the plugin-only check.',
@@ -97,21 +126,17 @@ async function observePluginDrop(page, rail, source, drop, verifyDestination) {
     );
     assert.ok(appeared, 'Installing the plugin did not give the chat a button on the narrow rail.');
     try {
-      const id = await pin.getAttribute('data-sidebar-destination');
-      assert.ok(id && !before.includes(id), 'The new chat needs its own native rail destination.');
-      const after = await ids();
-      assert.equal(after.length, before.length + 1);
-      assert.deepEqual(
-        after.filter((item) => item !== id),
-        before,
-        'Existing rail items changed.',
-      );
-      await verifyDestination(pin);
+      await verifyPinPlacement(rail, pin, before);
+      await verifyNavigation(pin);
     } finally {
       const box = await rail.boundingBox();
       await drag(page, pin, { x: box.x + box.width + 115, y: drop.y });
       await pin.waitFor({ state: 'detached', timeout: 5000 });
-      assert.deepEqual(await ids(), before, 'The original native rail order was not restored.');
+      assert.deepEqual(
+        await nativeOrder(rail),
+        before,
+        'Unpinning changed the existing rail items.',
+      );
     }
   } finally {
     await trace.evaluate((t) => t.stop());
@@ -230,12 +255,14 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
       await rail.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), drop),
     );
     const source = row(title).and(page.locator('[data-app-action-sidebar-thread-id="' + id + '"]'));
+    const before = await nativeOrder(rail);
     if (pluginOnly) {
       await observePluginDrop(
         page,
         rail,
         source.locator('[data-thread-title]').first(),
         drop,
+        before,
         async (hostPin) => {
           await verifyPinNavigation(page, hostPin, { title, targetId: id, hostId: 'local' });
           try {
@@ -249,8 +276,19 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
     }
     await drag(page, source.locator('[data-thread-title]').first(), drop);
     await pin.waitFor();
+    await verifyPinPlacement(rail, pin, before);
     assert.equal(await pin.getAttribute('data-rail-pin'), key);
     await verifySessionPin(page);
+    // Toggle the wider sidebar with the app's Windows keyboard shortcut.
+    await page.keyboard.press('Control+Shift+s');
+    try {
+      await source.first().waitFor({ state: 'hidden', timeout: 5000 });
+      await verifyPinPlacement(rail, pin, before);
+      await pin.click({ trial: true });
+    } finally {
+      await page.keyboard.press('Control+Shift+s');
+      await source.first().waitFor({ state: 'visible', timeout: 5000 });
+    }
     ui = await details();
     await ui.click('#settings');
     await enable(ui);
@@ -265,7 +303,11 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
     const box = await pin.boundingBox();
     await drag(page, pin, { x: bar.x + bar.width + 115, y: box.y + box.height / 2 });
     await until(async () => !(await saved()).includes(key), 'Drag-away did not remove the pin.');
-    console.log('Live install, drag-to-pin, navigation, disable/re-enable and drag-away passed.');
+    await pin.waitFor({ state: 'detached' });
+    assert.deepEqual(await nativeOrder(rail), before, 'Unpinning changed the existing rail items.');
+    console.log(
+      'Live install, drag-to-pin, rail placement, collapsed sidebar, navigation, disable/re-enable and drag-away passed.',
+    );
   } finally {
     ui?.close();
     if (
