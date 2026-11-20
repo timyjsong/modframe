@@ -4,14 +4,15 @@ This plugin advertises one global entry named **Desktop Mods**. ChatGPT owns its
 
 ## Build and install for a test account
 
-Use a dedicated Windows user and ChatGPT test account. The desktop app can sync sidebar customization to the signed-in account. Building this directory alone does not install the plugin.
+Use a dedicated Windows user. The same ChatGPT account can be used for read-only discovery. The app can sync its own sidebar pinning and ordering to the signed-in account. Keep those controls untouched when testing against an everyday account.
 
 1. Run `npm ci` and `npm run build` in this directory. The resulting marketplace contains the `.agents` and `plugins` directories. The installed server needs Node.js on the test user's PATH.
 2. In the test Windows session, run `codex plugin marketplace add .` from the built marketplace. Then run `codex plugin add rail-entry@desktop-mods-experiments`. Both commands use the test user's normal Codex home.
-3. Open **ChatGPT** from its original Windows Start entry. Sign in with the test account. Look for **Desktop Mods** on the narrow rail, then in the app's sidebar customization menu. Record whether pinning it once is necessary. If pinned, collapse the wide panel and open the item. The page should say “The native sidebar opened this plugin.”
-4. Quit ChatGPT in the test session and reopen it from Start. Verify that the narrow rail still shows the item, that clicking it opens the test page, and that the app requests no connection approval.
+3. In the dedicated Windows session, launch **ChatGPT** from its original Start entry and sign in. Check whether **Desktop Mods** appears on the narrow rail. Finding the plugin in customization alone leaves rail visibility unverified.
 
-To remove the experiment in the test session, unpin the item, run `codex plugin remove rail-entry@desktop-mods-experiments`, then `codex plugin marketplace remove desktop-mods-experiments`.
+The Windows test kit includes a read-only observer compiled from [ObserveRail.cs](ObserveRail.cs). Setup starts it in the standard `RailTest` Windows session. It activates the registered shell entry if necessary, waits for the native **App navigation** landmark, and looks for a visible **Desktop Mods** button within it. It records whether the app was already running. A locked session or an unavailable accessibility tree can make the observation inconclusive. Reports contain only the launch type and outcome. A second Windows profile shares the installed Windows package, so a real update test still needs a separate machine or VM.
+
+To remove the local experiment in the test session, run `codex plugin remove rail-entry@desktop-mods-experiments`, then `codex plugin marketplace remove desktop-mods-experiments`.
 
 The packaged backend discovered the tool and served its HTML in a disposable Codex home. That HTML completed its MCP Apps handshake in a headless browser test host. A fresh signed-out desktop profile showed the sign-in screen and no rail. The original Start-entry and signed-in visibility checks require a separate interactive Windows session.
 
