@@ -1,5 +1,19 @@
 # Mod Manager changes
 
+## 0.11.0 — 2026-11-20
+
+- Added a prebuilt Windows archive and ordinary-user installer. Installation uses ChatGPT's native plugin commands, preserves normal app launch paths, and copies a verified runtime into the plugin's own files. No vendor files, updater settings or startup registrations are changed.
+- Added **Manager settings > Uninstall Mod Manager and all mods**, explicit data-deletion confirmation, and a recovery uninstaller. A temporary Windows-created cleanup process outlives the plugin backend; it registers no service, scheduled task or WMI subscription. Request IDs prevent an old status file from acknowledging a new removal attempt. Removal checks installation ownership and does not follow nested junctions into unrelated data.
+- Moved each mod into its own worker. Activation deadlines, cleanup deadlines, unexpected process exits and asynchronous exceptions no longer share the manager's execution thread. Unsupported capabilities still prevent import. Workers provide fault isolation, not a security sandbox.
+- Shipped offline `Doctor.ps1` with manager, app-version, package-integrity and removal-state diagnostics. It does not activate mods or upload information.
+- Validation: 15 automated checks passed. The Windows installation test uses the native plugin loader and verifies complete removal, recovery with corrupt manager state, read-only Doctor behavior, preservation of another plugin and preservation of a junction target. Native development checks cover the dashboard, startup without debugging, navigation with failed manager initialization, removal confirmation and the subsequent absence of the Explore entry.
+- Deployment scope: development profile only. The everyday app is preserved. Original Start-menu cold activation and a real vendor update remain separate acceptance checks.
+- Pre-milestone restore checkpoint: commit `1959b7a` and the verified 0.9.3 snapshot at `work/platform-snapshots/pre-installer-0.9.3-20261120-195758`. Code rollback must retain current mod data. No user-confirmed Rail Pins master was changed.
+
+### Development iterations 0.10.0–0.10.10
+
+These builds were confined to disposable or development profiles. The native loader rejected an absolute executable path, so the installer now uses a contained plugin path. Windows PowerShell's detached-process behavior and ChatGPT's plugin-process lifetime required a separately created, hidden cleanup process. The final native test verified both complete removal and the next launch's Explore contents. These iterations are superseded by 0.11.0.
+
 ## 0.9.3 — 2026-11-20
 
 - Completed lifecycle tool annotations: arbitrary trusted mod code can modify existing external data, so lifecycle tools do not claim non-destructive behavior.
@@ -20,7 +34,7 @@
 - Added two development fixtures. They are absent from the distributable plugin.
 - Corrected the generated MCP configuration to include the schema identifier required by ChatGPT. Direct MCP transport testing alone did not catch this host packaging requirement.
 - Deployment scope: dedicated development profile only. Prior 0.9.0 code was saved in a verified four-file snapshot before replacement. The previous 0.8.1 experiment also has a verified four-file snapshot. Data was retained.
-- Validation: 13 core lifecycle, MCP protocol and headless dashboard tests passed. The signed-in native profile passed one Explore entry, two fixture installs, generic settings, independent live toggles and continued work after closing the manager. A separate packaged-alias launch initialized the plugin without debugging arguments and retained both installations. No everyday-profile or vendor-updater deployment was performed.
+- Validation: 13 core lifecycle, MCP protocol and headless dashboard tests passed. The signed-in native profile passed one Explore entry, two fixture installs, generic settings, independent live toggles and continued work after leaving the Mod Manager page. A separate packaged-alias launch initialized the plugin without debugging arguments and retained both installations. No everyday-profile or vendor-updater deployment was performed.
 
 ## 0.9.0 — 2026-11-20
 

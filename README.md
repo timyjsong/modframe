@@ -4,6 +4,22 @@ Mod Manager is an unofficial platform for local mods in the ChatGPT desktop app.
 
 The current milestone is the manager platform. Rail Pins and the earlier renderer-loading experiments are parked. This release runs trusted background mods through the plugin backend. It reports unavailable capabilities explicitly; it does not supply arbitrary access to ChatGPT's main UI.
 
+## Install on Windows
+
+Extract the Windows release archive, open PowerShell in that folder, and run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
+```
+
+Quit and reopen ChatGPT using your usual Start entry or taskbar icon. Choose **Explore → Mod Manager**. There is no replacement app launcher, administrator prompt, persistent Windows helper or change to ChatGPT's updater. Installation uses the app's plugin command and copies an available Node runtime into the plugin's own files.
+
+In a Git checkout, run `npm ci` and `npm run build` first. Building from source requires Node.js 22 or later; the release archive is already built. `npm run package:windows` creates that archive under `outputs/`.
+
+To remove the installation, choose **Mod Manager → Manager settings → Uninstall Mod Manager and all mods**, then confirm. Quit and reopen ChatGPT normally afterward. This removes this manager's mods, local library, settings and saved mod data. Other plugins and chats remain. If the manager page cannot open, run `Uninstall.ps1` from the extracted archive instead.
+
+See the [installation and recovery guide](docs/windows-installation.md) for the exact storage locations and verification limits.
+
 ## Build and test
 
 Use Node.js 22 or later:
@@ -30,6 +46,7 @@ The installer snapshots the previous development build and preserves data. The n
 
 - `manager/` owns package discovery, installation, lifecycle, storage, settings and the official plugin dashboard.
 - Mod packages own their behavior and cleanup. The two packages under `manager/fixtures/` are development tests and are excluded from the distributable plugin.
+- Each active mod runs in a worker with a separate event loop. Exceptions, process exits and stuck code can stop that worker without stopping the manager. The manager itself runs outside ChatGPT's renderer.
 - Host capabilities are supplied to the runtime through a separate interface. Main-window UI integration is future work and is not required to open or use the manager.
 
 Local mods are trusted Node code, not sandboxed third-party applications. The current Library contains packages on the user's device. A hosted marketplace, community publishing and AI-assisted repairs are future milestones.

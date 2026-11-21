@@ -92,10 +92,18 @@ export function dashboard(call) {
     dialog.showModal();
   }
   function render() {
-    for (const name of ["library", "installed", "diagnostics"])
+    for (const name of [
+      "library",
+      "installed",
+      "diagnostics",
+      "manager-settings",
+    ])
       byId(name).setAttribute("aria-pressed", String(tab === name));
-    byId("catalog").hidden = tab === "diagnostics";
+    byId("catalog").hidden = !["library", "installed"].includes(tab);
     byId("doctor").hidden = tab !== "diagnostics";
+    byId("manager-settings-panel").hidden = tab !== "manager-settings";
+    byId("remove-manager").disabled = !state.canUninstallManager;
+    byId("uninstall-unavailable").hidden = !!state.canUninstallManager;
     byId("heading").textContent =
       tab === "installed" ? "Installed mods" : "Available mods";
     const query = byId("search").value.trim().toLowerCase();
@@ -192,15 +200,50 @@ export function dashboard(call) {
       document.querySelectorAll("button,input,select").forEach((el) => {
         el.disabled = false;
       });
+      byId("remove-manager").disabled = !state.canUninstallManager;
       if (focus?.isConnected && !focus.hidden) focus.focus();
     }
   }
-  for (const name of ["library", "installed", "diagnostics"])
+  for (const name of [
+    "library",
+    "installed",
+    "diagnostics",
+    "manager-settings",
+  ])
     byId(name).onclick = () => {
       tab = name;
       render();
     };
   byId("search").oninput = render;
+  const removal = byId("confirm-removal");
+  byId("remove-manager").onclick = () => removal.showModal();
+  byId("cancel-removal").onclick = () => removal.close();
+  byId("confirm-remove-manager").onclick = async () => {
+    if (busy) return;
+    busy = true;
+    byId("confirm-remove-manager").disabled = true;
+    byId("cancel-removal").disabled = true;
+    try {
+      await call("uninstall_manager", { confirmRemoval: true });
+      removal.close();
+      document
+        .querySelectorAll("main > section, main > nav, main > header")
+        .forEach((el) => {
+          el.hidden = true;
+        });
+      byId("removal-result").hidden = false;
+      byId("removal-result").textContent =
+        "Uninstall requested. Mod Manager is stopping. Quit and reopen ChatGPT normally to finish removal and refresh Explore.";
+    } catch (error) {
+      byId("removal-error").textContent = error.message;
+      busy = false;
+      byId("confirm-remove-manager").disabled = false;
+      byId("cancel-removal").disabled = false;
+    }
+  };
+  removal.addEventListener("cancel", (event) => {
+    if (busy) event.preventDefault();
+  });
   byId("close").onclick = () => dialog.close();
   dialog.addEventListener("cancel", (event) => {
     if (busy) event.preventDefault();

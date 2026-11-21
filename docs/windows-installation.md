@@ -1,0 +1,55 @@
+# Windows installation and removal
+
+## Install
+
+Use the Windows release archive, or build a checkout with `npm ci` and `npm run build`. Extract the archive before running its installer:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
+```
+
+The installer targets the current Windows user's `CODEX_HOME`, defaulting to `%USERPROFILE%\.codex`. The advanced `-CodexHome DIRECTORY` option selects an isolated profile. It requires the ChatGPT Windows package and its plugin command. It uses the app's bundled Node runtime when available, with an existing Node.js 22+ installation as a fallback. The executable is copied and hash-verified in the plugin's own directory. Users of the release archive do not need a separate Codex CLI installation or a build step.
+
+Quit and reopen ChatGPT normally. **Mod Manager** appears in Explore. Shortcuts, Start registration, executable aliases, vendor package files and updater settings are not edited. Installing individual mods and changing their settings or enabled state takes effect during the running app session. Mods continue running after leaving the Mod Manager page.
+
+The `ExecutionPolicy Bypass` argument applies only to that PowerShell invocation; the installer does not change the machine's execution policy or request administrator access.
+
+## Files and updates
+
+The installation owns three areas inside the selected Codex home:
+
+- `mod-manager/`: installation receipt, local marketplace, recovery scripts and verified previous-code snapshots.
+- `plugins/cache/desktop-mods/mod-manager/`: ChatGPT's cache of the installed native plugin, including its copied Node runtime.
+- Its assigned directory under `plugins/data/agent-plugins/`: mod library, installed packages, settings, saved data and diagnostics markers.
+
+Registration is performed with ChatGPT's own `plugin marketplace add` and `plugin add` commands. Data remains outside the vendor package. ChatGPT owns application launches, shutdown and application updates. Mod Manager registers no startup task, service, WMI subscription, package overlay or debugging listener.
+
+Run the installer from a newer release to update Mod Manager. It verifies a snapshot before replacing already installed code, retains mod data and refreshes the runtime copy. Reinstalling the same version can repair an incomplete installation. Downgrades are rejected by the normal installer; retain the verified snapshot when investigating a rollback. ChatGPT's updater does not maintain Mod Manager's copied runtime, so runtime security updates must also be included in Mod Manager maintenance.
+
+If the native plugin API becomes incompatible, the plugin can fail to initialize without replacing ChatGPT's launch path or changing the vendor package. Invalid manager state prevents manager activation; unsupported mod APIs and missing capabilities prevent the affected mod from executing. Worker isolation also contains ordinary asynchronous exceptions, process exits and synchronous loops. Mods remain trusted Node code with the user's permissions; workers are not a security sandbox against malicious code.
+
+## Remove everything
+
+Open **Mod Manager → Manager settings → Uninstall Mod Manager and all mods**. The confirmation explicitly lists the data that will be deleted. Cancel leaves the installation intact.
+
+After confirmation, wait for the **Uninstall requested** message. Mod Manager stops its workers and asks Windows to create one hidden cleanup process through `Win32_Process.Create`. This lets cleanup outlive the native plugin process tree. It waits for the manager backend to exit, calls ChatGPT's native plugin-removal commands, then removes only the installation directories identified by its receipt and ownership marker. It does not terminate ChatGPT. No WMI subscription, background service or scheduled cleanup task remains.
+
+Quit and reopen ChatGPT normally to let removal finish and refresh Explore. Mod Manager and its mods are gone. Removing the entire manager deletes saved mod data; this is deliberately different from uninstalling one mod, which retains that mod's data for reinstall.
+
+If the page cannot open, quit ChatGPT and use the recovery command from the extracted release or source checkout:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Uninstall.ps1
+```
+
+The recovery command asks for confirmation before deleting data. It uses the same ownership checks as the button. If removal fails, the installation keeps an `uninstall-status.json` report and can be retried. Pending removal prevents the manager from activating mods on a later launch. Other ChatGPT plugins, chats, credentials and unrelated directories are preserved.
+
+For read-only diagnostics, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\Doctor.ps1`. This reports the current app version separately from the version present during installation. It reads manager state without importing mod code, even when the manager page cannot open. A machine policy that blocks the one-shot cleanup process can require the recovery command after quitting ChatGPT.
+
+## Verification scope
+
+Automated tests exercise mod faults, settings, data retention, package validation and removal confirmation. The Windows installation test uses the actual native plugin loader in a disposable profile, runs two test mods, removes the complete installation and checks that an unrelated native plugin remains installed.
+
+The signed-in development checks use headless app processes with isolated profile directories. They verify the dashboard, packaged-alias startup without debugging, app navigation with broken manager state, the uninstall button, and the absence of the Explore entry after relaunch. They disable the updater only in those test processes because the vendor package is shared with the everyday app.
+
+A cold click on the everyday Start entry and an actual vendor version transition remain release acceptance checks. File preservation and a successful update check do not prove a complete update installation. No universal compatibility guarantee is made for future vendor changes.

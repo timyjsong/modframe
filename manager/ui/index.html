@@ -293,6 +293,9 @@
         <button id="library" aria-pressed="true">Library</button
         ><button id="installed" aria-pressed="false">Installed</button>
         <button id="diagnostics" aria-pressed="false">Diagnostics</button>
+        <button id="manager-settings" aria-pressed="false">
+          Manager settings
+        </button>
         <button id="refresh" aria-label="Refresh library">Refresh</button>
       </nav>
       <section id="catalog">
@@ -312,6 +315,37 @@
         <p>Diagnostics stay on this device. Nothing is uploaded.</p>
       </section>
       <p role="status" id="dashboard-status"></p>
+      <section id="manager-settings-panel" hidden>
+        <h2>Manager settings</h2>
+        <h3>Remove this installation</h3>
+        <p>
+          Remove Mod Manager, every mod installed through it, and their settings
+          and saved data. Other ChatGPT plugins and chats are unaffected.
+        </p>
+        <button class="action" id="remove-manager">
+          Uninstall Mod Manager and all mods
+        </button>
+        <p id="uninstall-unavailable" hidden>
+          This development build was not installed with the Windows installer.
+          Use the installer to enable complete removal here.
+        </p>
+      </section>
+      <p role="status" id="removal-result" hidden></p>
+      <dialog id="confirm-removal" aria-labelledby="removal-title">
+        <h2 id="removal-title">Uninstall Mod Manager and all mods?</h2>
+        <p>
+          This permanently deletes the installed mods, local library, settings
+          and saved mod data for this profile. Restart ChatGPT afterward to
+          refresh Explore.
+        </p>
+        <div class="actions">
+          <button class="action" id="cancel-removal">Cancel</button>
+          <button class="action" id="confirm-remove-manager">
+            Uninstall everything
+          </button>
+        </div>
+        <p role="status" id="removal-error"></p>
+      </dialog>
       <template id="mod-icon"
         ><span class="icon" aria-hidden="true"
           ><svg

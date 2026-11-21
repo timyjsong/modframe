@@ -1,6 +1,6 @@
 # Mod Manager platform
 
-Mod Manager is a local ChatGPT desktop plugin. Its single Explore entry opens a dashboard for Library, Installed mods, details, settings and diagnostics. Mods run in the plugin backend and continue working with the dashboard closed. Installation, settings changes and enable/disable take effect in the same app session.
+Mod Manager is a local ChatGPT desktop plugin. Its single Explore entry opens a dashboard for Library, Installed mods, details, settings and diagnostics. Mods run in the plugin backend and continue working after leaving the Mod Manager page. Installation, settings changes and enable/disable take effect in the same app session.
 
 This milestone supports trusted local JavaScript packages. It does not supply access to ChatGPT's main renderer. A mod declaring an unavailable host capability is installed but blocked, with an explanation. Rail Pins and the earlier renderer experiments are parked. A hosted marketplace and third-party sandboxing remain future work.
 
@@ -24,7 +24,7 @@ npm run test:native
 node manager/native-test.mjs --startup-only
 ```
 
-The installer uses the ordinary Codex plugin commands. It saves and hash-verifies the previous development build, requires an increasing version for updates, and removes the earlier `rail-entry` registration from that profile. It does not restart the everyday app, change its package or register a Windows service. `npm run desktop:dev` opens the development app visibly when requested. The test commands use headless processes and disable the test process's vendor updater because app package updates are shared across profiles.
+The development installer delegates to the same Windows installer shipped to users, with an explicit development profile. It saves and hash-verifies previous code, preserves data and uses ChatGPT's native plugin commands. It does not restart the everyday app, change its package or register a Windows service. `npm run desktop:dev` opens the development app visibly when requested. The test commands use headless processes and disable the test process's vendor updater because app package updates are shared across profiles.
 
 The native UI test uses a debugging connection only as its test driver. The startup-only test starts the packaged alias without that connection and checks plugin initialization. Neither test proves a full vendor update or a cold click on the everyday Start entry.
 
@@ -80,9 +80,9 @@ export function activate({
 
 Settings support boolean, string, number and select fields. The manager validates values, renders the settings form and restarts only the affected enabled mod after a change. `storage.read()` returns the mod's JSON data or `null`; `storage.write(value)` replaces it atomically. Settings and data survive disablement, uninstall and reinstall. Uninstall removes installed code; its library package remains available for reinstall.
 
-Capabilities describe required host functionality, not security permissions. The current plugin backend supplies no main-app UI capability. The host integration can provide named APIs to `createManager`; mods receive only the capabilities they declare. Availability and API-version checks happen before module import.
+Capabilities describe required host functionality, not security permissions. The current plugin backend supplies no main-app UI capability. Host integration is a separate dependency of `createManager`; mods receive only declared capabilities. Worker capabilities must currently be structured-cloneable data. A future host adapter will need an explicit message interface for callable host operations. Availability and API-version checks happen before module import.
 
-Local mods are trusted Node code running as the Windows user. Lifecycle cleanup contains ordinary activation failures, but does not sandbox malicious code, stop an infinite synchronous loop, or catch arbitrary asynchronous exceptions in a mod's own callbacks. An uncaught error may restart the plugin backend; it does not execute inside ChatGPT's renderer. Avoid writing directly to stdout, which belongs to MCP. Bundle dependencies before distribution. Packages reject links, hidden files and `node_modules`, and are limited to 256 files and 16 MiB.
+Each mod runs in a separate worker with a bounded activation and cleanup deadline. Worker termination contains infinite synchronous loops, asynchronous exceptions and calls to `process.exit`; the manager and other workers remain available. Heap limits bound the worker's JavaScript heap, not every native allocation. Mods remain trusted Node code with the Windows user's permissions. Worker isolation is not a security sandbox, and mods do not execute inside ChatGPT's renderer. Avoid writing directly to stdout, which belongs to MCP. Bundle dependencies before distribution. Packages reject links, hidden files and `node_modules`, and are limited to 256 files and 16 MiB.
 
 ## Diagnostics and recovery
 
@@ -95,3 +95,11 @@ node manager/cli.mjs doctor --development
 Doctor checks saved state, package integrity, settings and backend-process presence without importing mod code or uploading data. The plugin's Diagnostics tab provides live activation results. Corrupt state is reported and preserved. This release does not include AI repair or automated PR creation.
 
 Development deployment snapshots are stored outside source control under `work/platform-snapshots`. Reinstalling a previous plugin build must preserve its `PLUGIN_DATA` directory. Do not restore historical mod data when rolling back code.
+
+## Windows distribution and removal
+
+See the [Windows guide](../docs/windows-installation.md). The production installer is `Install.ps1`; `manager/install-dev.ps1` selects only the isolated development profile. `npm run package:windows` creates a prebuilt archive, including the recovery uninstaller. It excludes fixture mods, tests, profiles and development screenshots.
+
+`npm run test:windows-install` verifies registration through the installed ChatGPT plugin loader, complete self-removal and preservation of an unrelated plugin. `node manager/native-failure-test.mjs` temporarily corrupts only synthetic mod state in the dedicated development profile, verifies that the manager fails while ChatGPT navigation works, and restores the exact state bytes. `node manager/native-test.mjs --uninstall` exercises the confirmation button; `--expect-absent` checks the following development launch.
+
+Ordinary mod uninstall retains its settings and saved data. **Uninstall Mod Manager and all mods** permanently removes the entire installation and its data after confirmation. The manager stops its workers, acknowledges a one-shot hidden cleanup process and exits. The cleanup process uses the app's current plugin CLI, removes only receipt-owned paths and then removes its temporary scripts. It is not a startup service or app launcher.

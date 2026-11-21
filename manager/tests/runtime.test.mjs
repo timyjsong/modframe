@@ -22,7 +22,11 @@ function environment(t) {
   const root = mkdtempSync(path.join(tmpdir(), "mod-manager-test-"));
   const managers = [];
   const open = async (options = {}) => {
-    const manager = await createManager({ dataRoot: root, ...options });
+    const manager = await createManager({
+      workerUrl: new URL("../mod-worker.mjs", import.meta.url),
+      dataRoot: root,
+      ...options,
+    });
     managers.push(manager);
     return manager;
   };
@@ -122,34 +126,52 @@ test("unsupported capabilities and API versions block activation before importin
 test("activation failures unwind acquired resources and leave another mod active", async (t) => {
   const env = environment(t);
   env.add("activation-counter");
-  const key = "test-cleanup-" + path.basename(env.root);
+  const cleanupFile = path.join(env.root, "cleanup.json");
   env.custom(
     "broken",
-    `export function activate({onCleanup}) { onCleanup(() => { globalThis[${JSON.stringify(key)}] = true; }); throw Error('fixture activation failed'); }`,
+    `import {writeFileSync} from "node:fs"; export function activate({onCleanup}) { onCleanup(() => writeFileSync(${JSON.stringify(cleanupFile)}, "done")); throw Error('fixture activation failed'); }`,
   );
   const manager = await env.open();
   await manager.install("activation-counter");
   await manager.install("broken");
   assert.equal(entry(manager, "broken").status, "error");
-  assert.equal(globalThis[key], true);
-  delete globalThis[key];
+  assert.equal(readFileSync(cleanupFile, "utf8"), "done");
   assert.equal(entry(manager, "activation-counter").status, "active");
   assert.equal(env.data("activation-counter").activations, 1);
 });
 
-test("timed out activation cannot retain resources acquired after cancellation", async (t) => {
+test("hung code, process exit and asynchronous exceptions stay inside the affected mod", async (t) => {
   const env = environment(t);
-  const key = "late-cleanup-" + path.basename(env.root);
+  env.add("activation-counter");
+  env.custom("hung", "export function activate() { while (true) {} }");
+  env.custom("exits", "export function activate() { process.exit(7); }");
+  env.custom(
+    "throws-later",
+    "export function activate() { setTimeout(() => { throw Error('callback failure'); }, 30); }",
+  );
+  const manager = await env.open({ timeoutMs: 300 });
+  await manager.install("activation-counter");
+  for (const id of ["hung", "exits", "throws-later"]) {
+    await manager.install(id);
+    await delay(100);
+    assert.equal(entry(manager, id).status, "error");
+    assert.equal(entry(manager, "activation-counter").status, "active");
+    assert.equal(env.data("activation-counter").activations, 1);
+    await manager.uninstall(id);
+  }
+});
+
+test("timed out activation cannot write after its worker is stopped", async (t) => {
+  const env = environment(t);
   env.custom(
     "slow",
-    `export async function activate({onCleanup}) { await new Promise(r => setTimeout(r, 80)); onCleanup(() => { globalThis[${JSON.stringify(key)}] = true; }); }`,
+    "export async function activate({storage}) { await new Promise(r => setTimeout(r, 1000)); storage.write({late:true}); }",
   );
-  const manager = await env.open({ timeoutMs: 20 });
+  const manager = await env.open({ timeoutMs: 150 });
   await manager.install("slow");
   assert.equal(entry(manager, "slow").status, "error");
-  await delay(120);
-  assert.equal(globalThis[key], true);
-  delete globalThis[key];
+  await delay(1100);
+  assert.equal(env.data("slow"), null);
 });
 
 test("cleanup failures are visible and do not prevent other mods from closing", async (t) => {

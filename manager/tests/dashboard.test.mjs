@@ -20,7 +20,10 @@ test(
         fileURLToPath(new URL("../fixtures/" + id, import.meta.url)),
         root,
       );
-    const manager = await createManager({ dataRoot: root });
+    const manager = await createManager({
+      workerUrl: new URL("../mod-worker.mjs", import.meta.url),
+      dataRoot: root,
+    });
     let browser;
     t.after(async () => {
       await browser?.close();
@@ -35,24 +38,24 @@ test(
       viewport: { width: 1200, height: 820 },
     });
     const errors = [];
+    let removalRequests = 0;
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.exposeFunction("managerRequest", (name, args) => {
-      switch (name) {
-        case "list_mods":
-          return manager.snapshot();
-        case "refresh_library":
-          return manager.refresh();
-        case "install_mod":
-          return manager.install(args.id);
-        case "uninstall_mod":
-          return manager.uninstall(args.id);
-        case "set_mod_enabled":
-          return manager.setEnabled(args.id, args.enabled);
-        case "set_mod_settings":
-          return manager.setSettings(args.id, args.settings);
-        default:
-          throw Error("Unexpected UI request.");
-      }
+    const operations = {
+      list_mods: () => manager.snapshot(),
+      refresh_library: () => manager.refresh(),
+      install_mod: ({ id }) => manager.install(id),
+      uninstall_mod: ({ id }) => manager.uninstall(id),
+      set_mod_enabled: ({ id, enabled }) => manager.setEnabled(id, enabled),
+      set_mod_settings: ({ id, settings }) => manager.setSettings(id, settings),
+      uninstall_manager: ({ confirmRemoval }) => {
+        assert.equal(confirmRemoval, true);
+        removalRequests++;
+        return { removalRequested: true };
+      },
+    };
+    await page.exposeFunction("managerRequest", async (name, args) => {
+      if (!operations[name]) throw Error("Unexpected UI request.");
+      return { ...(await operations[name](args)), canUninstallManager: true };
     });
     await page.setContent(
       readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
@@ -135,6 +138,28 @@ test(
     assert.equal(await page.locator("#mods li").count(), 1);
     await page.getByRole("button", { name: "Library", exact: true }).click();
     assert.equal(await page.locator("#mods li").count(), 2);
+    await page
+      .getByRole("button", { name: "Manager settings", exact: true })
+      .click();
+    await page
+      .getByRole("button", {
+        name: "Uninstall Mod Manager and all mods",
+        exact: true,
+      })
+      .click();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    assert.equal(removalRequests, 0);
+    await page
+      .getByRole("button", {
+        name: "Uninstall Mod Manager and all mods",
+        exact: true,
+      })
+      .click();
+    await page
+      .getByRole("button", { name: "Uninstall everything", exact: true })
+      .click();
+    await page.locator("#removal-result").waitFor({ state: "visible" });
+    assert.equal(removalRequests, 1);
     assert.deepEqual(errors, []);
   },
 );

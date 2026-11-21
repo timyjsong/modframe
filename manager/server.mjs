@@ -6,6 +6,7 @@ import path from "node:path";
 import { Console } from "node:console";
 import { createManager, VERSION } from "./runtime.mjs";
 import { writeJson, childPath } from "./files.mjs";
+import { bindInstallation, requestRemoval } from "./installation.mjs";
 import template from "./ui/index.html";
 
 async function main() {
@@ -17,17 +18,29 @@ async function main() {
   const dataRoot = process.env.MOD_MANAGER_DATA;
   if (!dataRoot || !path.isAbsolute(dataRoot))
     throw Error("The plugin data directory is unavailable.");
-  const manager = await createManager({ dataRoot });
+  const installation = bindInstallation(dataRoot);
+  const manager = await createManager({
+    dataRoot,
+    workerUrl: path.join(__dirname, "mod-worker.mjs"),
+  });
+  const snapshot = () => ({
+    ...manager.snapshot(),
+    canUninstallManager: !!installation,
+  });
   writeJson(childPath(dataRoot, "mod-manager.json"), {
     version: VERSION,
     startedAt: new Date().toISOString(),
     pid: process.pid,
+    installationId: installation?.id,
   });
   const server = new McpServer({ name: "mod-manager", version: VERSION });
   const uri = "ui://mod-manager/dashboard.html";
   const mimeType = "text/html;profile=mcp-app";
   const appOnly = { ui: { visibility: ["app"] } };
-  const result = (data) => ({ content: [], structuredContent: data });
+  const result = (data) => ({
+    content: [],
+    structuredContent: { ...data, canUninstallManager: !!installation },
+  });
   function tool(
     name,
     inputSchema,
@@ -68,9 +81,23 @@ async function main() {
         "openai/ui": { entrypoints: [{ type: "global" }] },
       },
     },
-    () => result(manager.snapshot()),
+    () => result(snapshot()),
   );
-  tool("list_mods", {}, () => manager.snapshot(), { readOnly: true });
+  tool("list_mods", {}, snapshot, { readOnly: true });
+  tool(
+    "uninstall_manager",
+    { confirmRemoval: z.literal(true) },
+    async () => {
+      const response = await requestRemoval(installation, manager);
+      // Deliver the tool response before releasing the runtime executable so the
+      // one-shot cleanup process can remove it. ChatGPT itself is never stopped.
+      setTimeout(() => {
+        void shutdown().finally(() => process.exit(0));
+      }, 500);
+      return response;
+    },
+    { executesMods: true },
+  );
   tool("refresh_library", {}, () => manager.refresh());
   tool("install_mod", { id: z.string() }, ({ id }) => manager.install(id), {
     executesMods: true,

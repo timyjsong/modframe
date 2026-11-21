@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { runMod } from "./worker-host.mjs";
 import metadata from "./plugin.json" with { type: "json" };
 import {
   API_VERSION,
@@ -21,16 +21,6 @@ import {
 export const VERSION = metadata.version;
 const message = (error) =>
   error instanceof Error ? error.message : String(error);
-
-function deadline(promise, milliseconds, label) {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => {
-      timer = setTimeout(() => reject(Error(label)), milliseconds);
-    }),
-  ]).finally(() => clearTimeout(timer));
-}
 
 function acquire(root) {
   const file = childPath(root, "runtime.lock");
@@ -66,9 +56,11 @@ export async function createManager({
   dataRoot,
   capabilities = {},
   timeoutMs = 3000,
+  workerUrl,
 }) {
   if (!path.isAbsolute(dataRoot))
     throw Error("An absolute profile data directory is required.");
+  if (!workerUrl) throw Error("A mod worker entry is required.");
   mkdirSync(dataRoot, { recursive: true });
   const release = acquire(dataRoot);
   const stateFile = childPath(dataRoot, "state.json");
@@ -128,34 +120,18 @@ export async function createManager({
   async function stop(id) {
     const instance = instances.get(id);
     if (!instance) return;
-    instance.scope.abort();
-    const errors = [];
-    for (const cleanup of instance.cleanups.splice(0).reverse()) {
-      try {
-        await deadline(
-          Promise.resolve().then(cleanup),
-          timeoutMs,
-          "Cleanup timed out.",
-        );
-      } catch (error) {
-        errors.push(message(error));
-      }
-    }
-    instances.delete(id);
-    if (errors.length) {
+    try {
+      await instance.worker?.stop();
+      instances.delete(id);
+    } catch (error) {
+      instance.worker = null;
       instance.status = "error";
-      instance.error = "Mod cleanup failed: " + errors.join(" ");
-      instances.set(id, instance);
-      throw Error(instance.error);
+      instance.error = message(error);
+      throw error;
     }
   }
   async function start(id) {
-    const instance = {
-      scope: new AbortController(),
-      cleanups: [],
-      status: "starting",
-      error: "",
-    };
+    const instance = { status: "starting", error: "", worker: null };
     instances.set(id, instance);
     try {
       const pkg = installedPackage(id);
@@ -166,51 +142,23 @@ export async function createManager({
         instance.error = unavailable;
         return;
       }
-      const settings = settingsFor(pkg.manifest, state.mods[id].settings);
-      const dataFile = childPath(dataRoot, "data", id + ".json");
-      const assertActive = () => {
-        if (instance.scope.signal.aborted) throw Error("This mod has stopped.");
-      };
-      const onCleanup = (cleanup) => {
-        if (typeof cleanup !== "function")
-          throw Error("Cleanup must be a function.");
-        if (instance.scope.signal.aborted)
-          Promise.resolve()
-            .then(cleanup)
-            .catch(() => {});
-        else instance.cleanups.push(cleanup);
-      };
-      const context = Object.freeze({
-        settings: Object.freeze(settings),
-        signal: instance.scope.signal,
-        onCleanup,
-        storage: Object.freeze({
-          read: () => {
-            assertActive();
-            return readJson(dataFile, null);
-          },
-          write: (value) => {
-            assertActive();
-            writeJson(dataFile, value);
-          },
-        }),
-        capabilities: Object.freeze(
-          Object.fromEntries(
-            pkg.manifest.capabilities.map((name) => [name, capabilities[name]]),
-          ),
+      instance.worker = runMod({
+        workerUrl,
+        timeoutMs,
+        entry: childPath(pkg.folder, pkg.manifest.entry),
+        settings: settingsFor(pkg.manifest, state.mods[id].settings),
+        capabilities: Object.fromEntries(
+          pkg.manifest.capabilities.map((name) => [name, capabilities[name]]),
         ),
+        dataFile: childPath(dataRoot, "data", id + ".json"),
+        onFailure(error) {
+          instance.status = "error";
+          instance.error = message(error);
+          // Asynchronous callback failures must also release the worker.
+          instance.worker?.stop().catch(() => {});
+        },
       });
-      const activation = (async () => {
-        const loaded = await import(
-          pathToFileURL(childPath(pkg.folder, pkg.manifest.entry)).href
-        );
-        assertActive();
-        if (typeof loaded.activate !== "function")
-          throw Error("The mod must export activate(context).");
-        const cleanup = await loaded.activate(context);
-        if (cleanup !== undefined) onCleanup(cleanup);
-      })();
-      await deadline(activation, timeoutMs, "Mod activation timed out.");
+      await instance.worker.ready;
       instance.status = "active";
     } catch (error) {
       let detail = message(error);

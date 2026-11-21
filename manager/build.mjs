@@ -14,6 +14,25 @@ const metadata = JSON.parse(
 await Promise.all([
   build({
     absWorkingDir: root,
+    entryPoints: ["manager/doctor-entry.mjs"],
+    bundle: true,
+    outfile: path.join(plugin, "dist/doctor.cjs"),
+    platform: "node",
+    target: "node22",
+    format: "cjs",
+  }),
+  build({
+    absWorkingDir: root,
+    entryPoints: ["manager/mod-worker.mjs"],
+    bundle: true,
+    outfile: path.join(plugin, "dist/mod-worker.mjs"),
+    platform: "node",
+    target: "node22",
+    format: "esm",
+    supported: { "dynamic-import": true },
+  }),
+  build({
+    absWorkingDir: root,
     entryPoints: ["manager/ui/view.mjs"],
     bundle: true,
     minify: true,
