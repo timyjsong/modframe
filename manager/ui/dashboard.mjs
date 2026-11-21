@@ -1,0 +1,263 @@
+export function dashboard(call) {
+  const byId = (id) => document.getElementById(id);
+  const dialog = byId("details");
+  let state,
+    selected,
+    tab = "library",
+    configuring = false,
+    busy = false;
+  const statuses = {
+    available: "Available",
+    active: "Active",
+    disabled: "Disabled",
+    blocked: "Unavailable",
+    error: "Needs attention",
+    starting: "Starting",
+  };
+  function field(key, schema, value) {
+    const label = document.createElement("label");
+    label.className = "setting";
+    const title = document.createElement("span");
+    title.textContent = schema.label;
+    const input = document.createElement(
+      schema.type === "select" ? "select" : "input",
+    );
+    input.name = key;
+    input.setAttribute("aria-label", schema.label);
+    if (schema.type === "select") {
+      for (const option of schema.options)
+        input.add(new Option(option, option));
+      input.value = value;
+    } else if (schema.type === "boolean") {
+      input.type = "checkbox";
+      input.setAttribute("role", "switch");
+      input.checked = value;
+    } else {
+      input.type = schema.type === "number" ? "number" : "text";
+      input.value = value;
+      if (schema.type === "number") input.step = "any";
+      for (const bound of ["min", "max", "maxLength"])
+        if (schema[bound] !== undefined) input[bound] = schema[bound];
+    }
+    label.append(title, input);
+    if (schema.description) {
+      const hint = document.createElement("small");
+      hint.textContent = schema.description;
+      label.append(hint);
+    }
+    return label;
+  }
+  function renderDetails() {
+    const mod = state.mods.find((item) => item.id === selected);
+    if (!mod) {
+      dialog.close();
+      return;
+    }
+    byId("mod-name").textContent = mod.name + (configuring ? " settings" : "");
+    byId("version").textContent =
+      `Version ${mod.version} · ${statuses[mod.status]}`;
+    byId("description").textContent = mod.details ?? mod.description;
+    byId("description").hidden = configuring;
+    byId("mod-warning").textContent = mod.error || mod.unavailable || "";
+    byId("preferences").hidden = !configuring;
+    byId("enabled").checked = mod.enabled;
+    byId("enabled").setAttribute("aria-label", "Enable " + mod.name);
+    byId("fields").replaceChildren(
+      ...Object.entries(mod.settingsSchema).map(([key, schema]) =>
+        field(key, schema, mod.settings[key]),
+      ),
+    );
+    byId("save-settings").hidden = !Object.keys(mod.settingsSchema).length;
+    byId("no-settings").hidden = !!Object.keys(mod.settingsSchema).length;
+    byId("settings").hidden = !mod.installed || configuring;
+    const install = byId("install");
+    install.hidden = configuring;
+    install.textContent = mod.installed ? "Uninstall" : "Install";
+    install.classList.toggle("primary", !mod.installed);
+    byId("update").hidden = configuring || !mod.updateAvailable;
+    byId("update").textContent =
+      "Update to " + (mod.availableVersion ?? "latest");
+    byId("retry").hidden =
+      !mod.installed ||
+      !mod.enabled ||
+      !["error", "blocked"].includes(mod.status);
+    byId("retained-data").hidden = !mod.installed || configuring;
+    byId("trust-note").hidden = mod.installed || configuring;
+  }
+  function open(id, settings = false) {
+    selected = id;
+    configuring = settings;
+    byId("dialog-status").textContent = "";
+    renderDetails();
+    dialog.showModal();
+  }
+  function render() {
+    for (const name of ["library", "installed", "diagnostics"])
+      byId(name).setAttribute("aria-pressed", String(tab === name));
+    byId("catalog").hidden = tab === "diagnostics";
+    byId("doctor").hidden = tab !== "diagnostics";
+    byId("heading").textContent =
+      tab === "installed" ? "Installed mods" : "Available mods";
+    const query = byId("search").value.trim().toLowerCase();
+    const visible = state.mods.filter(
+      (mod) =>
+        (tab !== "installed" || mod.installed) &&
+        (mod.name + " " + mod.description).toLowerCase().includes(query),
+    );
+    byId("mods").replaceChildren(
+      ...visible.map((mod) => {
+        const li = document.createElement("li");
+        const entry = document.createElement("button");
+        entry.className = "entry";
+        entry.setAttribute("aria-label", "View " + mod.name + " details");
+        entry.append(byId("mod-icon").content.cloneNode(true));
+        const text = document.createElement("span");
+        text.className = "text";
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = mod.name;
+        const description = document.createElement("small");
+        description.textContent = mod.description;
+        const status = document.createElement("small");
+        status.className = "mod-status";
+        status.dataset.status = mod.status;
+        status.textContent =
+          statuses[mod.status] +
+          (mod.updateAvailable ? " · Update available" : "");
+        text.append(name, description, status);
+        entry.append(text);
+        entry.onclick = () => open(mod.id);
+        const action = document.createElement("button");
+        action.className = "row-action";
+        action.textContent = mod.installed ? "⋯" : "+";
+        action.setAttribute(
+          "aria-label",
+          (mod.installed ? "Manage " : "Install ") + mod.name,
+        );
+        action.onclick = () => open(mod.id, mod.installed);
+        li.append(entry, action);
+        return li;
+      }),
+    );
+    byId("empty").hidden = !!visible.length;
+    byId("empty").textContent = query
+      ? "No matching mods."
+      : tab === "installed"
+        ? "You haven’t installed any mods yet."
+        : "Your local library is empty. Add a mod package, then refresh.";
+    byId("library-note").hidden = tab !== "library";
+    byId("doctor-summary").textContent =
+      `Mod Manager ${state.version} · Mod API ${state.apiVersion}`;
+    byId("capabilities").textContent = state.capabilities.length
+      ? state.capabilities.join(", ")
+      : "Plugin backend available. Main-app UI integration is not connected.";
+    byId("issues").replaceChildren(
+      ...[
+        ...state.issues,
+        ...state.mods
+          .filter((mod) => mod.error)
+          .map((mod) => ({ id: mod.id, message: mod.error })),
+      ].map((issue) => {
+        const p = document.createElement("p");
+        p.textContent = `${issue.id}: ${issue.message}`;
+        return p;
+      }),
+    );
+    byId("healthy").hidden = byId("issues").childElementCount > 0;
+    document.documentElement.dataset.managerReady = "true";
+    if (dialog.open) renderDetails();
+  }
+  async function change(tool, args, success) {
+    if (busy) return;
+    busy = true;
+    const output = byId(dialog.open ? "dialog-status" : "dashboard-status");
+    const focus = document.activeElement;
+    document.querySelectorAll("button,input,select").forEach((el) => {
+      el.disabled = true;
+    });
+    try {
+      state = await call(tool, args);
+      render();
+      output.textContent = success;
+    } catch (error) {
+      try {
+        state = await call("list_mods");
+        render();
+      } catch {
+        /* Keep the last known catalog if disconnected. */
+      }
+      output.textContent = error.message;
+    } finally {
+      busy = false;
+      document.querySelectorAll("button,input,select").forEach((el) => {
+        el.disabled = false;
+      });
+      if (focus?.isConnected && !focus.hidden) focus.focus();
+    }
+  }
+  for (const name of ["library", "installed", "diagnostics"])
+    byId(name).onclick = () => {
+      tab = name;
+      render();
+    };
+  byId("search").oninput = render;
+  byId("close").onclick = () => dialog.close();
+  dialog.addEventListener("cancel", (event) => {
+    if (busy) event.preventDefault();
+  });
+  byId("settings").onclick = () => {
+    configuring = true;
+    renderDetails();
+  };
+  byId("refresh").onclick = () =>
+    change("refresh_library", {}, "Library refreshed.");
+  byId("install").onclick = () => {
+    const installed = state.mods.find((mod) => mod.id === selected).installed;
+    return change(
+      installed ? "uninstall_mod" : "install_mod",
+      { id: selected },
+      installed
+        ? "Uninstalled. Settings and data are retained."
+        : "Installed. See its status above.",
+    );
+  };
+  byId("update").onclick = () =>
+    change("install_mod", { id: selected }, "Mod package updated.");
+  byId("retry").onclick = () =>
+    change(
+      "set_mod_enabled",
+      { id: selected, enabled: true },
+      "Activation retried.",
+    );
+  byId("enabled").onchange = () =>
+    change(
+      "set_mod_enabled",
+      { id: selected, enabled: byId("enabled").checked },
+      "Preference saved.",
+    );
+  byId("settings-form").onsubmit = (event) => {
+    event.preventDefault();
+    const mod = state.mods.find((item) => item.id === selected),
+      settings = {};
+    for (const [key, schema] of Object.entries(mod.settingsSchema)) {
+      const input = byId("fields").querySelector(`[name="${key}"]`);
+      settings[key] =
+        schema.type === "boolean"
+          ? input.checked
+          : schema.type === "number"
+            ? input.valueAsNumber
+            : input.value;
+    }
+    return change(
+      "set_mod_settings",
+      { id: selected, settings },
+      "Settings saved.",
+    );
+  };
+  return {
+    load: async () => {
+      state = await call("list_mods");
+      render();
+    },
+  };
+}

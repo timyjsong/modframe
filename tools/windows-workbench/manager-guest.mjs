@@ -75,14 +75,36 @@ export async function openManagerGuest(endpoint, pid) {
       for (const context of contexts.values()) {
         const ready = await evaluate(
           context,
-          'document.title === "Mod Manager" && !!document.querySelector("#mods .entry")',
+          'document.title === "Mod Manager" && (document.documentElement.dataset.managerReady === "true" || !!document.querySelector("#mods .entry"))',
         ).catch(() => false);
         if (ready) {
           const element = (selector) => 'document.querySelector(' + JSON.stringify(selector) + ')';
           return {
-            click: (selector) => evaluate(context, element(selector) + '.click()'),
+            click: async (selector) => {
+              const deadline = Date.now() + 10000;
+              while (Date.now() < deadline) {
+                const ready = await evaluate(
+                  context,
+                  '(() => { const el = ' +
+                    element(selector) +
+                    '; return !!el && !el.disabled && el.getClientRects().length > 0; })()',
+                );
+                if (ready) return evaluate(context, element(selector) + '.click()');
+                await delay(50);
+              }
+              throw Error('Mod Manager control was not ready: ' + selector);
+            },
             text: (selector) => evaluate(context, element(selector) + '.textContent'),
             checked: (selector) => evaluate(context, element(selector) + '.checked'),
+            fill: (selector, value) =>
+              evaluate(context, element(selector) + '.value = ' + JSON.stringify(value)),
+            count: (selector) =>
+              evaluate(
+                context,
+                'document.querySelectorAll(' + JSON.stringify(selector) + ').length',
+              ),
+            attribute: (selector, name) =>
+              evaluate(context, element(selector) + '.getAttribute(' + JSON.stringify(name) + ')'),
             close: () => socket.close(),
           };
         }

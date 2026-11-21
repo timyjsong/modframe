@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { importPackage } from "../cli.mjs";
+
+test("official MCP transport exposes only Mod Manager globally and generic lifecycle tools", async (t) => {
+  const dataRoot = mkdtempSync(path.join(os.tmpdir(), "mod-manager-protocol-"));
+  const built = fileURLToPath(
+    new URL("../../dist/mod-manager/plugins/mod-manager/", import.meta.url),
+  );
+  const client = new Client({ name: "platform-test", version: "1" });
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.join(built, "dist/server.cjs")],
+    cwd: built,
+    env: { ...process.env, MOD_MANAGER_DATA: dataRoot },
+    stderr: "pipe",
+  });
+  t.after(async () => {
+    await client.close();
+    await transport.close();
+    rmSync(dataRoot, { recursive: true, force: true, maxRetries: 5 });
+  });
+  importPackage(
+    fileURLToPath(new URL("../fixtures/activation-counter", import.meta.url)),
+    dataRoot,
+  );
+  await client.connect(transport);
+  const { tools } = await client.listTools();
+  const entries = tools.filter((tool) =>
+    tool._meta?.["openai/ui"]?.entrypoints?.some(
+      (entry) => entry.type === "global",
+    ),
+  );
+  assert.deepEqual(
+    entries.map((tool) => tool.title),
+    ["Mod Manager"],
+  );
+  assert.ok(tools.every((tool) => !tool.name.includes("rail")));
+  const installTool = tools.find((tool) => tool.name === "install_mod");
+  assert.equal(
+    installTool.annotations.destructiveHint,
+    true,
+    "Trusted mod code can modify existing external data.",
+  );
+  assert.equal(
+    installTool.annotations.openWorldHint,
+    true,
+    "Mod activation can perform external work.",
+  );
+  assert.equal(
+    installTool.annotations.idempotentHint,
+    false,
+    "Retrying activation may repeat a mod side effect.",
+  );
+  const response = await client.callTool({
+    name: "install_mod",
+    arguments: { id: "activation-counter" },
+  });
+  assert.equal(response.structuredContent.mods[0].status, "active");
+  const disabled = await client.callTool({
+    name: "set_mod_enabled",
+    arguments: { id: "activation-counter", enabled: false },
+  });
+  assert.equal(disabled.structuredContent.mods[0].status, "disabled");
+  const resource = await client.readResource({
+    uri: entries[0]._meta.ui.resourceUri,
+  });
+  assert.match(resource.contents[0].text, /<title>Mod Manager<\/title>/);
+  assert.doesNotMatch(resource.contents[0].text, /Rail Pins/);
+});

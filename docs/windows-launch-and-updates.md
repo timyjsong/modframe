@@ -1,5 +1,7 @@
 # Native Windows launch and updates
 
+The current Mod Manager milestone uses the official plugin backend and dashboard, with Rail Pins and main-renderer integration parked. Version 0.9.3 passed the native dashboard workflow in the signed-in development profile. A separate headless packaged-alias launch initialized it without debugging arguments and retained two installed background fixtures. No modification package, custom launcher or Windows helper registration is needed for that platform scope. The investigations below concern the additional access needed for future main-window UI mods. Cold everyday Start activation and an actual vendor update remain independent acceptance checks.
+
 Ordinary Windows launch is still an open release requirement. The development runner reaches the renderer through a local debugging connection. A later prototype loaded a rail marker through a native startup module in an isolated runtime copy, with debugging disabled. Separately, a Windows modification package redirected a version-specific file read in a synthetic packaged app. Combining those mechanisms in the registered ChatGPT package requires signed installation, removal and update qualification. See the [native loader findings](native-loader-findings.md).
 
 ## What we verified on November 19, 2026
