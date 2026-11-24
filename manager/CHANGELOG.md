@@ -1,5 +1,13 @@
 # Mod Manager changes
 
+## Unreleased — native sidebar acceptance, 2026-11-24
+
+- Adopted the user's clarified Plugins baseline: separate history per rail destination is acceptable; the native sidebar toggle is still required.
+- Updated the headless acceptance check to retain Back/Forward observations, test sidebar preference preservation when leaving Mod Manager, and exercise both toggle directions when available.
+- Traced the missing toggle to the host's `rail-only` classification of the global plugin route. No supported layout override was found; the sidebar remains unresolved.
+- Validation: syntax and diff checks passed. The headless development check reproduced the two missing-sidebar failures and verified that returning Home preserves both expanded and collapsed preferences. A first attempt timed out connecting to the test app; the retry completed and cleaned up. Back/Forward no longer count as failures.
+- No runtime change or deployment; installed versions and restore checkpoints remain unchanged.
+
 ## Unreleased — native navigation investigation, 2026-11-23
 
 - Added a headless native navigation acceptance check with a built-in Plugins control case, expanded/collapsed sidebar cases, and explicit Back/Forward results.

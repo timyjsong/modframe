@@ -4,7 +4,7 @@ Mod Manager is an unofficial platform for local mods in the ChatGPT desktop app.
 
 The current milestone is the manager platform. Rail Pins and the earlier renderer-loading experiments are parked. This release runs trusted background mods through the plugin backend. It reports unavailable capabilities explicitly; it does not supply arbitrary access to ChatGPT's main UI.
 
-Native navigation parity remains incomplete: the current global plugin page hides the sidebar toggle, and entering it does not add the previous rail destination to Back/Forward history. See the [reproduction and acceptance check](docs/native-navigation.md). Version 0.11.0 does not fix these host integration limitations.
+Native sidebar parity remains incomplete: the current global plugin page hides the sidebar toggle. Separate Back/Forward history for each rail destination matches the accepted built-in Plugins baseline. See the [reproduction and acceptance check](docs/native-navigation.md). Version 0.11.0 does not fix the missing sidebar control.
 
 ## Install on Windows
 

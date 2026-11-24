@@ -71,33 +71,19 @@ export async function checkNativeNavigation(page, openGuest) {
 
     await openManager();
     const opened = await capture("manager-from-plugins");
-    if (!opened.backEnabled) {
-      failures.push(
-        "Opening Mod Manager does not make the previous native page reachable with Back; Forward could not be exercised.",
-      );
-    } else {
-      await back.click();
-      await manager.waitFor({ state: "hidden" });
-      await page
-        .getByRole("button", { name: "Search installed plugins" })
-        .waitFor();
-      const previous = await capture("back-to-native-page");
-      if (!previous.forwardEnabled) {
-        failures.push(
-          "Forward is unavailable after returning from Mod Manager.",
-        );
-      } else {
-        await forward.click();
-        await manager.waitFor({ state: "visible" });
-        await capture("forward-to-manager");
-      }
-    }
+    // Rail destinations have separate native histories, including Plugins.
+    // Record those controls without requiring a cross-destination Back entry.
     if (!opened.sidebarToggleVisible || opened.sidebarExpanded !== true)
       failures.push(
         "Opening Mod Manager hides the expanded sidebar or its native toggle.",
       );
 
     await home();
+    const returnedExpanded = await capture("home-after-expanded-manager");
+    if (!returnedExpanded.sidebarExpanded)
+      failures.push(
+        "Leaving Mod Manager changed the expanded sidebar preference.",
+      );
     await setSidebar(false);
     await capture("home-collapsed");
     await openManager();
@@ -113,7 +99,19 @@ export async function checkNativeNavigation(page, openGuest) {
         await manager.isVisible(),
         "Toggling the sidebar must retain the manager page.",
       );
+      await setSidebar(false);
+      await capture("manager-sidebar-collapsed-by-user");
+      assert.ok(
+        await manager.isVisible(),
+        "Collapsing the sidebar must retain the manager page.",
+      );
     }
+    await home();
+    const returnedCollapsed = await capture("home-after-collapsed-manager");
+    if (returnedCollapsed.sidebarExpanded)
+      failures.push(
+        "Leaving Mod Manager changed the collapsed sidebar preference.",
+      );
     return { observations, failures, passed: failures.length === 0 };
   } finally {
     await home();

@@ -10,11 +10,11 @@ Version 0.11.0 implements the platform under `manager/`. It runs trusted Node mo
 
 Core, direct MCP and headless dashboard checks cover install, update, uninstall/reinstall, settings, persistent data, independent toggles, activation failures/timeouts, cleanup failures, incompatible capabilities and package tampering. In the signed-in development app, the native plugin passed one Explore entry, two fixture installs, generic settings, independent live toggles and background work after leaving the Mod Manager page. A separate packaged-alias launch initialized the backend with debugging disabled and both installations retained. An actual vendor update and cold activation through the everyday Start entry remain separate release checks.
 
-On November 23, the user confirmed original native launch and Explore discovery for the installed **0.8.1 prototype**. The separate **0.11.0 platform** remains deployed only in the development profile. Both native Back/Forward behavior and sidebar preservation are unmet requirements in the platform; see [native navigation acceptance](native-navigation.md). The dashboard checks above did not cover these controls.
+On November 23, the user confirmed original native launch and Explore discovery for the installed **0.8.1 prototype**. The separate **0.11.0 platform** remains deployed only in the development profile. The native sidebar toggle remains an unmet requirement; see [native navigation acceptance](native-navigation.md). On November 24, the user accepted the same separate Back/Forward history used by the built-in Plugins destination.
 
 ### Preserve native navigation
 
-- Opening Mod Manager must allow the native Back button to return to the preceding native page and Forward to return to the manager.
+- Use the built-in Plugins page as the navigation baseline. Separate history for each rail destination is acceptable; cross-destination Back/Forward entries are not required. Do not replace or intercept native history controls.
 - Entering or leaving the manager page must preserve the wider sidebar's expanded/collapsed preference. Its native toggle must remain usable while the manager page is visible.
 - Verify both requirements without installed mods, and again while a background mod is active. Do not implement replacement controls inside the dashboard as a substitute.
 - Keep these acceptance checks distinct from plugin discovery, dashboard rendering, normal launch and updater checks. Passing one does not establish the others.
