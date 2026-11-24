@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readFile, readdir, mkdir } from "node:fs/promises";
+import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { openManagerGuest } from "../tools/windows-workbench/manager-guest.mjs";
 import { importPackage } from "./cli.mjs";
+import { checkNativeNavigation } from "./test-support/native-navigation.mjs";
 
 if (process.platform !== "win32") throw Error("This check requires Windows.");
 const visible = process.argv.includes("--visible");
@@ -15,6 +16,14 @@ const startupOnly = process.argv.includes("--startup-only");
 const uninstall = process.argv.includes("--uninstall");
 const expectAbsent = process.argv.includes("--expect-absent");
 const expectFailure = process.argv.includes("--expect-plugin-failure");
+const navigation = process.argv.includes("--navigation");
+if (
+  navigation &&
+  (visible || startupOnly || uninstall || expectAbsent || expectFailure)
+)
+  throw Error(
+    "--navigation must run by itself in the headless development profile.",
+  );
 const root = path.join(
   process.env.LOCALAPPDATA,
   "CodexDesktopMods/Development",
@@ -156,7 +165,9 @@ try {
       console.log("Mod Manager development profile ready.");
       await exited;
     } else {
-      for (const id of dataRoot ? ["pulse", "activation-counter"] : [])
+      for (const id of dataRoot && !navigation
+        ? ["pulse", "activation-counter"]
+        : [])
         importPackage(
           fileURLToPath(new URL("./fixtures/" + id, import.meta.url)),
           dataRoot,
@@ -174,156 +185,193 @@ try {
             return candidate;
         }
       }, "signed-in development page");
-      const rail = page.locator("[data-app-navigation-rail]");
-      const view = page.locator('webview[title="Mod Manager"]');
-      if (await view.isVisible())
-        await rail
-          .locator('button[data-sidebar-destination^="builtin:"]')
-          .first()
-          .click();
-      await rail
-        .getByRole("button", { name: /^(Explore|Your stuff)$/i })
-        .click();
-      const menuEntry = page
-        .locator("[data-explore-row]")
-        .getByText("Mod Manager", { exact: true });
-      if (expectAbsent || expectFailure) {
-        await page
-          .locator("[data-explore-row]")
-          .first()
-          .waitFor({ state: "visible" });
-        await delay(2000);
-        if (expectAbsent)
-          await until(
-            async () => (await menuEntry.count()) === 0,
-            "removed manager to disappear from Explore",
-            30000,
-          );
-        await rail
-          .locator('button[data-sidebar-destination^="builtin:"]')
-          .first()
-          .click();
-        assert.ok(await rail.isVisible());
-        assert.equal(child.exitCode, null);
-        console.log(
-          expectAbsent
-            ? "Native relaunch passed: Mod Manager is absent from Explore; ChatGPT remains usable."
-            : "Native failure isolation passed: ChatGPT opens and navigation works with broken manager state.",
+      if (navigation) {
+        const state = JSON.parse(
+          (await readOptional(path.join(dataRoot, "state.json"))) ||
+            '{"mods":{}}',
+        );
+        const report = {
+          packageVersion: pkg.version,
+          profile: "development",
+          installedMods: Object.values(state.mods).filter(
+            (mod) => mod.installed,
+          ).length,
+          ...(await checkNativeNavigation(page, () =>
+            openManagerGuest(endpoint, child.pid),
+          )),
+        };
+        const output = fileURLToPath(
+          new URL("../work/platform-native/navigation.json", import.meta.url),
+        );
+        await mkdir(path.dirname(output), { recursive: true });
+        await writeFile(output, JSON.stringify(report, null, 2) + "\n");
+        console.log(JSON.stringify(report));
+        assert.ok(
+          report.passed,
+          "Native navigation requirements failed; see work/platform-native/navigation.json.",
         );
       } else {
-        await menuEntry.first().waitFor({ state: "visible", timeout: 30000 });
-        assert.equal(
-          await menuEntry.count(),
-          1,
-          "There must be exactly one Mod Manager Explore entry.",
-        );
-        await menuEntry.click();
-        await view.waitFor({ state: "visible", timeout: 30000 });
-        // The runtime discovers added packages when the page requests a refresh.
-        // A fresh backend has an empty catalog, so the guest's ready check accepts its empty state too.
-        guest = await openManagerGuest(endpoint, child.pid);
-        if (uninstall) {
-          await guest.click("#manager-settings");
-          await guest.click("#remove-manager");
-          await guest.click("#cancel-removal");
-          assert.ok(
-            await readOptional(
-              path.join(codexHome, "mod-manager/install.json"),
-            ),
-          );
-          await guest.click("#remove-manager");
-          await guest.click("#confirm-remove-manager");
-          await until(async () => {
-            const error = await guest.text("#removal-error");
-            if (error) throw Error(error);
-            return (await guest.text("#removal-result")).includes(
-              "Uninstall requested.",
+        const rail = page.locator("[data-app-navigation-rail]");
+        const view = page.locator('webview[title="Mod Manager"]');
+        if (await view.isVisible())
+          await rail
+            .locator('button[data-sidebar-destination^="builtin:"]')
+            .first()
+            .click();
+        await rail
+          .getByRole("button", { name: /^(Explore|Your stuff)$/i })
+          .click();
+        const menuEntry = page
+          .locator("[data-explore-row]")
+          .getByText("Mod Manager", { exact: true });
+        if (expectAbsent || expectFailure) {
+          await page
+            .locator("[data-explore-row]")
+            .first()
+            .waitFor({ state: "visible" });
+          await delay(2000);
+          if (expectAbsent)
+            await until(
+              async () => (await menuEntry.count()) === 0,
+              "removed manager to disappear from Explore",
+              30000,
             );
-          }, "uninstall request acknowledgment");
           await rail
             .locator('button[data-sidebar-destination^="builtin:"]')
             .first()
             .click();
           assert.ok(await rail.isVisible());
+          assert.equal(child.exitCode, null);
           console.log(
-            "Native uninstall request passed: cancel preserves installation; confirmation stops mods; ChatGPT navigation still works.",
+            expectAbsent
+              ? "Native relaunch passed: Mod Manager is absent from Explore; ChatGPT remains usable."
+              : "Native failure isolation passed: ChatGPT opens and navigation works with broken manager state.",
           );
         } else {
-          await guest.click("#refresh");
-          await until(
-            async () =>
-              (await guest.text("#dashboard-status")) === "Library refreshed.",
-            "library refresh",
+          await menuEntry.first().waitFor({ state: "visible", timeout: 30000 });
+          assert.equal(
+            await menuEntry.count(),
+            1,
+            "There must be exactly one Mod Manager Explore entry.",
           );
-          await until(
-            async () => (await guest.count("#mods .entry")) === 2,
-            "two fixture mods",
-          );
-          for (const name of ["Background Pulse", "Activation Counter"]) {
-            await guest.click(`[aria-label="View ${name} details"]`);
-            if ((await guest.text("#install")) === "Install") {
-              await guest.click("#install");
-              await until(async () => {
-                const status = await guest.text("#dialog-status");
-                if (status && !status.startsWith("Installed."))
-                  throw Error("Native install: " + status);
-                return (await guest.text("#version")).includes("Active");
-              }, "fixture activation");
-            }
-            await guest.click("#close");
-          }
-          const data = async (id) =>
-            JSON.parse(
-              await readFile(path.join(dataRoot, "data", id + ".json"), "utf8"),
+          await menuEntry.click();
+          await view.waitFor({ state: "visible", timeout: 30000 });
+          // The runtime discovers added packages when the page requests a refresh.
+          // A fresh backend has an empty catalog, so the guest's ready check accepts its empty state too.
+          guest = await openManagerGuest(endpoint, child.pid);
+          if (uninstall) {
+            await guest.click("#manager-settings");
+            await guest.click("#remove-manager");
+            await guest.click("#cancel-removal");
+            assert.ok(
+              await readOptional(
+                path.join(codexHome, "mod-manager/install.json"),
+              ),
             );
-          const counter = (await data("activation-counter")).activations;
-          await guest.click('[aria-label="View Background Pulse details"]');
-          await guest.click("#settings");
-          await guest.fill('[name="interval"]', "100");
-          await guest.fill('[name="label"]', "Development pulse");
-          await guest.click("#save-settings");
-          await until(
-            async () =>
-              (await guest.text("#dialog-status")) === "Settings saved.",
-            "saved settings",
-          );
-          if (await guest.checked("#enabled")) await guest.click("#enabled");
-          await until(
-            async () => (await guest.text("#version")).includes("Disabled"),
-            "disabled mod",
-          );
-          const paused = (await data("pulse")).count;
-          await delay(350);
-          assert.equal((await data("pulse")).count, paused);
-          assert.equal((await data("activation-counter")).activations, counter);
-          await guest.click("#enabled");
-          await until(
-            async () => (await guest.text("#version")).includes("Active"),
-            "enabled mod",
-          );
-          await guest.click("#close");
-          await guest.click("#installed");
-          assert.equal(await guest.count("#mods .entry"), 2);
-          const outputs = fileURLToPath(
-            new URL("../work/platform-native/", import.meta.url),
-          );
-          await mkdir(outputs, { recursive: true });
-          await page.screenshot({ path: path.join(outputs, "manager.png") });
-          await rail
-            .locator('button[data-sidebar-destination^="builtin:"]')
-            .first()
-            .click();
-          await view.waitFor({ state: "hidden" });
-          const before = (await data("pulse")).count;
-          await delay(400);
-          assert.ok(
-            (await data("pulse")).count > before,
-            "Mods must run after leaving the Mod Manager page.",
-          );
-          assert.equal(await page.locator("[data-rail-pins-owned]").count(), 0);
-          console.log(
-            "Native plugin passed: one Explore entry; two installs; generic settings; independent live toggles; background work after leaving the Mod Manager page.",
-          );
+            await guest.click("#remove-manager");
+            await guest.click("#confirm-remove-manager");
+            await until(async () => {
+              const error = await guest.text("#removal-error");
+              if (error) throw Error(error);
+              return (await guest.text("#removal-result")).includes(
+                "Uninstall requested.",
+              );
+            }, "uninstall request acknowledgment");
+            await rail
+              .locator('button[data-sidebar-destination^="builtin:"]')
+              .first()
+              .click();
+            assert.ok(await rail.isVisible());
+            console.log(
+              "Native uninstall request passed: cancel preserves installation; confirmation stops mods; ChatGPT navigation still works.",
+            );
+          } else {
+            await guest.click("#refresh");
+            await until(
+              async () =>
+                (await guest.text("#dashboard-status")) ===
+                "Library refreshed.",
+              "library refresh",
+            );
+            await until(
+              async () => (await guest.count("#mods .entry")) === 2,
+              "two fixture mods",
+            );
+            for (const name of ["Background Pulse", "Activation Counter"]) {
+              await guest.click(`[aria-label="View ${name} details"]`);
+              if ((await guest.text("#install")) === "Install") {
+                await guest.click("#install");
+                await until(async () => {
+                  const status = await guest.text("#dialog-status");
+                  if (status && !status.startsWith("Installed."))
+                    throw Error("Native install: " + status);
+                  return (await guest.text("#version")).includes("Active");
+                }, "fixture activation");
+              }
+              await guest.click("#close");
+            }
+            const data = async (id) =>
+              JSON.parse(
+                await readFile(
+                  path.join(dataRoot, "data", id + ".json"),
+                  "utf8",
+                ),
+              );
+            const counter = (await data("activation-counter")).activations;
+            await guest.click('[aria-label="View Background Pulse details"]');
+            await guest.click("#settings");
+            await guest.fill('[name="interval"]', "100");
+            await guest.fill('[name="label"]', "Development pulse");
+            await guest.click("#save-settings");
+            await until(
+              async () =>
+                (await guest.text("#dialog-status")) === "Settings saved.",
+              "saved settings",
+            );
+            if (await guest.checked("#enabled")) await guest.click("#enabled");
+            await until(
+              async () => (await guest.text("#version")).includes("Disabled"),
+              "disabled mod",
+            );
+            const paused = (await data("pulse")).count;
+            await delay(350);
+            assert.equal((await data("pulse")).count, paused);
+            assert.equal(
+              (await data("activation-counter")).activations,
+              counter,
+            );
+            await guest.click("#enabled");
+            await until(
+              async () => (await guest.text("#version")).includes("Active"),
+              "enabled mod",
+            );
+            await guest.click("#close");
+            await guest.click("#installed");
+            assert.equal(await guest.count("#mods .entry"), 2);
+            const outputs = fileURLToPath(
+              new URL("../work/platform-native/", import.meta.url),
+            );
+            await mkdir(outputs, { recursive: true });
+            await page.screenshot({ path: path.join(outputs, "manager.png") });
+            await rail
+              .locator('button[data-sidebar-destination^="builtin:"]')
+              .first()
+              .click();
+            await view.waitFor({ state: "hidden" });
+            const before = (await data("pulse")).count;
+            await delay(400);
+            assert.ok(
+              (await data("pulse")).count > before,
+              "Mods must run after leaving the Mod Manager page.",
+            );
+            assert.equal(
+              await page.locator("[data-rail-pins-owned]").count(),
+              0,
+            );
+            console.log(
+              "Native plugin passed: one Explore entry; two installs; generic settings; independent live toggles; background work after leaving the Mod Manager page.",
+            );
+          }
         }
       }
     }
@@ -344,7 +392,7 @@ try {
     ?.contexts()[0]
     ?.pages()
     .find((page) => page.url().split(/[?#]/)[0] === "app://-/index.html");
-  if (failedPage) {
+  if (failedPage && !navigation) {
     const outputs = fileURLToPath(
       new URL("../work/platform-native/", import.meta.url),
     );

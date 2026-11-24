@@ -14,6 +14,7 @@
     "desktop:dev": "node manager/native-test.mjs --visible",
     "desktop:signin": "node scripts/desktop-dev.mjs --prepare-smoke",
     "test:native": "node manager/native-test.mjs",
+    "test:native:navigation": "node manager/native-test.mjs --navigation",
     "test:native:signed-in": "npm run build:rail-prototype && node scripts/desktop-dev.mjs --signed-in-smoke",
     "test:native:entry": "node scripts/desktop-dev.mjs --native-entry",
     "test:native:install": "npm run build:rail-prototype && node scripts/desktop-dev.mjs --test-install",

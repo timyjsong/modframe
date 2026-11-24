@@ -28,6 +28,8 @@ The development installer delegates to the same Windows installer shipped to use
 
 The native UI test uses a debugging connection only as its test driver. The startup-only test starts the packaged alias without that connection and checks plugin initialization. Neither test proves a full vendor update or a cold click on the everyday Start entry.
 
+`npm run test:native:navigation` separately checks native Back/Forward and sidebar preservation without installing fixtures. It currently fails on the host's global plugin page; see [native navigation acceptance](../docs/native-navigation.md). The harness restores the development sidebar preference and quits only its spawned development app.
+
 ## Add a local package
 
 A package is a folder containing `mod.json`, its `.mjs` entry, and any bundled code or assets. After the installed Mod Manager has started once:

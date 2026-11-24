@@ -1,5 +1,11 @@
 # Mod Manager changes
 
+## Unreleased — native navigation investigation, 2026-11-23
+
+- Added a headless native navigation acceptance check with a built-in Plugins control case, expanded/collapsed sidebar cases, and explicit Back/Forward results.
+- Reproduced missing sidebar controls and missing cross-destination Back history on ChatGPT `26.1117.4957.0` with platform 0.11.0. Forward after Back remains untested because Back is disabled. Recorded both as unmet requirements, not fixed behavior.
+- Confirmed the user-reported original Start launch belongs to the installed 0.8.1 prototype. No everyday deployment or runtime code change was made; 0.11.0 and its existing restore checkpoint remain unchanged.
+
 ## 0.11.0 — 2026-11-20
 
 - Added a prebuilt Windows archive and ordinary-user installer. Installation uses ChatGPT's native plugin commands, preserves normal app launch paths, and copies a verified runtime into the plugin's own files. No vendor files, updater settings or startup registrations are changed.
