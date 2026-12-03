@@ -2,6 +2,7 @@ import {
   App,
   applyDocumentTheme,
   applyHostStyleVariables,
+  applyHostFonts,
 } from "@modelcontextprotocol/ext-apps";
 import { dashboard } from "./dashboard.mjs";
 import { version } from "../plugin.json";
@@ -11,6 +12,7 @@ function theme(context) {
   if (context?.theme) applyDocumentTheme(context.theme);
   if (context?.styles?.variables)
     applyHostStyleVariables(context.styles.variables);
+  if (context?.styles?.css?.fonts) applyHostFonts(context.styles.css.fonts);
 }
 app.onhostcontextchanged = theme;
 async function call(name, args = {}) {

@@ -7,7 +7,7 @@
     <style>
       :root {
         color-scheme: light dark;
-        font: 14px/1.45 var(--font-sans, system-ui);
+        font: 430 14px/1.5 var(--font-sans, system-ui);
         color: var(--color-text-primary, CanvasText);
         --sub: var(--color-text-secondary, GrayText);
         --line: var(
@@ -15,8 +15,8 @@
           color-mix(in srgb, currentColor 14%, transparent)
         );
         --hover: var(
-          --color-background-secondary,
-          color-mix(in srgb, currentColor 7%, transparent)
+          --color-background-secondary-ghost-hover,
+          light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.08))
         );
       }
       * {
@@ -36,19 +36,28 @@
         display: flex;
         flex-direction: column;
         min-height: 0;
-        padding: 12px 8px;
-        border-right: 1px solid var(--line);
+        padding: 8px 8px 0;
+      }
+      .sidebar-header {
+        display: flex;
+        align-items: center;
+        flex: none;
+        height: 46px;
+        padding-left: 8px;
       }
       .sidebar-title {
-        margin: 6px 8px 12px;
-        font-size: 17px;
-        font-weight: 650;
+        flex: 1;
+        min-width: 0;
+        font-family: var(--font-openai-sans, var(--font-sans, system-ui));
+        font-size: 18px;
+        line-height: 24px;
+        font-weight: 600;
       }
       .sidebar nav {
         display: flex;
         flex-direction: column;
         align-items: stretch;
-        gap: 2px;
+        gap: 1px;
       }
       .sidebar button {
         display: flex;
@@ -56,10 +65,18 @@
         gap: 8px;
         width: 100%;
         text-align: left;
-        border-radius: 8px;
-        padding: 6px 8px;
-        font-size: 13px;
-        font-weight: 500;
+        border-radius: 10px;
+        padding: 0 8px;
+        min-height: 30px;
+        height: 30px;
+        font-size: 14px;
+        line-height: 21px;
+        font-weight: 430;
+        color: color-mix(
+          in srgb,
+          var(--color-text-primary, CanvasText) 80%,
+          transparent
+        );
       }
       .sidebar button[aria-pressed="true"],
       .installed-mod[aria-expanded="true"] {
@@ -67,29 +84,30 @@
         color: inherit;
       }
       .sidebar h2 {
-        margin: 20px 0 6px;
+        margin: 16px 0 4px;
       }
       .sidebar h2 button {
-        color: var(--sub);
-        font-weight: 600;
+        color: var(--color-text-tertiary, var(--sub));
+        font-weight: 500;
       }
       .installed-list {
         min-height: 0;
         overflow: auto;
         flex: 1;
+        padding-bottom: 8px;
       }
       #installed-mods {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 1px;
       }
       #installed-mods li {
         display: block;
         min-height: 0;
       }
       .sidebar .icon {
-        width: 18px;
-        height: 18px;
+        width: 16px;
+        height: 16px;
         border: 0;
         border-radius: 0;
       }
@@ -106,14 +124,31 @@
         font-size: 13px;
         padding: 0 8px;
       }
-      .sidebar-footer {
-        padding-top: 12px;
+      .sidebar #installed-search-toggle {
+        width: 28px;
+        height: 28px;
+        min-height: 28px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 999px;
+        flex: none;
+      }
+      .sidebar .sidebar-search {
+        width: 100%;
+        height: 36px;
+        margin-bottom: 8px;
+        background: var(--hover);
+        border: 0;
+      }
+      #installed-search:focus-visible {
+        outline: 0;
       }
       .sidebar-disclosure {
         display: none;
       }
       main {
         padding: 24px 30px 40px;
+        border-left: 1px solid var(--line);
         min-width: 0;
         overflow: auto;
         container-type: inline-size;
@@ -176,9 +211,13 @@
       }
       h1 {
         font-size: 24px;
-        letter-spacing: -0.55px;
+        letter-spacing: normal;
         margin: 0;
-        font-weight: 650;
+        font-weight: 500;
+        line-height: 1.2;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
       }
       h2 {
         font-size: 16px;
@@ -241,10 +280,7 @@
         margin-top: 28px;
       }
       #catalog h2 {
-        margin: 0 0 16px;
-      }
-      #library-note {
-        margin-bottom: 12px;
+        margin: 0 0 28px;
       }
       #removal-result {
         margin: 24px;
@@ -294,7 +330,8 @@
         flex: none;
       }
       .description {
-        margin: 5px 0 10px;
+        margin: 4px 0 0;
+        line-height: 24px;
       }
       ul {
         list-style: none;
@@ -304,14 +341,19 @@
       #mods {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 4px 24px;
+        gap: 8px 24px;
+        margin: 0 -8px;
       }
       #mods li {
         display: flex;
         align-items: center;
         min-width: 0;
-        gap: 4px;
-        min-height: 72px;
+        gap: 0;
+        min-height: 60px;
+        border-radius: 16px;
+      }
+      #mods li:hover {
+        background: var(--hover);
       }
       .entry {
         flex: 1;
@@ -320,8 +362,12 @@
         align-items: center;
         gap: 12px;
         text-align: left;
-        padding: 12px;
+        padding: 8px;
+        border-radius: 16px;
         align-self: stretch;
+      }
+      .entry:hover {
+        background: none;
       }
       .icon {
         height: 36px;
@@ -345,19 +391,22 @@
         font-weight: 600;
       }
       .mod-description {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+        display: block;
+        white-space: nowrap;
+        text-overflow: ellipsis;
         overflow: hidden;
       }
       small {
         font-size: 13px;
         color: var(--sub);
-        margin-top: 3px;
+        margin-top: 2px;
       }
       .row-action {
-        width: 32px;
-        height: 32px;
+        width: 28px;
+        height: 28px;
+        min-height: 28px;
+        margin-right: 8px;
+        border-radius: 10px;
         flex: none;
         padding: 0;
         display: grid;
@@ -443,8 +492,14 @@
         .sidebar-title {
           display: none;
         }
+        .sidebar-header {
+          height: 32px;
+          padding: 0;
+        }
         .sidebar-disclosure {
           display: block;
+          flex: 1;
+          order: -1;
         }
         #sidebar-toggle {
           justify-content: space-between;
@@ -465,11 +520,9 @@
         .installed-list {
           overflow: visible;
         }
-        .sidebar-footer {
-          padding-top: 8px;
-        }
         main {
           padding: 16px;
+          border-left: 0;
           overflow: visible;
         }
       }
@@ -493,30 +546,52 @@
   <body>
     <div class="workspace" id="workspace">
       <aside class="sidebar" aria-label="Mod Manager navigation">
-        <div class="sidebar-title">Mod Manager</div>
-        <div class="sidebar-disclosure">
+        <div class="sidebar-header">
+          <div class="sidebar-title">Mod Manager</div>
           <button
-            id="sidebar-toggle"
+            id="installed-search-toggle"
+            aria-label="Search installed mods"
+            title="Search installed mods"
             aria-expanded="false"
-            aria-controls="sidebar-content"
-          >
-            <span>Mod Manager</span
-            ><svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-              aria-hidden="true"
+            aria-controls="installed-search-field"
+          ></button>
+          <div class="sidebar-disclosure">
+            <button
+              id="sidebar-toggle"
+              aria-expanded="false"
+              aria-controls="sidebar-content"
             >
-              <path
-                d="M11.625 6.3c0.2125-0.2125 0.5375-0.2125 0.75 0 0.2 0.2 0.2 0.5375 0 0.7375l-3.7625 3.7625c-0.3375 0.3375-0.8875 0.3375-1.225 0l-3.7625-3.7625c-0.2-0.2-0.2-0.5375 0-0.7375 0.2125-0.2125 0.5375-0.2125 0.75 0l3.625 3.625 3.625-3.625z"
-              />
-            </svg>
-          </button>
+              <span>Mod Manager</span
+              ><svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11.625 6.3c0.2125-0.2125 0.5375-0.2125 0.75 0 0.2 0.2 0.2 0.5375 0 0.7375l-3.7625 3.7625c-0.3375 0.3375-0.8875 0.3375-1.225 0l-3.7625-3.7625c-0.2-0.2-0.2-0.5375 0-0.7375 0.2125-0.2125 0.5375-0.2125 0.75 0l3.625 3.625 3.625-3.625z"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
         <div id="sidebar-content" class="installed-list">
+          <label
+            id="installed-search-field"
+            class="search sidebar-search"
+            hidden
+          >
+            <input
+              id="installed-search"
+              type="search"
+              aria-label="Search installed mods"
+              placeholder="Search installed mods"
+            />
+          </label>
           <nav aria-label="Mods">
             <button id="library" aria-pressed="true">Library</button>
+            <button id="diagnostics" aria-pressed="false">Diagnostics</button>
           </nav>
           <h2>
             <button
@@ -529,9 +604,6 @@
           </h2>
           <ul id="installed-mods" aria-label="Installed mods"></ul>
           <p id="installed-empty">No mods installed yet.</p>
-          <nav class="sidebar-footer" aria-label="Manager tools">
-            <button id="diagnostics" aria-pressed="false">Diagnostics</button>
-          </nav>
         </div>
       </aside>
       <main>
@@ -539,7 +611,7 @@
           <div>
             <h1 id="page-title">Mods</h1>
             <p class="description" id="page-description">
-              Browse and manage mods for the desktop app.
+              Browse and manage mods from your local library.
             </p>
           </div>
           <div class="toolbar" role="group" aria-label="Mod tools">
@@ -617,7 +689,6 @@
         </header>
         <section id="catalog">
           <h2 id="heading">Available mods</h2>
-          <p id="library-note">Mods available from your local library.</p>
           <ul id="mods" aria-labelledby="heading"></ul>
           <p id="empty" hidden></p>
         </section>
@@ -678,6 +749,33 @@
               <rect x="12" y="3" width="5" height="5" rx="1" />
               <rect x="3" y="12" width="5" height="5" rx="1" />
               <rect x="12" y="12" width="5" height="5" rx="1" /></svg></span
+        ></template>
+        <template id="search-icon"
+          ><svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <circle cx="10" cy="10" r="6.5" />
+            <path d="m15 15 6 6" /></svg
+        ></template>
+        <template id="diagnostics-icon"
+          ><span class="icon" aria-hidden="true"
+            ><svg
+              width="16"
+              height="16"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 10h3l2-5 4 10 2-5h3" /></svg></span
         ></template>
         <dialog id="details" aria-labelledby="mod-name">
           <div class="top">

@@ -1,5 +1,14 @@
 # Mod Manager changes
 
+## 0.15.8 — native panel measurements and catalog density, 2026-12-03
+
+- Compared full native Plugins and Mod Manager windows, including installed search, instead of comparing only cropped page content. Corrected sidebar row height, typography, section spacing, corners and translucent selection; added independent installed-mod search with Escape and focus restoration. Diagnostics now sits beside Library in the navigation group.
+- Matched the native main heading metrics and compact catalog layout: 8px row padding, one-line descriptions, 28px actions and a shared hover surface. Removed redundant normal-status lines while retaining warnings, disabled states and update availability. Details and tooltips retain full descriptions and status. Host font CSS is applied through the SDK alongside theme variables.
+- Kept the change inside the dashboard. The native contextual sidebar, its toggle, the extra plugin header and floating chat remain distinct host-integration gaps; the full comparison is documented in `docs/dashboard-visual-checks.md`. No launch, updater, adapter or mod-lifecycle behavior changed.
+- Validation: all 20 platform tests passed on 0.15.7; both dashboard suites passed after the final 0.15.8 spacing correction. Installed-search isolation, no-results recovery, focus, hidden normal status and visible error status are covered. The installed 0.15.8 native audit passed row height and typography comparisons, refresh, installed-item details, settings, diagnostics and narrow layout. Full-window captures expose the remaining host differences; verified guest viewport dimensions prevent clipped screenshots from masking dashboard problems.
+- Everyday deployment: installed 0.15.8 and hash-verified 17 packaged files. The running app's PID/start time, mod preferences and saved data were preserved. Verified rollback checkpoint: `0.15.6-20261203-161113`. A normal ChatGPT quit/reopen is required to load this version. Development 0.15.6 and 0.15.7 are also retained as verified installer snapshots; the development activation task was removed after testing. Code rollback preserves current mod data. No master promotion or remote publication is included.
+- Fixed two test-harness limitations found during the audit: Windows can lock Chromium's port file while it is being read, so the harness also accepts its own spawned child's endpoint announcement and still verifies the browser PID; headless Electron can retain stale iframe dimensions, so viewport checks now resize the owned test frame and assert its actual viewport.
+
 ## 0.15.6 — Plugins-style dashboard layout, 2026-12-03
 
 - Replaced the horizontal page buttons with a left panel containing Library, the installed-mod list and Diagnostics. Installed items open their details and update immediately after installation or removal. The panel remains independent of catalog search and becomes an expandable menu in narrow windows.

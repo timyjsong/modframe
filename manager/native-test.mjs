@@ -322,11 +322,19 @@ try {
       async () => {
         const text = await readOptional(portFile);
         const [port, route] = text.trim().split(/\r?\n/);
-        return text !== oldEndpoint &&
+        const fromFile =
+          text !== oldEndpoint &&
           /^\d+$/.test(port) &&
           /^\/devtools\/browser\/[\w-]+$/.test(route)
-          ? "ws://127.0.0.1:" + port + route
-          : null;
+            ? "ws://127.0.0.1:" + port + route
+            : null;
+        // Windows can deny Chromium's port-file write while a reader owns it.
+        // The spawned child's stderr provides the same endpoint; the browser
+        // PID is still verified below before any interaction.
+        const fromChild = launchLog.match(
+          /^DevTools listening on (ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[\w-]+)\s*$/m,
+        )?.[1];
+        return fromFile ?? fromChild ?? null;
       },
       "test connection",
       90000,

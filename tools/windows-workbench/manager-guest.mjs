@@ -91,8 +91,15 @@ export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
               return Buffer.from(data, 'base64');
             },
             viewport: async (width, height) => {
+              assert.ok(Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0);
               await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, context[0]);
+              // Electron's test guest wraps the app in an iframe. CDP resizes
+              // the outer target but can leave that frame at its original size.
+              // Resize only this owned test frame, never the dashboard's CSS.
+              await evaluate(context, `(() => { const frame = window.frameElement; if (frame) { frame.style.width = '${width}px'; frame.style.height = '${height}px'; } })()`);
               await evaluate(context, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+              assert.equal(await evaluate(context, 'innerWidth'), width, 'The app iframe must match the test viewport.');
+              assert.equal(await evaluate(context, 'innerHeight'), height, 'The app iframe must match the test viewport.');
             },
             hover: async (selector) => {
               const point = await evaluate(context, '(() => { const el = ' + element(selector) + '; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()');

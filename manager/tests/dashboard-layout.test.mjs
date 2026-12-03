@@ -126,6 +126,49 @@ test(
       await button.click();
     };
     assert.equal(await page.locator("#installed-mods li").count(), 2);
+    await page.locator("#installed-search-toggle").click();
+    await page
+      .getByRole("searchbox", { name: "Search installed mods", exact: true })
+      .fill("rail");
+    assert.equal(await page.locator("#installed-mods li").count(), 1);
+    assert.equal(
+      await page.locator("#mods li").count(),
+      3,
+      "Installed search must not filter the catalog.",
+    );
+    await page
+      .getByRole("searchbox", { name: "Search installed mods", exact: true })
+      .fill("missing");
+    assert.equal(await page.locator("#installed-mods li").count(), 0);
+    assert.equal(
+      await page.locator("#installed-empty").textContent(),
+      "No matching installed mods.",
+    );
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#installed-mods li").count(), 2);
+    assert.equal(
+      await page
+        .locator("#installed-search-toggle")
+        .getAttribute("aria-expanded"),
+      "false",
+    );
+    assert.equal(
+      await page
+        .locator("#installed-search-toggle")
+        .evaluate((el) => el === document.activeElement),
+      true,
+    );
+    assert.equal(
+      await page
+        .locator('#mods [data-mod-id="rail-pins"] .mod-status')
+        .isVisible(),
+      false,
+    );
+    assert.equal(
+      await page.locator('#mods [data-mod-id="long"] .mod-status').isVisible(),
+      true,
+      "A compact catalog must still show failures.",
+    );
     assert.equal(
       await page.locator("#refresh").evaluate((el) => !!el.closest("nav")),
       false,

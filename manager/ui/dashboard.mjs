@@ -2,6 +2,13 @@ export function dashboard(call) {
   const byId = (id) => document.getElementById(id);
   const dialog = byId("details");
   byId("library").prepend(byId("mod-icon").content.cloneNode(true));
+  byId("diagnostics").prepend(byId("diagnostics-icon").content.cloneNode(true));
+  byId("installed-search-toggle").append(
+    byId("search-icon").content.cloneNode(true),
+  );
+  byId("installed-search-field").prepend(
+    byId("search-icon").content.cloneNode(true),
+  );
   let state,
     selected,
     tab = "library",
@@ -129,14 +136,18 @@ export function dashboard(call) {
       "manager-settings": "Manager settings",
     }[tab];
     byId("page-description").textContent = {
-      library: "Browse and manage mods for the desktop app.",
+      library: "Browse and manage mods from your local library.",
       installed: "Manage the mods you've installed.",
       diagnostics: "Check the host connection and mod health.",
       "manager-settings": "Manage this installation of Mod Manager.",
     }[tab];
+    const installedQuery = byId("installed-search").value.trim().toLowerCase();
     byId("installed-mods").replaceChildren(
       ...state.mods
-        .filter((mod) => mod.installed)
+        .filter(
+          (mod) =>
+            mod.installed && mod.name.toLowerCase().includes(installedQuery),
+        )
         .map((mod) => {
           const li = document.createElement("li");
           li.dataset.modId = mod.id;
@@ -161,6 +172,9 @@ export function dashboard(call) {
     );
     byId("installed-empty").hidden =
       byId("installed-mods").childElementCount > 0;
+    byId("installed-empty").textContent = installedQuery
+      ? "No matching installed mods."
+      : "No mods installed yet.";
     byId("search").closest("label").hidden = byId("catalog").hidden;
     byId("doctor").hidden = tab !== "diagnostics";
     byId("manager-settings-panel").hidden = tab !== "manager-settings";
@@ -191,12 +205,16 @@ export function dashboard(call) {
         const description = document.createElement("small");
         description.className = "mod-description";
         description.textContent = mod.description;
+        entry.title =
+          mod.name + " · " + statuses[mod.status] + "\n" + mod.description;
         const status = document.createElement("small");
         status.className = "mod-status";
         status.dataset.status = mod.status;
         status.textContent =
           statuses[mod.status] +
           (mod.updateAvailable ? " · Update available" : "");
+        status.hidden =
+          ["available", "active"].includes(mod.status) && !mod.updateAvailable;
         text.append(name, description, status);
         entry.append(text);
         entry.onclick = () => open(mod.id);
@@ -223,7 +241,6 @@ export function dashboard(call) {
       : tab === "installed"
         ? "You haven’t installed any mods yet."
         : "Your local library is empty. Add a mod package, then refresh.";
-    byId("library-note").hidden = tab !== "library";
     byId("doctor-summary").textContent =
       `Mod Manager ${state.version} · Mod API ${state.apiVersion}`;
     byId("capabilities").textContent = state.capabilities.length
@@ -295,6 +312,31 @@ export function dashboard(call) {
       }
     };
   byId("search").oninput = render;
+  function toggleInstalledSearch(visible) {
+    byId("installed-search-field").hidden = !visible;
+    byId("installed-search-toggle").setAttribute(
+      "aria-expanded",
+      String(visible),
+    );
+    if (visible) {
+      document.querySelector(".sidebar").classList.add("expanded");
+      byId("sidebar-toggle").setAttribute("aria-expanded", "true");
+      byId("installed-search").focus();
+    } else {
+      byId("installed-search").value = "";
+      render();
+      byId("installed-search-toggle").focus();
+    }
+  }
+  byId("installed-search-toggle").onclick = () =>
+    toggleInstalledSearch(byId("installed-search-field").hidden);
+  byId("installed-search").oninput = render;
+  byId("installed-search").onkeydown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      toggleInstalledSearch(false);
+    }
+  };
   byId("sidebar-toggle").onclick = () => {
     const expanded =
       byId("sidebar-toggle").getAttribute("aria-expanded") !== "true";
