@@ -8,7 +8,9 @@ Ordinary Windows launch is still an open release requirement. The development ru
 
 The everyday app is running native package `26.1123.13983.0` without debugging arguments, and the user reports that its update spinner issue is no longer present. The existing 0.11.0 development installation initialized from the packaged alias without debugging and passed its dashboard and independent-mod checks on this newer host. Disposable installation, Doctor, removal and recovery checks also passed. Broken manager state did not prevent native app navigation. These observations establish post-update compatibility for the plugin backend; they do not constitute a controlled updater installation or original Start-entry check for the platform.
 
-The ordinary Node attach mapping remains absent from the current app's browser, renderer and NodeService processes; ordinary Node descendants expose it as a positive control. No debugger was enabled by that read-only probe. The native sidebar remains blocked by the global-page layout, including for a minimal plugin. See the [reproduction report](host-sidebar-reproduction.md). Everyday prototype 0.8.1 and development platform 0.11.0 were left installed as before.
+The ordinary Node attach mapping remains absent from the current app's browser, renderer and NodeService processes; ordinary Node descendants expose it as a positive control. No debugger was enabled by that read-only probe. The native sidebar remains blocked by the global-page layout, including for a minimal plugin. See the [reproduction report](host-sidebar-reproduction.md). Those checks left the installed versions unchanged.
+
+Later on December 3, the user deferred the sidebar toggle and the verified 0.11.0 platform replaced the everyday 0.8.1 prototype. Native registration and offline diagnostics passed while the everyday ChatGPT process stayed running. Its next normal launch is still an acceptance check; this deployment is not evidence of a cold Start-entry activation or a vendor update with the new platform installed.
 
 ## What we verified on November 19, 2026
 

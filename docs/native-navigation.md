@@ -1,10 +1,12 @@
 # Native navigation acceptance
 
+**Status: sidebar toggle deferred on December 3.** The user accepted proceeding with the platform rollout while the missing native control remains in the [backlog](backlog.md#native-sidebar-toggle). The reproduction and failing assertions remain useful for future host compatibility checks. This is a scope decision, not a sidebar fix.
+
 Mod Manager must preserve ChatGPT's native navigation controls, using the built-in Plugins page as the baseline. On November 24, the user accepted separate Back/Forward history for each rail destination; cross-destination history is not required. The wider sidebar must retain the user's expanded or collapsed state, and its native toggle must remain usable on the manager page. These requirements apply with no mods installed.
 
 ## November 23, 2026 investigation
 
-The everyday installation is still the 0.8.1 native plugin prototype, whose catalog includes Rail Pins. The user confirmed that it appeared in Explore and the rail after restarting Windows and launching the original ChatGPT app. This confirms that launch path for the prototype, not an everyday installation of the separate 0.11.0 platform.
+At the time of this investigation, the everyday installation was the 0.8.1 native plugin prototype, whose catalog included Rail Pins. The user confirmed that it appeared in Explore and the rail after restarting Windows and launching the original ChatGPT app. This confirms that launch path for the prototype, not an everyday installation of the separate 0.11.0 platform. The platform replaced it on December 3; a subsequent everyday launch remains to be confirmed.
 
 The same navigation problems reproduce with platform 0.11.0 in the headless development profile on ChatGPT Windows `26.1117.4957.0`. No installed plugin code or everyday app settings were changed during this investigation.
 
@@ -47,4 +49,4 @@ The check currently **fails** the sidebar requirement. It records Back/Forward s
 
 Keep plugin discovery, the backend, and mod lifecycle independent of any solution to this host UI limitation. A fix needs a host capability that preserves the sidebar, or a separately qualified adapter into the native shell. Main-renderer access has not been qualified for the ordinary, prompt-free launch path. Do not introduce package edits, a custom launcher, duplicated navigation controls, or a development connection as an implicit production fix.
 
-Until a compatible mechanism is demonstrated, the missing sidebar control blocks claiming native sidebar parity. Upgrading the prototype to 0.11.0 alone does not resolve it. Rail Pins remains parked, and no runtime release is made for this investigation.
+Until a compatible mechanism is demonstrated, the missing sidebar control prevents claiming native sidebar parity. It no longer blocks the initial platform rollout. Upgrading the prototype to 0.11.0 alone does not resolve it. Rail Pins remains parked.

@@ -1,5 +1,13 @@
 # Mod Manager changes
 
+## 0.11.0 everyday rollout — 2026-12-03
+
+- Deferred the missing native sidebar toggle at the user's request. It remains documented and tested as a known limitation, but no longer blocks the initial platform rollout. No sidebar workaround or runtime change is included.
+- Installed the tested 0.11.0 platform in the everyday profile, replacing the 0.8.1 native prototype. Removed the prototype's plugin registration, marketplace registration and cached code. Rail Pins and development fixtures remain excluded from the platform distribution.
+- Validation: all five deployed code files match the tested development installation by hash. Native inventory reports the new plugin enabled and the old marketplace absent. Offline Doctor reports no saved-state issues. The everyday ChatGPT PID and start time were preserved; a normal restart is needed to refresh the app's plugin entries, and the subsequent everyday launch remains unconfirmed.
+- The first native removal attempt encountered a Windows cache lock. Cleanup stopped only the three Node backends whose working directories matched the exact retired prototype cache, then native removal succeeded. No other app or backend was stopped.
+- Verified private restore checkpoint: `prototype-0.8.1-20261203-084518`, outside the repository. Current prototype data was retained. The code rollback command passed read-only verification; applying it has not been exercised. It preserves current data rather than restoring historical pins. The standalone master remains untouched.
+
 ## Unreleased — current-host qualification, 2026-12-03
 
 - Rechecked platform 0.11.0 against ChatGPT Windows `26.1123.13983.0`. All 15 automated checks passed across the main run and an ordinary-user rerun of the dashboard check, whose browser startup was blocked by the execution sandbox.
