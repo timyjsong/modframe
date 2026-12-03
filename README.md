@@ -6,6 +6,8 @@ The current milestone is the manager platform. Rail Pins and the earlier rendere
 
 The native sidebar toggle is a [backlogged host integration issue](docs/backlog.md#native-sidebar-toggle). It is absent on the current global plugin page and does not block the initial platform rollout. Leaving Mod Manager preserves the sidebar preference. Separate Back/Forward history for each rail destination matches the accepted built-in Plugins baseline. Version 0.11.0 does not fix the missing control.
 
+The host also adds an unwanted floating chat to the manager page. Removing it is an open requirement, not an accepted difference from Plugins. The [host control investigation](docs/host-page-controls.md) records why the current plugin interface does not provide full Plugins-page behavior.
+
 ## Install on Windows
 
 Extract the Windows release archive, open PowerShell in that folder, and run:

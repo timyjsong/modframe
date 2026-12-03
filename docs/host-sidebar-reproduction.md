@@ -34,7 +34,7 @@ The harness:
 6. Repeats navigation from a collapsed sidebar, returns Home and restores the original preference.
 7. Quits its test process, removes the temporary plugin and marketplace, verifies their absence and removes the fixture files.
 
-On the tested build, both requests return `{ "mode": "fullscreen" }`; neither restores the sidebar toggle. The command exits unsuccessfully because the two sidebar requirements remain unmet. A completed probe is not a passing compatibility test.
+On the tested build, both requests return `{ "mode": "fullscreen" }`; neither restores the sidebar toggle. The two sidebar requirements remain unmet. The harness now also checks the [unwanted floating chat](host-page-controls.md), which reproduces with this minimal fixture. The current comparison has four failures. A completed probe is not a passing compatibility test.
 
 Private results are written outside the repository to `%LOCALAPPDATA%/CodexDesktopMods/Development/diagnostics/sidebar-control.json`. The normal manager comparison is:
 

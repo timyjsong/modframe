@@ -6,7 +6,7 @@ Mod Manager must preserve ChatGPT's native navigation controls, using the built-
 
 ## November 23, 2026 investigation
 
-At the time of this investigation, the everyday installation was the 0.8.1 native plugin prototype, whose catalog included Rail Pins. The user confirmed that it appeared in Explore and the rail after restarting Windows and launching the original ChatGPT app. This confirms that launch path for the prototype, not an everyday installation of the separate 0.11.0 platform. The platform replaced it on December 3; a subsequent everyday launch remains to be confirmed.
+At the time of this investigation, the everyday installation was the 0.8.1 native plugin prototype, whose catalog included Rail Pins. The user confirmed that it appeared in Explore and the rail after restarting Windows and launching the original ChatGPT app. The platform replaced it on December 3, and the user subsequently confirmed that its dashboard opens after a normal restart.
 
 The same navigation problems reproduce with platform 0.11.0 in the headless development profile on ChatGPT Windows `26.1117.4957.0`. No installed plugin code or everyday app settings were changed during this investigation.
 
@@ -43,7 +43,7 @@ npm run test:native:navigation
 
 The harness verifies the spawned app PID before sending test input, opens only a headless development process, and restores that profile's original sidebar preference. It imports or installs no mods. Its report contains control-state booleans and the package version, not chats or identifiers. New private output is written outside the repository to `%LOCALAPPDATA%/CodexDesktopMods/Development/diagnostics/navigation.json`; earlier reports used the ignored `work/platform-native` directory.
 
-The check currently **fails** the sidebar requirement. It records Back/Forward state without requiring cross-destination history, checks the sidebar preference after returning Home, and exercises both toggle directions when the host exposes the control. The command must not be treated as a passing smoke test merely because the dashboard renders.
+The check currently **fails** the sidebar requirement and the [absence of floating chat](host-page-controls.md). It records Back/Forward state without requiring cross-destination history, checks the sidebar preference after returning Home, and exercises both toggle directions when the host exposes the control. The command must not be treated as a passing smoke test merely because the dashboard renders.
 
 ## Architecture boundary
 

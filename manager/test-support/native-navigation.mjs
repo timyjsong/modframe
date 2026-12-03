@@ -41,6 +41,12 @@ export async function checkNativeNavigation(
       backEnabled: (await back.isVisible()) && (await back.isEnabled()),
       forwardEnabled:
         (await forward.isVisible()) && (await forward.isEnabled()),
+      floatingChatButtonPresent:
+        (await page
+          .getByRole("button", { name: /^Restore floating chat:/ })
+          .count()) > 0,
+      floatingChatSurfacePresent:
+        (await page.locator("[data-floating-chat-surface]").count()) > 0,
     };
     observations.push(result);
     return result;
@@ -73,6 +79,10 @@ export async function checkNativeNavigation(
       plugins.sidebarToggleVisible,
       "The native control case must expose its sidebar.",
     );
+    assert.ok(
+      !plugins.floatingChatButtonPresent && !plugins.floatingChatSurfacePresent,
+      "The native Plugins control case must not contain a floating chat.",
+    );
 
     await openView();
     const opened = await capture("global-view-from-plugins");
@@ -81,6 +91,10 @@ export async function checkNativeNavigation(
     if (!opened.sidebarToggleVisible || opened.sidebarExpanded !== true)
       failures.push(
         `Opening ${title} hides the expanded sidebar or its native toggle.`,
+      );
+    if (opened.floatingChatButtonPresent || opened.floatingChatSurfacePresent)
+      failures.push(
+        `${title} contains a host floating chat that the native Plugins page does not expose.`,
       );
 
     if (probeDisplayModes) {
@@ -109,6 +123,13 @@ export async function checkNativeNavigation(
     if (!collapsed.sidebarToggleVisible || collapsed.sidebarExpanded !== false)
       failures.push(
         `The collapsed sidebar cannot be expanded using its native toggle on ${title}.`,
+      );
+    if (
+      collapsed.floatingChatButtonPresent ||
+      collapsed.floatingChatSurfacePresent
+    )
+      failures.push(
+        `${title} contains a host floating chat when opened from collapsed Home.`,
       );
     if (collapsed.sidebarToggleVisible) {
       await setSidebar(true);

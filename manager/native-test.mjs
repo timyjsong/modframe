@@ -226,7 +226,7 @@ try {
         console.log(JSON.stringify(report));
         assert.ok(
           report.passed,
-          "Native sidebar requirements failed; see " + output,
+          "Native page requirements failed; see " + output,
         );
       } else {
         const rail = page.locator("[data-app-navigation-rail]");

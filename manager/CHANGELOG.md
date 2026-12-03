@@ -1,5 +1,14 @@
 # Mod Manager changes
 
+## Unreleased — native Plugins page controls, 2026-12-03
+
+- Recorded the user's successful everyday restart and dashboard discovery for 0.11.0. The native process runs without debugging arguments.
+- Made the absence of floating chat buttons and composers an explicit requirement for the dashboard and its subpages, using the built-in Plugins page as the control. This requirement has not been deferred.
+- Extended the native comparison to detect both a minimized chat restore button and an expanded host chat surface. The manager and a minimal global plugin each reproduce four failures: missing sidebar controls and unwanted floating chat, from expanded and collapsed Home. Returning Home preserves sidebar preferences.
+- Traced floating-chat rendering to the host wrapper and its internal configuration. No plugin-facing suppression setting was found. The plugin-only dashboard does not provide Plugins-page parity; resolving this needs additional host integration.
+- Validation: syntax, formatting and diff checks passed. Both native comparisons completed with the expected acceptance failures. The minimal fixture needed one retry after an initialization timeout; it was removed afterward. No chat message was sent.
+- No runtime deployment or version bump. Everyday and development installations remain on 0.11.0, and restore checkpoints remain unchanged. The everyday app and input were preserved; no restart is required for these test and documentation changes.
+
 ## 0.11.0 everyday rollout — 2026-12-03
 
 - Deferred the missing native sidebar toggle at the user's request. It remains documented and tested as a known limitation, but no longer blocks the initial platform rollout. No sidebar workaround or runtime change is included.
