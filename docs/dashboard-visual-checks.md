@@ -1,0 +1,13 @@
+# Dashboard visual checks
+
+The reference is the actual native Plugins page on ChatGPT Windows `26.1123.13983.0`. This check covers Mod Manager's own page content. Native sidebar and floating-chat behavior remain separate host-integration work.
+
+1. **Library and Installed — corrected.** The original row hover surface touched the icon and text, and text-based action glyphs sat below their button centers. Rows now have balanced padding; SVG action glyphs match the native Plugins controls and remain centered independently of fonts. Long descriptions use a two-line summary, with the full description available in details.
+2. **Window sizes and themes — checked.** Automated geometry checks cover light and dark themes at 320, 580, 760, 1024 and 1280 CSS pixels. Navigation wraps, the catalog becomes one column when needed, and long metadata stays inside its row. The installed plugin is also inspected in its native guest view.
+3. **Details and settings — corrected.** Short windows scroll the dialog rather than losing controls. Long setting labels and values wrap or stack. Hidden footer actions no longer leave an empty gap. Select controls receive a visible keyboard focus outline.
+4. **Keyboard and navigation — corrected.** Closing details returns focus to the invoking row even after installation refreshes the catalog. If uninstalling removes that row from Installed, focus returns to the current navigation button. Search is shown only on the catalog pages it filters. Escape, modal focus containment, empty search results and clearing search are checked.
+5. **Mod operation — checked independently.** The runtime lifecycle suite covers installation, settings and independent toggles. The native Rail Pins interaction check covers install, drag-to-pin, navigation, collapsed-sidebar access, disable/re-enable with retained data and drag-away. Dashboard styling does not own the rail or alter mod lifetime.
+
+Run `npm test` for the platform and isolated browser checks. After building and installing the native package in the signed-in development profile, run `npm run test:native:dashboard` to capture the Plugins reference and manager states. Run `node manager/native-test.mjs --rail` for actual-rail interactions. The native harness verifies the spawned process before interacting and closes only that process.
+
+Native captures and host markup stay under the development profile's diagnostics directory, outside the repository. The guest has a separate rendering target: viewport checks resize that target as well as the host to avoid mistaking a cropped headless screenshot for a layout defect. These checks are not a claim of complete accessibility compliance or full native-page parity.

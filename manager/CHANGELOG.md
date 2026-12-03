@@ -1,5 +1,16 @@
 # Mod Manager changes
 
+## 0.15.4 — dashboard polish, 2026-12-03
+
+- Compared the installed dashboard with the actual native Plugins page. Added balanced padding to mod-row hover surfaces and replaced baseline-dependent text action glyphs with centered SVG icons matching the native controls. Host theme colors and font tokens remain in use.
+- Improved narrow-window navigation, catalog columns, long metadata, settings fields and short-window dialogs. Search is limited to Library and Installed; hidden dialog actions no longer reserve an empty footer. Added select focus outlines and focus restoration after installing or uninstalling a mod refreshes the catalog.
+- Added repeatable headless native dashboard captures and layout regression coverage for light/dark themes, five widths from 320 to 1280 CSS pixels, hover padding, glyph centers, modal focus, search and overflow. Captures and host markup remain outside the repository. Dashboard content stays in the plugin guest; this does not extend the native adapter or change mod lifetime.
+- Validation: all 20 platform tests passed on the initial 0.15.3 candidate. The two UI suites passed again after final refinements. Installed native dashboard captures and the real-rail interaction check passed, including live install, drag-to-pin, navigation, collapsed-sidebar access, independent toggles and drag-away. Development iterations 0.15.3 and 0.15.4 were snapshot-verified by the installer.
+- Recorded the user's successful everyday native restart and Rail Pins acceptance for 0.15.2. The read-only verifier independently confirmed the original Start registration, successful activation, no debugging and an active Rail Pins mod. The earlier everyday-relaunch acceptance item is complete; an actual vendor update remains untested.
+- Final 0.15.4 native captures passed. Two no-debugging cold launches mounted Rail Pins without opening Mod Manager, with cached plugin metadata leaving its backend unstarted. Corrected a test race that inspected the connected host before asynchronous mod activation completed; activation errors still fail the check immediately. No production startup code changed.
+- Everyday deployment: installed 0.15.4 and verified all 17 packaged code files against the tested build. The app process/start time, saved mod data and mod preferences remained unchanged. Verified rollback checkpoint: `0.15.2-20261203-150324`; restoring code retains current pins. The current app keeps its existing code until a normal quit/reopen. No standalone master promotion or remote publication is included.
+- Removed the development activation task after testing. The everyday task remains enabled at ordinary-user privilege. Its last-result field reflects rejected development-profile activations; those records identify the development process, not a failed everyday launch. The everyday verifier correctly reports that the running app needs a restart to load the newly installed code.
+
 ## 0.15.2 — native activation installation, 2026-12-03
 
 - Added ordinary-user installation and removal of a profile-owned Windows activation task. There is no always-running watcher. The helper validates the package, exact runtime hash, profile and process creation time; installation excludes already-open apps. Native source now lives in `manager/native` instead of the experiment directory.

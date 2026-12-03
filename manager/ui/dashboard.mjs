@@ -5,7 +5,14 @@ export function dashboard(call) {
     selected,
     tab = "library",
     configuring = false,
+    opener = ".entry",
     busy = false;
+  dialog.addEventListener("close", () => {
+    const row = [...byId("mods").children].find(
+      (row) => row.dataset.modId === selected,
+    );
+    (row?.querySelector(opener) ?? byId(tab)).focus();
+  });
   const statuses = {
     available: "Available",
     active: "Active",
@@ -84,9 +91,10 @@ export function dashboard(call) {
     byId("retained-data").hidden = !mod.installed || configuring;
     byId("trust-note").hidden = mod.installed || configuring;
   }
-  function open(id, settings = false) {
+  function open(id, settings = false, source = ".entry") {
     selected = id;
     configuring = settings;
+    opener = source;
     byId("dialog-status").textContent = "";
     renderDetails();
     dialog.showModal();
@@ -100,6 +108,7 @@ export function dashboard(call) {
     ])
       byId(name).setAttribute("aria-pressed", String(tab === name));
     byId("catalog").hidden = !["library", "installed"].includes(tab);
+    byId("search").closest("label").hidden = byId("catalog").hidden;
     byId("doctor").hidden = tab !== "diagnostics";
     byId("manager-settings-panel").hidden = tab !== "manager-settings";
     byId("remove-manager").disabled = !state.canUninstallManager;
@@ -115,6 +124,7 @@ export function dashboard(call) {
     byId("mods").replaceChildren(
       ...visible.map((mod) => {
         const li = document.createElement("li");
+        li.dataset.modId = mod.id;
         const entry = document.createElement("button");
         entry.className = "entry";
         entry.setAttribute("aria-label", "View " + mod.name + " details");
@@ -125,6 +135,7 @@ export function dashboard(call) {
         name.className = "name";
         name.textContent = mod.name;
         const description = document.createElement("small");
+        description.className = "mod-description";
         description.textContent = mod.description;
         const status = document.createElement("small");
         status.className = "mod-status";
@@ -137,12 +148,17 @@ export function dashboard(call) {
         entry.onclick = () => open(mod.id);
         const action = document.createElement("button");
         action.className = "row-action";
-        action.textContent = mod.installed ? "⋯" : "+";
+        action.append(
+          byId(mod.installed ? "more-icon" : "add-icon").content.cloneNode(
+            true,
+          ),
+        );
         action.setAttribute(
           "aria-label",
           (mod.installed ? "Manage " : "Install ") + mod.name,
         );
-        action.onclick = () => open(mod.id, mod.installed);
+        action.title = action.getAttribute("aria-label");
+        action.onclick = () => open(mod.id, mod.installed, ".row-action");
         li.append(entry, action);
         return li;
       }),

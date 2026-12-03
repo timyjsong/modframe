@@ -30,6 +30,7 @@
         padding: 18px 32px 40px;
         max-width: 1280px;
         margin: auto;
+        font-family: var(--font-sans, system-ui, sans-serif);
       }
       header,
       .top,
@@ -42,6 +43,14 @@
       header,
       .top {
         justify-content: space-between;
+      }
+      header,
+      nav,
+      .actions {
+        flex-wrap: wrap;
+      }
+      header {
+        gap: 12px 24px;
       }
       h1 {
         font-size: 24px;
@@ -57,6 +66,7 @@
       p {
         margin: 0.4rem 0;
         color: var(--sub);
+        overflow-wrap: anywhere;
       }
       button,
       input {
@@ -73,7 +83,11 @@
       }
       .setting {
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 180px);
+        overflow-wrap: anywhere;
+      }
+      .setting input[type="checkbox"] {
+        justify-self: end;
       }
       .setting small {
         grid-column: 1 / -1;
@@ -81,6 +95,8 @@
       .setting input:not([type="checkbox"]),
       .setting select {
         max-width: 180px;
+        min-width: 0;
+        width: 100%;
         border: 1px solid var(--line);
         border-radius: 6px;
         padding: 5px;
@@ -103,12 +119,14 @@
         cursor: default;
         border-radius: 8px;
         padding: 5px 8px;
+        min-height: 32px;
       }
       button:hover {
         background: var(--hover);
       }
       button:focus-visible,
-      input:focus-visible {
+      input:focus-visible,
+      select:focus-visible {
         outline: 2px solid Highlight;
         outline-offset: 2px;
       }
@@ -119,7 +137,8 @@
         border: 1px solid var(--line);
         border-radius: 999px;
         height: 32px;
-        width: min(240px, 42%);
+        width: 240px;
+        max-width: 100%;
         padding: 0 12px;
         color: var(--sub);
       }
@@ -135,6 +154,7 @@
         outline: 2px solid Highlight;
       }
       svg {
+        display: block;
         flex: none;
       }
       .description {
@@ -157,14 +177,14 @@
         margin: 0;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 4px 36px;
+        gap: 4px 24px;
       }
       li {
         display: flex;
         align-items: center;
         min-width: 0;
-        gap: 8px;
-        min-height: 62px;
+        gap: 4px;
+        min-height: 72px;
       }
       .entry {
         flex: 1;
@@ -173,7 +193,8 @@
         align-items: center;
         gap: 12px;
         text-align: left;
-        padding: 6px 0;
+        padding: 12px;
+        align-self: stretch;
       }
       .icon {
         height: 36px;
@@ -187,6 +208,7 @@
       }
       .text {
         min-width: 0;
+        overflow-wrap: anywhere;
       }
       .name,
       small {
@@ -195,20 +217,31 @@
       .name {
         font-weight: 600;
       }
+      .mod-description {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+      }
       small {
         font-size: 13px;
         color: var(--sub);
         margin-top: 3px;
       }
       .row-action {
-        width: 30px;
-        height: 30px;
+        width: 32px;
+        height: 32px;
+        flex: none;
+        padding: 0;
         display: grid;
         place-items: center;
-        font-size: 20px;
+        line-height: 1;
       }
       .actions {
         margin-top: 18px;
+      }
+      .actions:not(:has(button:not([hidden]))) {
+        display: none;
       }
       .action {
         border: 1px solid var(--line);
@@ -230,6 +263,8 @@
         padding: 20px;
         border: 1px solid var(--line);
         border-radius: 16px;
+        max-height: calc(100dvh - 32px);
+        overflow: auto;
       }
       dialog::backdrop {
         background: rgb(0 0 0/0.36);
@@ -237,6 +272,17 @@
       dialog h2 {
         margin: 0;
         font-size: 19px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      #close {
+        flex: none;
+      }
+      #settings-form {
+        margin-top: 18px;
+      }
+      #save-settings {
+        margin-top: 18px;
       }
       dialog label {
         display: flex;
@@ -250,15 +296,27 @@
       [role="status"]:empty {
         display: none;
       }
-      @media (max-width: 580px) {
+      @media (max-width: 760px) {
         main {
           padding: 16px;
         }
         ul {
           grid-template-columns: 1fr;
         }
+      }
+      @media (max-width: 420px) {
         .search {
-          width: 43%;
+          width: 100%;
+        }
+        .setting {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .setting:has(input[type="checkbox"]) {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .setting input:not([type="checkbox"]),
+        .setting select {
+          max-width: none;
         }
       }
     </style>
@@ -400,6 +458,41 @@
         </div>
         <p role="status" id="dialog-status"></p>
       </dialog>
+      <!-- Action glyphs match the native Plugins page; SVG avoids font-baseline drift. -->
+      <template id="add-icon">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          focusable="false"
+          fill="currentColor"
+        >
+          <path
+            d="M10 2.67188c0.375 0 0.67188 0.29687 0.67188 0.65625v6h6c0.35937 0 0.65625 0.3125 0.65625 0.67187 0 0.375-0.29688 0.67188-0.65625 0.67188h-6v6c0 0.35937-0.29688 0.65625-0.67188 0.65625-0.35937 0-0.67187-0.29688-0.67187-0.65625v-6h-6c-0.35938 0-0.65625-0.29688-0.65625-0.67188 0-0.35937 0.29687-0.67187 0.65625-0.67187h6v-6c0-0.35938 0.3125-0.65625 0.67187-0.65625z"
+          />
+        </svg>
+      </template>
+      <template id="more-icon">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          focusable="false"
+          fill="currentColor"
+        >
+          <path
+            d="M3.3375 6.8125c0.65 0 1.1875 0.525 1.1875 1.1875 0 0.6625-0.5375 1.1875-1.1875 1.1875-0.6625 0-1.2-0.525-1.2-1.1875 0-0.6625 0.5375-1.1875 1.2-1.1875z"
+          />
+          <path
+            d="M8 6.8125c0.6625 0 1.1875 0.525 1.1875 1.1875 0 0.6625-0.525 1.1875-1.1875 1.1875-0.6625 0-1.1875-0.525-1.1875-1.1875 0-0.6625 0.525-1.1875 1.1875-1.1875z"
+          />
+          <path
+            d="M12.6625 6.8125c0.6625 0 1.2 0.525 1.2 1.1875 0 0.6625-0.5375 1.1875-1.2 1.1875-0.65 0-1.1875-0.525-1.1875-1.1875 0-0.6625 0.5375-1.1875 1.1875-1.1875z"
+          />
+        </svg>
+      </template>
     </main>
     <!-- view -->
   </body>

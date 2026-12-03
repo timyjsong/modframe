@@ -13,6 +13,7 @@ import { installSidebarControl } from "./test-support/sidebar-control.mjs";
 import { verifyInstall } from "../tools/windows-workbench/rail-install.mjs";
 import { connectService } from "./service-client.mjs";
 import { createChatFixture } from "./test-support/chat-fixture.mjs";
+import { auditDashboard } from "./test-support/dashboard-audit.mjs";
 
 if (process.platform !== "win32") throw Error("This check requires Windows.");
 const visible = process.argv.includes("--visible");
@@ -31,6 +32,20 @@ const sidebarControl = process.argv.includes("--sidebar-control");
 const probeDisplayModes = process.argv.includes("--display-modes");
 const navigation = process.argv.includes("--navigation") || sidebarControl;
 const railTest = process.argv.includes("--rail");
+const dashboardAudit = process.argv.includes("--dashboard-audit");
+if (
+  dashboardAudit &&
+  (visible ||
+    startupOnly ||
+    navigation ||
+    railTest ||
+    uninstall ||
+    expectAbsent ||
+    expectFailure)
+)
+  throw Error(
+    "--dashboard-audit runs by itself in the headless development profile.",
+  );
 if (
   railTest &&
   (visible ||
@@ -124,7 +139,7 @@ const child = spawn(
   ],
   {
     windowsHide: !visible,
-    stdio: "ignore",
+    stdio: ["ignore", "ignore", "pipe"],
     env: {
       ...process.env,
       CODEX_HOME: codexHome,
@@ -134,6 +149,10 @@ const child = spawn(
   },
 );
 let launchError;
+let launchLog = "";
+child.stderr.on("data", (chunk) => {
+  launchLog = (launchLog + chunk.toString()).slice(-64000);
+});
 child.on("error", (error) => {
   launchError = error;
 });
@@ -156,7 +175,7 @@ async function until(check, label, timeout = 45000) {
 try {
   const parent = path.join(codexHome, "plugins/data/agent-plugins");
   const dataRoot =
-    railTest || observeStartup || uninstall
+    railTest || observeStartup || uninstall || dashboardAudit
       ? JSON.parse(
           await readFile(
             path.join(codexHome, "mod-manager/install.json"),
@@ -245,20 +264,52 @@ try {
         runtimeStarted,
         "The Windows activation event must start the native mod runtime.",
       );
-      const status = JSON.parse(
-        await readFile(
-          path.join(dataRoot, `native-ui-status-${child.pid}.json`),
-          "utf8",
-        ),
-      );
-      assert.ok(status.connected);
-      for (const [id, mod] of Object.entries(state.mods)) {
-        if (id === "rail-pins" && mod.installed && mod.enabled)
-          assert.ok(
-            status.activeMods.includes(id),
-            "Rail Pins must mount without opening Mod Manager.",
+      const expected = Object.entries(state.mods)
+        .filter(
+          ([id, mod]) => id === "rail-pins" && mod.installed && mod.enabled,
+        )
+        .map(([id]) => id);
+      // Connecting the manager precedes asynchronous mod activation. Read the
+      // completed UI state, not the first connected-but-empty status report.
+      const status = await until(
+        async () => {
+          const text = await readOptional(
+            path.join(dataRoot, `native-ui-status-${child.pid}.json`),
           );
-      }
+          let status;
+          try {
+            status = JSON.parse(text);
+          } catch {
+            return null;
+          }
+          if (
+            status.connected &&
+            expected.every((id) => status.activeMods.includes(id))
+          )
+            return status;
+          const runtime = await connectService(dataRoot, child.pid);
+          try {
+            const snapshot = await runtime.snapshot();
+            const failure = snapshot.mods.find(
+              (mod) =>
+                expected.includes(mod.id) &&
+                ["error", "blocked"].includes(mod.status),
+            );
+            if (failure)
+              throw Error(
+                "Native startup: " +
+                  failure.id +
+                  ": " +
+                  (failure.error || failure.unavailable),
+              );
+          } finally {
+            runtime.disconnect();
+          }
+          return null;
+        },
+        "enabled UI mods to mount without opening Mod Manager",
+        15000,
+      );
       console.log(
         JSON.stringify({
           activeUiMods: status.activeMods,
@@ -267,15 +318,19 @@ try {
       );
     }
   } else {
-    const endpoint = await until(async () => {
-      const text = await readOptional(portFile);
-      const [port, route] = text.trim().split(/\r?\n/);
-      return text !== oldEndpoint &&
-        /^\d+$/.test(port) &&
-        /^\/devtools\/browser\/[\w-]+$/.test(route)
-        ? "ws://127.0.0.1:" + port + route
-        : null;
-    }, "test connection");
+    const endpoint = await until(
+      async () => {
+        const text = await readOptional(portFile);
+        const [port, route] = text.trim().split(/\r?\n/);
+        return text !== oldEndpoint &&
+          /^\d+$/.test(port) &&
+          /^\/devtools\/browser\/[\w-]+$/.test(route)
+          ? "ws://127.0.0.1:" + port + route
+          : null;
+      },
+      "test connection",
+      90000,
+    );
     browser = await chromium.connectOverCDP(endpoint);
     session = await browser.newBrowserCDPSession();
     const { processInfo } = await session.send("SystemInfo.getProcessInfo");
@@ -289,7 +344,7 @@ try {
       console.log("Mod Manager development profile ready.");
       await exited;
     } else {
-      for (const id of dataRoot && !navigation
+      for (const id of dataRoot && !navigation && !dashboardAudit
         ? ["pulse", "activation-counter"]
         : [])
         importPackage(
@@ -309,7 +364,13 @@ try {
             return candidate;
         }
       }, "signed-in development page");
-      if (railTest) {
+      if (dashboardAudit) {
+        await auditDashboard(
+          page,
+          () => openManagerGuest(endpoint, child.pid),
+          path.join(root, "diagnostics/dashboard-audit"),
+        );
+      } else if (railTest) {
         importPackage(
           fileURLToPath(new URL("../dist/mods/rail-pins", import.meta.url)),
           dataRoot,
@@ -573,6 +634,11 @@ try {
     }
   }
 } catch (error) {
+  await mkdir(path.join(root, "diagnostics"), { recursive: true });
+  await writeFile(
+    path.join(root, "diagnostics/native-test-launch.log"),
+    launchLog,
+  );
   if (guest) {
     console.log(
       JSON.stringify({

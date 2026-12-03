@@ -80,6 +80,19 @@ export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
         if (ready) {
           const element = (selector) => 'document.querySelector(' + JSON.stringify(selector) + ')';
           return {
+            inspect: (callback) => evaluate(context, '(' + callback.toString() + ')()'),
+            screenshot: async () => {
+              const { data } = await call('Page.captureScreenshot', { format: 'png' }, context[0]);
+              return Buffer.from(data, 'base64');
+            },
+            viewport: async (width, height) => {
+              await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, context[0]);
+              await evaluate(context, 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+            },
+            hover: async (selector) => {
+              const point = await evaluate(context, '(() => { const el = ' + element(selector) + '; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()');
+              await call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point }, context[0]);
+            },
             click: async (selector) => {
               const deadline = Date.now() + 10000;
               while (Date.now() < deadline) {
