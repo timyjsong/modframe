@@ -44,7 +44,10 @@ function nativeOrder(rail) {
 }
 
 async function verifyPinPlacement(rail, pin, before) {
-  const section = rail.getByRole('region', { name: 'Pinned chats', exact: true });
+  const section = rail.getByRole('region', {
+    name: 'Pinned chats',
+    exact: true,
+  });
   assert.equal(await section.count(), 1, 'Expected one Pinned chats section inside the rail.');
   assert.equal(await section.getByRole('button', { name: title, exact: true }).count(), 1);
   assert.ok(await pin.isVisible());
@@ -144,7 +147,19 @@ async function observePluginDrop(page, rail, source, drop, before, verifyNavigat
   }
 }
 
-export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } = {}) {
+export async function verifyInstall(
+  page,
+  endpoint,
+  pid,
+  {
+    pluginOnly = false,
+    platform = false,
+    savedPins,
+    beforeDetails,
+    keepInstalled = false,
+    fixtureId,
+  } = {},
+) {
   const rail = page.locator('[data-app-navigation-rail]');
   const section = rail.locator('[data-rail-pins-section]');
   const pin = rail
@@ -155,6 +170,7 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
   );
   const row = (name) => rows.and(page.getByRole('group', { name, exact: true }));
   const view = page.locator('webview[title="Mod Manager"]');
+  const detailsSelector = platform ? '[aria-label="View Rail Pins details"]' : '#mods .entry';
 
   async function explore() {
     const entries = page.locator('[data-explore-row]');
@@ -172,9 +188,17 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
   async function details() {
     await (await explore()).evaluate((el) => el.click());
     await view.waitFor();
+    await beforeDetails?.();
     const ui = await openManagerGuest(endpoint, pid);
     try {
-      await ui.click('#mods .entry');
+      if (platform) {
+        await ui.click('#refresh');
+        await until(
+          async () => (await ui.text('#dashboard-status')) === 'Library refreshed.',
+          'Library did not refresh.',
+        );
+      }
+      await ui.click(detailsSelector);
       return ui;
     } catch (error) {
       ui.close();
@@ -202,7 +226,8 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
   async function enable(ui) {
     await ui.click('#enabled');
     await until(
-      async () => (await ui.text('#dialog-status')) === 'Settings saved.',
+      async () =>
+        (await ui.text('#dialog-status')) === (platform ? 'Preference saved.' : 'Settings saved.'),
       'Enable preference did not settle.',
     );
   }
@@ -210,18 +235,20 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
   const installed = (await ui.text('#install')) === 'Uninstall';
   let enabled;
   let key;
-  const saved = () =>
-    page.evaluate(() =>
-      JSON.parse(
-        localStorage.getItem('codex-desktop-mods/v1/data/rail-pins') ?? '{"pins":[]}',
-      ).pins.map((p) => p.key),
-    );
+  const saved =
+    savedPins ??
+    (() =>
+      page.evaluate(() =>
+        JSON.parse(
+          localStorage.getItem('codex-desktop-mods/v1/data/rail-pins') ?? '{"pins":[]}',
+        ).pins.map((p) => p.key),
+      ));
   try {
     if (installed) {
       await ui.click('#settings');
       enabled = await ui.checked('#enabled');
       await ui.click('#close');
-      await ui.click('#mods .entry');
+      await ui.click(detailsSelector);
       await install(ui, false);
     }
     await section.waitFor({ state: 'detached' });
@@ -234,13 +261,45 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
     ui = undefined;
     await leaveManager();
     if (!pluginOnly) await section.waitFor({ state: 'attached' });
+    if (platform) {
+      const show = page.getByRole('button', {
+        name: 'Show sidebar',
+        exact: true,
+      });
+      if (await show.isVisible()) await show.click();
+      // The native list is virtualized. Locate an older synthetic fixture by
+      // scrolling its list, rather than assuming the last launch's position.
+      for (let attempt = 0; attempt < 50 && !(await row(title).first().isVisible()); attempt++) {
+        const moved = await rows.first().evaluate((el) => {
+          for (let p = el.parentElement; p; p = p.parentElement) {
+            if (
+              p.scrollHeight > p.clientHeight + 1 &&
+              /auto|scroll/.test(getComputedStyle(p).overflowY)
+            ) {
+              const before = p.scrollTop;
+              p.scrollTop += p.clientHeight * 0.7;
+              return p.scrollTop !== before;
+            }
+          }
+          return false;
+        });
+        await delay(150);
+        if (!moved) break;
+      }
+    }
     await row(title).first().waitFor();
-    await row(control).first().waitFor();
+    if (!platform) await row(control).first().waitFor();
     const candidates = await row(title).evaluateAll((nodes) =>
       Array.from(new Set(nodes.map((node) => node.dataset.appActionSidebarThreadId))),
     );
-    const fixture = process.env.MOD_MANAGER_TEST_THREAD;
-    const id = fixture ? 'local:' + fixture : candidates.length === 1 ? candidates[0] : undefined;
+    const fixture = fixtureId ?? process.env.MOD_MANAGER_TEST_THREAD;
+    const id = fixture
+      ? 'local:' + fixture
+      : candidates.length === 1
+        ? candidates[0]
+        : platform
+          ? candidates.sort()[0]
+          : undefined;
     assert.ok(
       candidates.includes(id),
       'Ambiguous fixture name. Select its UUID with MOD_MANAGER_TEST_THREAD.',
@@ -264,7 +323,11 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
         drop,
         before,
         async (hostPin) => {
-          await verifyPinNavigation(page, hostPin, { title, targetId: id, hostId: 'local' });
+          await verifyPinNavigation(page, hostPin, {
+            title,
+            targetId: id,
+            hostId: 'local',
+          });
           try {
             await explore();
           } finally {
@@ -278,16 +341,42 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
     await pin.waitFor();
     await verifyPinPlacement(rail, pin, before);
     assert.equal(await pin.getAttribute('data-rail-pin'), key);
-    await verifySessionPin(page);
-    // Toggle the wider sidebar with the app's Windows keyboard shortcut.
-    await page.keyboard.press('Control+Shift+s');
-    try {
-      await source.first().waitFor({ state: 'hidden', timeout: 5000 });
-      await verifyPinPlacement(rail, pin, before);
-      await pin.click({ trial: true });
-    } finally {
+    if (platform)
+      await verifyPinNavigation(page, pin, {
+        title,
+        targetId: id,
+        hostId: 'local',
+        fromHome: true,
+      });
+    else await verifySessionPin(page);
+    if (platform) {
+      const hide = page.getByRole('button', {
+        name: 'Hide sidebar',
+        exact: true,
+      });
+      if (await hide.isVisible()) await hide.click();
+      const show = page.getByRole('button', {
+        name: 'Show sidebar',
+        exact: true,
+      });
+      await show.waitFor();
+      try {
+        await verifyPinPlacement(rail, pin, before);
+        await pin.click({ trial: true });
+      } finally {
+        await show.click();
+        await hide.waitFor();
+      }
+    } else {
       await page.keyboard.press('Control+Shift+s');
-      await source.first().waitFor({ state: 'visible', timeout: 5000 });
+      try {
+        await source.first().waitFor({ state: 'hidden', timeout: 5000 });
+        await verifyPinPlacement(rail, pin, before);
+        await pin.click({ trial: true });
+      } finally {
+        await page.keyboard.press('Control+Shift+s');
+        await source.first().waitFor({ state: 'visible', timeout: 5000 });
+      }
     }
     ui = await details();
     await ui.click('#settings');
@@ -301,7 +390,10 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
     ui = undefined;
     await leaveManager();
     const box = await pin.boundingBox();
-    await drag(page, pin, { x: bar.x + bar.width + 115, y: box.y + box.height / 2 });
+    await drag(page, pin, {
+      x: bar.x + bar.width + 115,
+      y: box.y + box.height / 2,
+    });
     await until(async () => !(await saved()).includes(key), 'Drag-away did not remove the pin.');
     await pin.waitFor({ state: 'detached' });
     assert.deepEqual(await nativeOrder(rail), before, 'Unpinning changed the existing rail items.');
@@ -316,7 +408,7 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
       (await pin.getAttribute('data-rail-pin', { timeout: 2000 }).catch(() => undefined)) === key
     )
       await pin.press('Delete');
-    if (!installed || enabled !== undefined) {
+    if (!keepInstalled && (!installed || enabled !== undefined)) {
       if (await view.isVisible()) await leaveManager();
       const restore = await details();
       try {
@@ -326,7 +418,7 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
           await restore.click('#settings');
           if ((await restore.checked('#enabled')) !== enabled) await enable(restore);
           await restore.click('#close');
-          await restore.click('#mods .entry');
+          await restore.click(detailsSelector);
         }
         if (!installed && (await restore.text('#install')) === 'Uninstall')
           await install(restore, false);
@@ -334,5 +426,6 @@ export async function verifyInstall(page, endpoint, pid, { pluginOnly = false } 
         restore.close();
       }
     }
+    if (platform && (await view.isVisible())) await leaveManager();
   }
 }

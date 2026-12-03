@@ -1,6 +1,8 @@
 # Product requirements
 
-Codex Desktop Mods is a Windows framework for independently managed mods in the native ChatGPT desktop app. The current milestone is the Mod Manager platform using the official plugin surface. Rail Pins is parked until the platform is established. Its earlier behavior remains a future integration target.
+Codex Desktop Mods is a Windows framework for independently managed mods in the native ChatGPT desktop app. The everyday installation uses the official plugin surface. Rail Pins development can proceed on a separately qualified host adapter before Mod Manager v1 reaches full Plugins-page parity.
+
+The user rejected an always-running watcher on December 3. No Mod Manager process should remain solely to detect the next ChatGPT launch. An activation event handled by Windows Task Scheduler is being evaluated as a different mechanism: a short-lived helper runs only when Windows activates the app. It must require no administrator access, leave native launchers and the updater unchanged, and be removed during uninstall. No persistent activation task has been installed in the everyday environment.
 
 ## Current platform milestone
 

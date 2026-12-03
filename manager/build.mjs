@@ -1,17 +1,57 @@
 import { build } from "esbuild";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const destination = path.join(root, "dist/mod-manager");
 const plugin = path.join(destination, "plugins/mod-manager");
+const native = path.join(plugin, "native");
+// Remove a previous experimental payload from ordinary distribution builds.
+await rm(native, { recursive: true, force: true });
+await rm(path.join(plugin, "dist/event-start.cjs"), { force: true });
+if (process.argv.includes("--native-dev")) {
+  await mkdir(native, { recursive: true });
+  for (const file of ["adapter.dll", "attach.exe", "hidden-start.exe"])
+    await copyFile(
+      path.join(root, "work/native-attach", file),
+      path.join(native, file),
+    );
+  await build({
+    absWorkingDir: root,
+    entryPoints: ["experiments/native-attach/bootstrap.mjs"],
+    outfile: path.join(native, "bootstrap.cjs"),
+    bundle: true,
+    platform: "node",
+    target: "node22",
+    format: "cjs",
+    external: ["electron"],
+  });
+  await build({
+    absWorkingDir: root,
+    entryPoints: ["experiments/native-attach/event-start.mjs"],
+    outfile: path.join(plugin, "dist/event-start.cjs"),
+    bundle: true,
+    platform: "node",
+    target: "node22",
+    format: "cjs",
+  });
+}
 await mkdir(path.join(destination, ".agents/plugins"), { recursive: true });
 await mkdir(path.join(plugin, "dist"), { recursive: true });
 const metadata = JSON.parse(
   await readFile(new URL("./plugin.json", import.meta.url), "utf8"),
 );
 await Promise.all([
+  build({
+    absWorkingDir: root,
+    entryPoints: ["manager/service.mjs"],
+    bundle: true,
+    outfile: path.join(plugin, "dist/service.cjs"),
+    platform: "node",
+    target: "node22",
+    format: "cjs",
+  }),
   build({
     absWorkingDir: root,
     entryPoints: ["manager/doctor-entry.mjs"],

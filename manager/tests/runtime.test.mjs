@@ -70,16 +70,23 @@ test("independent activation, live settings, disable, uninstall and reinstall pr
   const count = env.data("pulse").count;
   assert.ok(count >= 3);
   await manager.setEnabled("pulse", false);
+  // A tick may finish while a lifecycle request is being dispatched. Compare
+  // data after the request resolves, when the stopped-state contract applies.
+  const paused = env.data("pulse").count;
+  assert.ok(paused >= count);
   await delay(220);
-  assert.equal(env.data("pulse").count, count);
+  assert.equal(env.data("pulse").count, paused);
   assert.equal(entry(manager, "activation-counter").status, "active");
   await manager.setEnabled("pulse", true);
-  assert.equal(env.data("pulse").count, count + 1);
+  assert.ok(env.data("pulse").count > paused);
   await manager.uninstall("pulse");
   assert.equal(existsSync(path.join(env.root, "packages/pulse")), false);
-  assert.equal(env.data("pulse").count, count + 1);
+  const uninstalled = env.data("pulse").count;
+  assert.ok(uninstalled > paused);
+  await delay(220);
+  assert.equal(env.data("pulse").count, uninstalled);
   await manager.install("pulse");
-  assert.equal(env.data("pulse").count, count + 2);
+  assert.ok(env.data("pulse").count > uninstalled);
   assert.equal(entry(manager, "pulse").settings.label, "Test pulse");
   assert.equal(env.data("activation-counter").activations, 1);
 });

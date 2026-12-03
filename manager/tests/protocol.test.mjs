@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,16 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
   const dataRoot = mkdtempSync(path.join(os.tmpdir(), "mod-manager-protocol-"));
   const built = fileURLToPath(
     new URL("../../dist/mod-manager/plugins/mod-manager/", import.meta.url),
+  );
+  assert.equal(
+    existsSync(path.join(built, "native")),
+    false,
+    "Ordinary distributions must exclude the experimental native adapter.",
+  );
+  assert.equal(
+    existsSync(path.join(built, "dist/event-start.cjs")),
+    false,
+    "Ordinary distributions must exclude the experimental activation entry.",
   );
   const client = new Client({ name: "platform-test", version: "1" });
   const transport = new StdioClientTransport({

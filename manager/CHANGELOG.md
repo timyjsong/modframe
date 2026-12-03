@@ -1,5 +1,17 @@
 # Mod Manager changes
 
+## 0.14.5 development checkpoint — 2026-12-03
+
+- Added an experimental native UI capability, with an authenticated local pipe and per-mod renderer lifetime. Rail Pins is a separately installable package using that capability; Mod Manager remains the only added Explore entry.
+- Separated the app-owned mod runtime from temporary MCP dashboard backends. Disconnecting a dashboard client leaves enabled mods running; losing the native host connection stops the runtime. UI state persists independently for each mod and is retained across disablement.
+- Qualified an event-driven startup candidate after the user rejected an always-running watcher. A temporary ordinary-user Windows task consumes ChatGPT's package-activation event and starts a hidden, short-lived helper. It changes no launcher or vendor file and enables no debugging endpoint. No persistent task was installed.
+- Replaced intermittent launch-time PowerShell queries with native process, package, profile and runtime-hash checks. Both the helper and DLL reject the everyday app. Unknown host binaries fail before attachment. This is a version-specific experiment, not a supported extension API or a native-crash guarantee.
+- Validation: two sequential no-debugging cold launches passed on 0.14.5 with the development plugin backend disabled, requiring the event helper's success record and Rail Pins mounted before opening Mod Manager. This rules out cached plugin discovery as the activation source. The 0.14.4 interaction check passed live install, actual-rail placement, drag-to-pin, two chat selections, collapsed-sidebar access, disable/re-enable with retained pins, drag-away and an unaffected second mod. Temporary tasks were removed, the plugin setting restored and synthetic chats archived. Earlier apparent startup passes that lacked helper completion were rejected.
+- Bounded startup retries wait for the app's JavaScript context and stop if the target quits. No attachment process remains waiting for future app launches.
+- Regression checks: 18 platform tests and seven Rail Pins prototype tests passed. The platform suite ran outside the execution sandbox so its headless browser and named-pipe fixtures could start normally. Temporary-task cleanup restores the development plugin setting even if task cleanup throws.
+- Development-only iterations 0.12.0–0.14.5 were snapshot-verified by the installer. The immediate restore checkpoint is `0.14.4-20261203-125534`; the pre-feature checkpoint is `0.11.0-20261203-110102`. Snapshots remain outside the repository and code rollback preserves current mod data. The user-confirmed standalone master remains untouched.
+- Everyday Mod Manager remains 0.11.0. No everyday restart is needed for this checkpoint. Production task installation/removal, a real Start-entry acceptance check, remaining chat-type/interaction checks, Plugins-page parity and a real vendor update remain unqualified. Ordinary distribution builds exclude the native experiment and Rail Pins package.
+
 ## Unreleased — native Plugins page controls, 2026-12-03
 
 - Recorded the user's successful everyday restart and dashboard discovery for 0.11.0. The native process runs without debugging arguments.

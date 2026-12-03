@@ -39,7 +39,7 @@ export async function verifySessionPin(
 export async function verifyPinNavigation(
   page,
   pin,
-  { title, targetId, hostId },
+  { title, targetId, hostId, fromHome = false },
 ) {
   const control = "Rail Pins navigation control";
   const other = page
@@ -64,10 +64,25 @@ export async function verifyPinNavigation(
     );
 
   for (let i = 0; i < 2; i++) {
-    await other
-      .locator("[data-thread-title]")
-      .evaluate((title) => title.closest("button").click());
-    await active(control);
+    if (fromHome) {
+      await page
+        .locator(
+          '[data-app-navigation-rail] button[data-sidebar-destination^="builtin:"]',
+        )
+        .first()
+        .click();
+      await page.waitForFunction(
+        () =>
+          !document.querySelector(
+            '[data-app-action-sidebar-thread-active="true"]',
+          ),
+      );
+    } else {
+      await other
+        .locator("[data-thread-title]")
+        .evaluate((title) => title.closest("button").click());
+      await active(control);
+    }
     await pin.scrollIntoViewIfNeeded();
     const box = await pin.boundingBox();
     assert.ok(box, "The native rail button is not visible.");
@@ -76,12 +91,47 @@ export async function verifyPinNavigation(
     assert.ok(
       await pin.evaluate(
         (el, point) => el.contains(document.elementFromPoint(point.x, point.y)),
-        { x, y },
+        {
+          x,
+          y,
+        },
       ),
       "Rail button is obscured.",
     );
     await page.mouse.click(x, y);
-    await active(title, targetId, hostId);
+    try {
+      await active(title, targetId, hostId);
+    } catch (error) {
+      console.log(
+        await page.evaluate(
+          ({ title, targetId, hostId }) => ({
+            expectedRowPresent: [
+              ...document.querySelectorAll(
+                "[data-app-action-sidebar-thread-row]",
+              ),
+            ].some(
+              (row) =>
+                row.dataset.appActionSidebarThreadId === targetId &&
+                row.dataset.appActionSidebarThreadHostId === hostId,
+            ),
+            activeRowCount: document.querySelectorAll(
+              '[data-app-action-sidebar-thread-active="true"]',
+            ).length,
+            pinSelected: [...document.querySelectorAll("[data-rail-pin]")]
+              .find((el) => el.getAttribute("aria-label") === title)
+              ?.getAttribute("aria-current"),
+          }),
+          { title, targetId, hostId },
+        ),
+      );
+      if (process.env.LOCALAPPDATA)
+        await page.screenshot({
+          path:
+            process.env.LOCALAPPDATA +
+            "/CodexDesktopMods/Development/diagnostics/navigation-failure.png",
+        });
+      throw error;
+    }
     await page.waitForFunction(
       (title) =>
         [...document.querySelectorAll("webview")].every(

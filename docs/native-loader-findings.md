@@ -1,5 +1,19 @@
 # Native loader findings
 
+## December 3: attachment without a file overlay
+
+A newer [thread-scoped attachment candidate](../experiments/native-attach/README.md) loaded from the existing native plugin backend in the packaged, headless development app. With no remote-debugging or inspector arguments, it mounted a synthetic button inside the actual rail. The temporary hook was removed, the helper exited, and the app remained running. This required no administrator prompt or package modification.
+
+Qualification then exposed a lifecycle distinction: ChatGPT can replace its discovery MCP backend when the dashboard opens. The candidate now gives the app-scoped mod runtime its own process; dashboard backends connect as clients. Unknown package versions and runtime hashes are rejected before attachment. The candidate remains development-only, and a real vendor updater cycle and everyday Start-entry activation remain unqualified.
+
+Cached plugin discovery also leaves some launches without a backend trigger. The user rejected an always-running watcher. A disposable ordinary-user Windows task successfully consumed the existing AppModel-Runtime package-activation event instead. Version 0.14.5 passed two sequential headless native-alias launches with the plugin backend disabled, the helper's own success record and Rail Pins mounted before opening Mod Manager. Both launches had no debugging arguments. The helper exited successfully, the task was removed and the development plugin setting was restored. The event was also present in the read-only log for the user's earlier native launch; that is evidence of the event source, not an end-to-end everyday deployment test.
+
+The event path validates package identity and profile directly in the existing native helper. Earlier variants stalled in launch-time PowerShell package/process queries; merely seeing a runtime was not sufficient because a concurrent plugin backend could have attached it. The qualification now requires explicit completion from the event helper. No persistent task, watcher, package patch or everyday runtime change was installed.
+
+The modification-package findings below are historical alternatives, not a prerequisite for this newer candidate.
+
+## November 20: file overlay experiments
+
 Experiments on November 20, 2026 established two separate pieces of a possible loader. Windows redirected a version-specific file read in a synthetic app. A native module adapter then loaded JavaScript and mounted a marker inside ChatGPT's actual rail in an isolated runtime copy. The original Start entry, administrator-free installation and native updater have not been qualified together.
 
 The candidate has three responsibilities:

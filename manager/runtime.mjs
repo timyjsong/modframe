@@ -146,6 +146,7 @@ export async function createManager({
         workerUrl,
         timeoutMs,
         entry: childPath(pkg.folder, pkg.manifest.entry),
+        modId: id,
         settings: settingsFor(pkg.manifest, state.mods[id].settings),
         capabilities: Object.fromEntries(
           pkg.manifest.capabilities.map((name) => [name, capabilities[name]]),

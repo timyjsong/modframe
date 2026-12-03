@@ -1,13 +1,14 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { Console } from "node:console";
 import { createManager, VERSION } from "./runtime.mjs";
 import { writeJson, childPath } from "./files.mjs";
 import { bindInstallation, requestRemoval } from "./installation.mjs";
 import template from "./ui/index.html";
+import { attachNativeHost } from "./native-host.mjs";
 
 async function main() {
   // stdout belongs exclusively to the MCP transport, including during mod activation.
@@ -19,12 +20,24 @@ async function main() {
   if (!dataRoot || !path.isAbsolute(dataRoot))
     throw Error("The plugin data directory is unavailable.");
   const installation = bindInstallation(dataRoot);
-  const manager = await createManager({
+  let manager;
+  try {
+    manager = await attachNativeHost(__dirname, dataRoot);
+  } catch (error) {
+    writeJson(childPath(dataRoot, "native-attach-error.json"), {
+      startedAt: new Date().toISOString(),
+      error: error.message,
+    });
+  }
+  manager ??= await createManager({
     dataRoot,
     workerUrl: path.join(__dirname, "mod-worker.mjs"),
   });
-  const snapshot = () => ({
-    ...manager.snapshot(),
+  if (manager.disconnect)
+    rmSync(childPath(dataRoot, "native-attach-error.json"), { force: true });
+  let closing = false;
+  const snapshot = async () => ({
+    ...(await manager.snapshot()),
     canUninstallManager: !!installation,
   });
   writeJson(childPath(dataRoot, "mod-manager.json"), {
@@ -81,7 +94,7 @@ async function main() {
         "openai/ui": { entrypoints: [{ type: "global" }] },
       },
     },
-    () => result(snapshot()),
+    async () => result(await snapshot()),
   );
   tool("list_mods", {}, snapshot, { readOnly: true });
   tool(
@@ -135,11 +148,11 @@ async function main() {
       ],
     };
   });
-  let closing = false;
   async function shutdown() {
     if (closing) return;
     closing = true;
-    await manager.close();
+    if (manager.disconnect) manager.disconnect();
+    else await manager.close();
     await server.close();
   }
   process.stdin.once("end", () =>

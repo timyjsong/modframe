@@ -2,6 +2,8 @@ import { parentPort, workerData } from "node:worker_threads";
 import { pathToFileURL } from "node:url";
 import { Console } from "node:console";
 import { readJson, writeJson } from "./files.mjs";
+import path from "node:path";
+import { connectNativeUi } from "./native-ui-client.mjs";
 
 // A mod gets its own event loop. Its exceptions and process.exit cannot take
 // down the manager. This is fault isolation, not a permissions sandbox.
@@ -43,6 +45,33 @@ const active = () => {
   if (scope.signal.aborted) throw Error("This mod has stopped.");
 };
 try {
+  const capabilities = { ...workerData.capabilities };
+  if (capabilities["app.ui"]) {
+    const descriptor = capabilities["app.ui"];
+    capabilities["app.ui"] = Object.freeze({
+      async mount(entry, settings = workerData.settings) {
+        active();
+        if (
+          typeof entry !== "string" ||
+          !/^[a-z0-9][a-z0-9.-]*\.js$/.test(entry)
+        )
+          throw Error("A bundled renderer filename is required.");
+        const dispose = await connectNativeUi(
+          descriptor,
+          {
+            role: "mod",
+            id: workerData.modId,
+            entry: path.join(path.dirname(workerData.entry), entry),
+            settings,
+          },
+          (error) =>
+            parentPort.postMessage({ type: "failed", error: detail(error) }),
+        );
+        onCleanup(dispose);
+        active();
+      },
+    });
+  }
   const loaded = await import(pathToFileURL(workerData.entry).href);
   active();
   if (typeof loaded.activate !== "function")
@@ -50,7 +79,7 @@ try {
   const cleanup = await loaded.activate(
     Object.freeze({
       settings: Object.freeze(workerData.settings),
-      capabilities: Object.freeze(workerData.capabilities),
+      capabilities: Object.freeze(capabilities),
       signal: scope.signal,
       onCleanup,
       storage: Object.freeze({

@@ -10,16 +10,36 @@ import { openManagerGuest } from "../tools/windows-workbench/manager-guest.mjs";
 import { importPackage } from "./cli.mjs";
 import { checkNativeNavigation } from "./test-support/native-navigation.mjs";
 import { installSidebarControl } from "./test-support/sidebar-control.mjs";
+import { verifyInstall } from "../tools/windows-workbench/rail-install.mjs";
+import { connectService } from "./service-client.mjs";
+import { createChatFixture } from "./test-support/chat-fixture.mjs";
 
 if (process.platform !== "win32") throw Error("This check requires Windows.");
 const visible = process.argv.includes("--visible");
 const startupOnly = process.argv.includes("--startup-only");
+const observeStartup = process.argv.includes("--observe-startup");
+const requireActivation = process.argv.includes("--require-activation");
+if (requireActivation && !observeStartup)
+  throw Error("--require-activation requires --observe-startup.");
+if (observeStartup && !startupOnly)
+  throw Error("--observe-startup requires --startup-only.");
 const uninstall = process.argv.includes("--uninstall");
 const expectAbsent = process.argv.includes("--expect-absent");
 const expectFailure = process.argv.includes("--expect-plugin-failure");
 const sidebarControl = process.argv.includes("--sidebar-control");
 const probeDisplayModes = process.argv.includes("--display-modes");
 const navigation = process.argv.includes("--navigation") || sidebarControl;
+const railTest = process.argv.includes("--rail");
+if (
+  railTest &&
+  (visible ||
+    startupOnly ||
+    navigation ||
+    uninstall ||
+    expectAbsent ||
+    expectFailure)
+)
+  throw Error("--rail runs by itself in the headless development profile.");
 if (probeDisplayModes && !navigation)
   throw Error("--display-modes requires --navigation or --sidebar-control.");
 if (
@@ -68,6 +88,9 @@ const removeSidebarControl = sidebarControl
     )
   : null;
 const started = Date.now();
+const chatFixture = railTest
+  ? await createChatFixture(pkg.cli, codexHome, root)
+  : null;
 const child = spawn(
   path.join(
     process.env.LOCALAPPDATA,
@@ -117,25 +140,52 @@ async function until(check, label, timeout = 45000) {
 try {
   const parent = path.join(codexHome, "plugins/data/agent-plugins");
   const dataRoot =
-    expectAbsent || expectFailure
-      ? null
-      : await until(async () => {
-          const folders = await readdir(parent, { withFileTypes: true });
-          for (const folder of folders.filter((item) => item.isDirectory())) {
-            const directory = path.join(parent, folder.name);
-            const marker = await readOptional(
-              path.join(directory, "mod-manager.json"),
-            );
-            if (!marker) continue;
-            try {
-              if (Date.parse(JSON.parse(marker).startedAt) >= started)
-                return directory;
-            } catch {
-              /* A write can be in progress. */
+    railTest || observeStartup
+      ? JSON.parse(
+          await readFile(
+            path.join(codexHome, "mod-manager/install.json"),
+            "utf8",
+          ),
+        ).dataRoot
+      : expectAbsent || expectFailure
+        ? null
+        : await until(async () => {
+            const folders = await readdir(parent, { withFileTypes: true });
+            for (const folder of folders.filter((item) => item.isDirectory())) {
+              const directory = path.join(parent, folder.name);
+              const marker = await readOptional(
+                path.join(directory, "mod-manager.json"),
+              );
+              if (!marker) continue;
+              try {
+                if (Date.parse(JSON.parse(marker).startedAt) >= started)
+                  return directory;
+              } catch {
+                /* A write can be in progress. */
+              }
             }
-          }
-        }, "plugin initialization");
+          }, "plugin initialization");
   if (startupOnly) {
+    let runtimeStarted;
+    if (observeStartup) {
+      runtimeStarted = false;
+      const deadline = Date.now() + (requireActivation ? 100000 : 25000);
+      while (Date.now() < deadline) {
+        let client;
+        try {
+          client = await connectService(dataRoot, child.pid);
+          runtimeStarted = (await client.snapshot()).capabilities.includes(
+            "app.ui",
+          );
+          if (runtimeStarted) break;
+        } catch {
+          /* A cached plugin may not start its backend on this launch. */
+        } finally {
+          client?.disconnect();
+        }
+        await delay(250);
+      }
+    }
     assert.equal(
       await readOptional(portFile),
       oldEndpoint,
@@ -148,12 +198,58 @@ try {
       JSON.stringify({
         packageVersion: pkg.version,
         profile: "development",
+        launchedPid: child.pid,
         debugging: false,
-        pluginInitialized: true,
+        pluginInitialized: observeStartup
+          ? Date.parse(
+              JSON.parse(
+                (await readOptional(path.join(dataRoot, "mod-manager.json"))) ||
+                  "{}",
+              ).startedAt,
+            ) >= started
+          : true,
+        runtimeStarted,
         installedMods: Object.values(state.mods).filter((mod) => mod.installed)
           .length,
       }),
     );
+    if (requireActivation) {
+      const activation = await until(
+        async () => {
+          const text = await readOptional(
+            path.join(dataRoot, `activation-${child.pid}.json`),
+          );
+          return text ? JSON.parse(text) : null;
+        },
+        "event helper completion",
+        90000,
+      );
+      assert.equal(activation.active, true, activation.error);
+      assert.ok(
+        runtimeStarted,
+        "The Windows activation event must start the native mod runtime.",
+      );
+      const status = JSON.parse(
+        await readFile(
+          path.join(dataRoot, `native-ui-status-${child.pid}.json`),
+          "utf8",
+        ),
+      );
+      assert.ok(status.connected);
+      for (const [id, mod] of Object.entries(state.mods)) {
+        if (id === "rail-pins" && mod.installed && mod.enabled)
+          assert.ok(
+            status.activeMods.includes(id),
+            "Rail Pins must mount without opening Mod Manager.",
+          );
+      }
+      console.log(
+        JSON.stringify({
+          activeUiMods: status.activeMods,
+          openedManagerPage: false,
+        }),
+      );
+    }
   } else {
     const endpoint = await until(async () => {
       const text = await readOptional(portFile);
@@ -197,7 +293,48 @@ try {
             return candidate;
         }
       }, "signed-in development page");
-      if (navigation) {
+      if (railTest) {
+        importPackage(
+          fileURLToPath(new URL("../dist/mods/rail-pins", import.meta.url)),
+          dataRoot,
+        );
+        assert.equal(
+          await page.evaluate(
+            () => !!window[Symbol.for("mod-manager.dev.rail")],
+          ),
+          false,
+        );
+        const counterFile = path.join(dataRoot, "data/activation-counter.json");
+        let before;
+        await verifyInstall(page, endpoint, child.pid, {
+          platform: true,
+          fixtureId: chatFixture.id,
+          keepInstalled: true,
+          beforeDetails: async () => {
+            await until(async () => {
+              const record = await readOptional(
+                path.join(dataRoot, `native-ui-status-${child.pid}.json`),
+              );
+              return record && JSON.parse(record).connected;
+            }, "automatic native attachment");
+            before ??= await readOptional(counterFile);
+          },
+          savedPins: async () => {
+            const text = await readOptional(
+              path.join(dataRoot, "data/rail-pins.ui.json"),
+            );
+            return text ? JSON.parse(text).pins.map((pin) => pin.key) : [];
+          },
+        });
+        assert.equal(
+          await readOptional(counterFile),
+          before,
+          "Rail Pins restarted an unrelated mod.",
+        );
+        console.log(
+          "Mod Manager Rail Pins passed without the development renderer injector.",
+        );
+      } else if (navigation) {
         const title = sidebarControl ? "Sidebar control" : "Mod Manager";
         const state = JSON.parse(
           (await readOptional(path.join(dataRoot, "state.json"))) ||
@@ -429,6 +566,7 @@ try {
   }
   await exited;
   await removeSidebarControl?.();
+  await chatFixture?.remove();
 }
 
 if (uninstall) {
