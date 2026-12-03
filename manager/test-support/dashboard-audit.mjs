@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
+import metadata from "../plugin.json" with { type: "json" };
 
 // Capture only the owned, headless development app. Keep native screenshots
 // and host markup outside the repository because they can contain account data.
@@ -15,7 +16,7 @@ export async function auditDashboard(page, openGuest, output) {
   await page.screenshot({ path: path.join(output, "native-plugins.png") });
   const native = await page.evaluate(() => {
     const scope = document.body;
-    return Array.from(scope.querySelectorAll("button"))
+    return Array.from(scope.querySelectorAll("button,[role=button],a"))
       .filter((el) => el.getClientRects().length)
       .map((el) => ({
         label: el.getAttribute("aria-label") || el.textContent.slice(0, 60),
@@ -40,7 +41,28 @@ export async function auditDashboard(page, openGuest, output) {
   await page.locator('webview[title="Mod Manager"]').waitFor();
   const guest = await openGuest();
   try {
+    assert.ok(
+      (await guest.text("#doctor-summary")).startsWith(
+        `Mod Manager ${metadata.version} ·`,
+      ),
+      "The native guest must load the current build.",
+    );
+    await guest.click("#refresh");
+    await guest.click("#search");
+    assert.equal(await guest.text("#dashboard-status"), "Library refreshed.");
+    assert.equal(await guest.attribute("#refresh", "aria-busy"), "false");
     await guest.click("#library");
+    assert.equal(await guest.text("#dashboard-status"), "");
+    assert.ok(
+      await guest.count("#installed-mods button"),
+      "Development fixtures must appear in the installed panel.",
+    );
+    await guest.click("#installed-mods button");
+    await writeFile(
+      path.join(output, "installed-mod-details.png"),
+      await guest.screenshot(),
+    );
+    await guest.click("#close");
     await guest.hover("#mods .entry");
     await writeFile(
       path.join(output, "manager-library.png"),
@@ -123,6 +145,13 @@ export async function auditDashboard(page, openGuest, output) {
     // The guest is a separate CDP target: resizing the host target alone can
     // crop its surface without updating the guest's layout viewport.
     await guest.viewport(Math.floor(bounds.width), Math.floor(bounds.height));
+    if (
+      await guest.inspect(
+        () =>
+          !!document.querySelector("#sidebar-toggle")?.getClientRects().length,
+      )
+    )
+      await guest.click("#sidebar-toggle");
     await guest.click("#library");
     await guest.hover("#mods .entry");
     await writeFile(

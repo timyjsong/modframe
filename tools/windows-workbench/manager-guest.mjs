@@ -82,6 +82,11 @@ export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
           return {
             inspect: (callback) => evaluate(context, '(' + callback.toString() + ')()'),
             screenshot: async () => {
+              // A guest click can finish before Electron paints its new page.
+              await evaluate(
+                context,
+                'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))',
+              );
               const { data } = await call('Page.captureScreenshot', { format: 'png' }, context[0]);
               return Buffer.from(data, 'base64');
             },

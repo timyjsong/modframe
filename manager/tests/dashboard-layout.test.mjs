@@ -79,7 +79,20 @@ test(
     };
     state.mods[2].error =
       "This mod needs attention. " + "LongDiagnosticValue".repeat(12);
+    let releaseRefresh,
+      signalRefresh,
+      refreshFailure = false;
+    const refreshStarted = new Promise((resolve) => {
+      signalRefresh = resolve;
+    });
     await page.exposeFunction("managerRequest", async (tool, args) => {
+      if (tool === "refresh_library") {
+        if (refreshFailure) throw Error("Library refresh failed.");
+        signalRefresh();
+        await new Promise((resolve) => {
+          releaseRefresh = resolve;
+        });
+      }
       if (tool === "install_mod")
         Object.assign(
           state.mods.find((mod) => mod.id === args.id),
@@ -106,6 +119,62 @@ test(
       content: script + "\ndashboard(window.managerRequest).load();",
     });
     await page.locator("#mods .entry").first().waitFor();
+    const navigate = async (name) => {
+      const button = page.getByRole("button", { name, exact: true });
+      if (!(await button.isVisible()))
+        await page.locator("#sidebar-toggle").click();
+      await button.click();
+    };
+    assert.equal(await page.locator("#installed-mods li").count(), 2);
+    assert.equal(
+      await page.locator("#refresh").evaluate((el) => !!el.closest("nav")),
+      false,
+    );
+    assert.equal(
+      await page
+        .locator("#refresh")
+        .textContent()
+        .then((text) => text.trim()),
+      "",
+    );
+    await page
+      .getByRole("button", { name: "Open Rail Pins details", exact: true })
+      .click();
+    assert.equal(await page.locator("#mod-name").textContent(), "Rail Pins");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.getAttribute("aria-label") ===
+        "Open Rail Pins details",
+    );
+    await page.locator("#refresh").click();
+    await refreshStarted;
+    assert.equal(
+      await page.locator("#refresh").getAttribute("aria-busy"),
+      "true",
+    );
+    assert.equal(await page.locator("#refresh").isDisabled(), true);
+    releaseRefresh();
+    await page
+      .locator("#dashboard-status")
+      .filter({ hasText: "Library refreshed." })
+      .waitFor();
+    assert.equal(
+      await page.locator("#refresh").getAttribute("aria-busy"),
+      "false",
+    );
+    refreshFailure = true;
+    await page.locator("#refresh").click();
+    await page
+      .locator("#dashboard-status")
+      .filter({ hasText: "Library refresh failed." })
+      .waitFor();
+    assert.equal(await page.locator("#refresh").isDisabled(), false);
+    assert.equal(
+      await page.locator("#refresh").getAttribute("aria-busy"),
+      "false",
+    );
+    assert.equal(await page.locator("#installed-mods li").count(), 2);
     const output = path.join(tmpdir(), "mod-manager-dashboard-audit");
     await mkdir(output, { recursive: true });
     const noOverflow = async () =>
@@ -121,6 +190,13 @@ test(
       for (const width of [320, 580, 760, 1024, 1280]) {
         await page.setViewportSize({ width, height: 800 });
         await noOverflow();
+        assert.equal(
+          await page
+            .locator("main")
+            .evaluate((el) => el.scrollWidth <= el.clientWidth),
+          true,
+          "The content panel must fit beside the sidebar.",
+        );
         const rows = await page.locator("#mods li").evaluateAll((rows) =>
           rows.map((row) => {
             const rect = (selector) =>
@@ -208,6 +284,7 @@ test(
       .locator("#dialog-status")
       .filter({ hasText: "Installed." })
       .waitFor();
+    assert.equal(await page.locator("#installed-mods li").count(), 3);
     await page.keyboard.press("Escape");
     await page.waitForFunction(
       () =>
@@ -221,7 +298,7 @@ test(
       true,
       "After a refreshed catalog, closing details must return keyboard focus to the invoking row.",
     );
-    await page.getByRole("button", { name: "Installed", exact: true }).click();
+    await navigate("Installed");
     await page
       .getByRole("button", {
         name: "View Workspace Notes details",
@@ -233,13 +310,12 @@ test(
       .locator("#dialog-status")
       .filter({ hasText: "Uninstalled." })
       .waitFor();
+    assert.equal(await page.locator("#installed-mods li").count(), 2);
     await page.keyboard.press("Escape");
     await page.waitForFunction(
-      () => document.activeElement?.id === "installed",
+      () => document.activeElement?.id === "sidebar-toggle",
     );
-    await page
-      .getByRole("button", { name: "Diagnostics", exact: true })
-      .click();
+    await navigate("Diagnostics");
     assert.equal(
       await page.getByRole("searchbox", { name: "Search mods" }).isVisible(),
       false,
@@ -262,11 +338,16 @@ test(
       true,
     );
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
-    await page.getByRole("button", { name: "Library", exact: true }).click();
+    await navigate("Library");
     await page
       .getByRole("searchbox", { name: "Search mods" })
       .fill("no matches");
     assert.equal(await page.locator("#mods li").count(), 0);
+    assert.equal(
+      await page.locator("#installed-mods li").count(),
+      2,
+      "Catalog search must not hide installed sidebar items.",
+    );
     assert.equal(
       await page.locator("#empty").textContent(),
       "No matching mods.",

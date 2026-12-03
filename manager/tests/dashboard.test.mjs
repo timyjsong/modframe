@@ -160,6 +160,7 @@ test(
       .click();
     await page.locator("#removal-result").waitFor({ state: "visible" });
     assert.equal(removalRequests, 1);
+    assert.equal(await page.locator("#workspace").isVisible(), false);
     assert.deepEqual(errors, []);
   },
 );

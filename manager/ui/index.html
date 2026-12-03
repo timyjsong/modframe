@@ -25,17 +25,103 @@
       body {
         margin: 0;
         background: var(--color-background-primary, Canvas);
+        font-family: var(--font-sans, system-ui, sans-serif);
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 288px minmax(0, 1fr);
+        height: 100dvh;
+      }
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 12px 8px;
+        border-right: 1px solid var(--line);
+      }
+      .sidebar-title {
+        margin: 6px 8px 12px;
+        font-size: 17px;
+        font-weight: 650;
+      }
+      .sidebar nav {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+      }
+      .sidebar button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .sidebar button[aria-pressed="true"],
+      .installed-mod[aria-expanded="true"] {
+        background: var(--hover);
+        color: inherit;
+      }
+      .sidebar h2 {
+        margin: 20px 0 6px;
+      }
+      .sidebar h2 button {
+        color: var(--sub);
+        font-weight: 600;
+      }
+      .installed-list {
+        min-height: 0;
+        overflow: auto;
+        flex: 1;
+      }
+      #installed-mods {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      #installed-mods li {
+        display: block;
+        min-height: 0;
+      }
+      .sidebar .icon {
+        width: 18px;
+        height: 18px;
+        border: 0;
+        border-radius: 0;
+      }
+      .sidebar .icon svg {
+        width: 16px;
+        height: 16px;
+      }
+      .installed-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #installed-empty {
+        font-size: 13px;
+        padding: 0 8px;
+      }
+      .sidebar-footer {
+        padding-top: 12px;
+      }
+      .sidebar-disclosure {
+        display: none;
       }
       main {
-        padding: 18px 32px 40px;
-        max-width: 1280px;
-        margin: auto;
-        font-family: var(--font-sans, system-ui, sans-serif);
+        padding: 24px 30px 40px;
+        min-width: 0;
+        overflow: auto;
+        container-type: inline-size;
       }
       header,
       .top,
       .actions,
-      nav {
+      .toolbar {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -45,12 +131,48 @@
         justify-content: space-between;
       }
       header,
-      nav,
       .actions {
         flex-wrap: wrap;
       }
       header {
         gap: 12px 24px;
+      }
+      .toolbar {
+        margin-left: auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 100%;
+      }
+      .toolbar .search {
+        flex: 1;
+        min-width: 120px;
+      }
+      .toolbar-button {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        flex: none;
+        border-radius: 999px;
+        color: var(--sub);
+      }
+      .toolbar-button[aria-pressed="true"] {
+        background: var(--hover);
+        color: inherit;
+      }
+      #refresh[aria-busy="true"] svg {
+        animation: refreshing 1s linear infinite;
+      }
+      @keyframes refreshing {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #refresh[aria-busy="true"] svg {
+          animation: none;
+        }
       }
       h1 {
         font-size: 24px;
@@ -113,6 +235,20 @@
       #doctor {
         max-width: 680px;
       }
+      #doctor,
+      #manager-settings-panel,
+      #catalog {
+        margin-top: 28px;
+      }
+      #catalog h2 {
+        margin: 0 0 16px;
+      }
+      #library-note {
+        margin-bottom: 12px;
+      }
+      #removal-result {
+        margin: 24px;
+      }
       button {
         border: 0;
         background: none;
@@ -160,26 +296,17 @@
       .description {
         margin: 5px 0 10px;
       }
-      nav button {
-        border-radius: 999px;
-        padding: 7px 16px;
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--sub);
-      }
-      nav button[aria-pressed="true"] {
-        color: inherit;
-        background: var(--hover);
-      }
       ul {
         list-style: none;
         padding: 0;
         margin: 0;
+      }
+      #mods {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 4px 24px;
       }
-      li {
+      #mods li {
         display: flex;
         align-items: center;
         min-width: 0;
@@ -296,12 +423,54 @@
       [role="status"]:empty {
         display: none;
       }
-      @media (max-width: 760px) {
+      @container (max-width: 680px) {
+        #mods {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 800px) {
+        .workspace {
+          display: flex;
+          flex-direction: column;
+          height: auto;
+          min-height: 100dvh;
+        }
+        .sidebar {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 8px;
+        }
+        .sidebar-title {
+          display: none;
+        }
+        .sidebar-disclosure {
+          display: block;
+        }
+        #sidebar-toggle {
+          justify-content: space-between;
+        }
+        #sidebar-toggle svg {
+          transition: transform 120ms ease;
+        }
+        #sidebar-toggle[aria-expanded="true"] svg {
+          transform: rotate(180deg);
+        }
+        .sidebar:not(.expanded) #sidebar-content {
+          display: none;
+        }
+        .sidebar #sidebar-content {
+          max-height: 45dvh;
+          overflow: auto;
+        }
+        .installed-list {
+          overflow: visible;
+        }
+        .sidebar-footer {
+          padding-top: 8px;
+        }
         main {
           padding: 16px;
-        }
-        ul {
-          grid-template-columns: 1fr;
+          overflow: visible;
         }
       }
       @media (max-width: 420px) {
@@ -322,178 +491,268 @@
     </style>
   </head>
   <body>
-    <main>
-      <header>
-        <div>
-          <h1>Mod Manager</h1>
-          <p class="description">Browse and manage mods for the desktop app.</p>
-        </div>
-        <label class="search"
-          ><svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
+    <div class="workspace" id="workspace">
+      <aside class="sidebar" aria-label="Mod Manager navigation">
+        <div class="sidebar-title">Mod Manager</div>
+        <div class="sidebar-disclosure">
+          <button
+            id="sidebar-toggle"
+            aria-expanded="false"
+            aria-controls="sidebar-content"
           >
-            <circle cx="10" cy="10" r="6.5" />
-            <path d="m15 15 6 6" /></svg
-          ><input
-            id="search"
-            type="search"
-            aria-label="Search mods"
-            placeholder="Search mods"
-        /></label>
-      </header>
-      <nav aria-label="Mods">
-        <button id="library" aria-pressed="true">Library</button
-        ><button id="installed" aria-pressed="false">Installed</button>
-        <button id="diagnostics" aria-pressed="false">Diagnostics</button>
-        <button id="manager-settings" aria-pressed="false">
-          Manager settings
-        </button>
-        <button id="refresh" aria-label="Refresh library">Refresh</button>
-      </nav>
-      <section id="catalog">
-        <h2 id="heading">Available mods</h2>
-        <p id="library-note">Mods available from your local library.</p>
-        <ul id="mods" aria-labelledby="heading"></ul>
-        <p id="empty" hidden></p>
-      </section>
-      <section id="doctor" hidden>
-        <h2>Diagnostics</h2>
-        <p id="doctor-summary"></p>
-        <h3>Host connection</h3>
-        <p id="capabilities"></p>
-        <h3>Mod health</h3>
-        <p id="healthy">No mod errors detected.</p>
-        <div id="issues"></div>
-        <p>Diagnostics stay on this device. Nothing is uploaded.</p>
-      </section>
-      <p role="status" id="dashboard-status"></p>
-      <section id="manager-settings-panel" hidden>
-        <h2>Manager settings</h2>
-        <h3>Remove this installation</h3>
-        <p>
-          Remove Mod Manager, every mod installed through it, and their settings
-          and saved data. Other ChatGPT plugins and chats are unaffected.
-        </p>
-        <button class="action" id="remove-manager">
-          Uninstall Mod Manager and all mods
-        </button>
-        <p id="uninstall-unavailable" hidden>
-          This development build was not installed with the Windows installer.
-          Use the installer to enable complete removal here.
-        </p>
-      </section>
-      <p role="status" id="removal-result" hidden></p>
-      <dialog id="confirm-removal" aria-labelledby="removal-title">
-        <h2 id="removal-title">Uninstall Mod Manager and all mods?</h2>
-        <p>
-          This permanently deletes the installed mods, local library, settings
-          and saved mod data for this profile. Restart ChatGPT afterward to
-          refresh Explore.
-        </p>
-        <div class="actions">
-          <button class="action" id="cancel-removal">Cancel</button>
-          <button class="action" id="confirm-remove-manager">
-            Uninstall everything
+            <span>Mod Manager</span
+            ><svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d="M11.625 6.3c0.2125-0.2125 0.5375-0.2125 0.75 0 0.2 0.2 0.2 0.5375 0 0.7375l-3.7625 3.7625c-0.3375 0.3375-0.8875 0.3375-1.225 0l-3.7625-3.7625c-0.2-0.2-0.2-0.5375 0-0.7375 0.2125-0.2125 0.5375-0.2125 0.75 0l3.625 3.625 3.625-3.625z"
+              />
+            </svg>
           </button>
         </div>
-        <p role="status" id="removal-error"></p>
-      </dialog>
-      <template id="mod-icon"
-        ><span class="icon" aria-hidden="true"
-          ><svg
-            width="21"
-            height="21"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="3" y="3" width="5" height="5" rx="1" />
-            <rect x="12" y="3" width="5" height="5" rx="1" />
-            <rect x="3" y="12" width="5" height="5" rx="1" />
-            <rect x="12" y="12" width="5" height="5" rx="1" /></svg></span
-      ></template>
-      <dialog id="details" aria-labelledby="mod-name">
-        <div class="top">
-          <h2 id="mod-name"></h2>
-          <button id="close">Done</button>
-        </div>
-        <small id="version"></small>
-        <p id="description"></p>
-        <p id="mod-warning" role="status"></p>
-        <p id="trust-note">
-          Only install mods from authors you trust. Local mods run code with
-          your user permissions.
-        </p>
-        <p id="retained-data" hidden>
-          Uninstalling retains this mod’s settings and saved data.
-        </p>
-        <div id="preferences" hidden>
-          <label
-            ><input type="checkbox" role="switch" id="enabled" /><span
-              >Enabled</span
-            ></label
-          >
-          <form id="settings-form">
-            <div id="fields"></div>
-            <p id="no-settings">This mod has no additional settings.</p>
-            <button class="action" id="save-settings" type="submit">
-              Save settings
+        <div id="sidebar-content" class="installed-list">
+          <nav aria-label="Mods">
+            <button id="library" aria-pressed="true">Library</button>
+          </nav>
+          <h2>
+            <button
+              id="installed"
+              aria-pressed="false"
+              title="Show installed mods"
+            >
+              Installed
             </button>
-          </form>
+          </h2>
+          <ul id="installed-mods" aria-label="Installed mods"></ul>
+          <p id="installed-empty">No mods installed yet.</p>
+          <nav class="sidebar-footer" aria-label="Manager tools">
+            <button id="diagnostics" aria-pressed="false">Diagnostics</button>
+          </nav>
         </div>
-        <div class="actions">
-          <button class="action" id="settings">Settings</button
-          ><button class="action" id="install">Install</button>
-          <button class="action" id="update" hidden>Update</button>
-          <button class="action" id="retry" hidden>Retry</button>
-        </div>
-        <p role="status" id="dialog-status"></p>
-      </dialog>
-      <!-- Action glyphs match the native Plugins page; SVG avoids font-baseline drift. -->
-      <template id="add-icon">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 20 20"
-          aria-hidden="true"
-          focusable="false"
-          fill="currentColor"
-        >
-          <path
-            d="M10 2.67188c0.375 0 0.67188 0.29687 0.67188 0.65625v6h6c0.35937 0 0.65625 0.3125 0.65625 0.67187 0 0.375-0.29688 0.67188-0.65625 0.67188h-6v6c0 0.35937-0.29688 0.65625-0.67188 0.65625-0.35937 0-0.67187-0.29688-0.67187-0.65625v-6h-6c-0.35938 0-0.65625-0.29688-0.65625-0.67188 0-0.35937 0.29687-0.67187 0.65625-0.67187h6v-6c0-0.35938 0.3125-0.65625 0.67187-0.65625z"
-          />
-        </svg>
-      </template>
-      <template id="more-icon">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          focusable="false"
-          fill="currentColor"
-        >
-          <path
-            d="M3.3375 6.8125c0.65 0 1.1875 0.525 1.1875 1.1875 0 0.6625-0.5375 1.1875-1.1875 1.1875-0.6625 0-1.2-0.525-1.2-1.1875 0-0.6625 0.5375-1.1875 1.2-1.1875z"
-          />
-          <path
-            d="M8 6.8125c0.6625 0 1.1875 0.525 1.1875 1.1875 0 0.6625-0.525 1.1875-1.1875 1.1875-0.6625 0-1.1875-0.525-1.1875-1.1875 0-0.6625 0.525-1.1875 1.1875-1.1875z"
-          />
-          <path
-            d="M12.6625 6.8125c0.6625 0 1.2 0.525 1.2 1.1875 0 0.6625-0.5375 1.1875-1.2 1.1875-0.65 0-1.1875-0.525-1.1875-1.1875 0-0.6625 0.5375-1.1875 1.1875-1.1875z"
-          />
-        </svg>
-      </template>
-    </main>
+      </aside>
+      <main>
+        <header>
+          <div>
+            <h1 id="page-title">Mods</h1>
+            <p class="description" id="page-description">
+              Browse and manage mods for the desktop app.
+            </p>
+          </div>
+          <div class="toolbar" role="group" aria-label="Mod tools">
+            <label class="search"
+              ><svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              >
+                <circle cx="10" cy="10" r="6.5" />
+                <path d="m15 15 6 6" /></svg
+              ><input
+                id="search"
+                type="search"
+                aria-label="Search mods"
+                placeholder="Search mods"
+            /></label>
+            <button
+              id="refresh"
+              class="toolbar-button"
+              aria-label="Refresh library"
+              title="Refresh library"
+              aria-busy="false"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M14.025 8.225c0.2875 0.0375 0.4875 0.3 0.45 0.5875-0.4 3.225-3.1625 5.7125-6.5125 5.7125-1.85 0-3.5625-0.775-4.775-2.0125v1.4875c0 0.2875-0.225 0.525-0.525 0.525-0.2875 0-0.525-0.2375-0.525-0.525v-2.5c0-0.575 0.4625-1.025 1.025-1.025h2.5c0.3 0 0.525 0.2375 0.525 0.525 0 0.2875-0.225 0.525-0.525 0.525h-1.9625c1.025 1.1875 2.575 1.95 4.2625 1.95 2.8125 0 5.1375-2.1 5.475-4.8 0.0375-0.2875 0.3-0.4875 0.5875-0.45z"
+                />
+                <path
+                  d="M13.3375 1.475c0.2875 0 0.525 0.2375 0.525 0.525v2.5c0 0.5625-0.4625 1.025-1.025 1.025h-2.5c-0.3 0-0.525-0.2375-0.525-0.525 0-0.2875 0.225-0.525 0.525-0.525h1.95c-1.0125-1.1875-2.5625-1.95-4.25-1.95-2.8125 0-5.1375 2.1-5.475 4.7875-0.0375 0.2875-0.3 0.5-0.5875 0.4625-0.2875-0.0375-0.4875-0.3-0.45-0.5875 0.4-3.225 3.1625-5.7125 6.5125-5.7125 1.85 0 3.5625 0.775 4.775 2.0125v-1.4875c0-0.2875 0.225-0.525 0.525-0.525z"
+                />
+              </svg>
+            </button>
+            <button
+              id="manager-settings"
+              class="toolbar-button"
+              aria-label="Manager settings"
+              title="Manager settings"
+              aria-pressed="false"
+            >
+              <svg
+                aria-hidden="true"
+                focusable="false"
+                height="16"
+                viewBox="0 0 16 16"
+                width="16"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M8 5.275c1.5125 0 2.725 1.225 2.725 2.7375 0 1.5-1.2125 2.725-2.725 2.725-1.5 0-2.725-1.225-2.725-2.725 0-1.5125 1.225-2.7375 2.725-2.7375zM8 6.325c-0.925 0-1.675 0.75-1.675 1.6875 0 0.925 0.75 1.675 1.675 1.675 0.925 0 1.675-0.75 1.675-1.675 0-0.9375-0.75-1.6875-1.675-1.6875z"
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  fill="currentColor"
+                ></path>
+                <path
+                  d="M8.6 1.2375c0.475 0 0.925 0.2625 1.1625 0.675 0.2125 0.375 0.525 0.925 0.7875 1.375 0.05 0.0875 0.15 0.1375 0.25 0.1375l1.575 0c0.4875 0 0.925 0.2625 1.1625 0.675l0.5875 1.0125c0.2375 0.4125 0.2375 0.925 0.0125 1.3375l-0.8875 1.55 0.8875 1.55c0.225 0.4125 0.225 0.925-0.0125 1.3375l-0.5875 1.0125c-0.2375 0.4125-0.675 0.675-1.1625 0.675l-1.575 0c-0.1125 0-0.2 0.05-0.25 0.1375-0.2625 0.45-0.575 1-0.7875 1.375-0.2375 0.4125-0.6875 0.675-1.1625 0.675-0.425 0-0.7625 0-1.2 0-0.475 0-0.9125-0.2625-1.1625-0.675-0.2125-0.375-0.525-0.925-0.7875-1.375-0.05-0.0875-0.15-0.1375-0.25-0.1375h-1.575c-0.4875 0-0.925-0.2625-1.1625-0.675l-0.5875-1.0125c-0.2375-0.4125-0.2375-0.925-0.0125-1.3375l0.8875-1.55-0.8875-1.55c-0.225-0.4125-0.225-0.925 0.0125-1.3375l0.5875-1.0125c0.2375-0.4125 0.675-0.675 1.1625-0.675h1.575c0.1 0 0.2-0.05 0.25-0.1375 0.2625-0.45 0.575-1 0.7875-1.375 0.2375-0.4125 0.6875-0.675 1.1625-0.675 0.4375 0 0.775 0 1.2 0zM7.4 2.2875c-0.1 0-0.2 0.0625-0.25 0.15-0.2125 0.375-0.525 0.925-0.7875 1.375-0.2375 0.4125-0.675 0.6625-1.1625 0.6625h-1.575c-0.1125 0-0.2 0.0625-0.25 0.15l-0.6 1.0125c-0.05 0.0875-0.05 0.2 0 0.3l1.0375 1.8c0.025 0.0625 0.05 0.125 0.0625 0.2l0 0.0625c0 0.0625-0.0125 0.1375-0.0375 0.2l-0.025 0.0625-1.0375 1.8c-0.05 0.1-0.05 0.2 0 0.3l0.6 1.0125c0.05 0.0875 0.1375 0.15 0.25 0.15h1.575c0.475 0 0.925 0.25 1.1625 0.6625 0.2625 0.45 0.575 1 0.7875 1.375 0.05 0.0875 0.15 0.15 0.25 0.15 0.4375 0 0.775 0 1.2 0 0.1 0 0.2-0.0625 0.25-0.15 0.2125-0.375 0.525-0.925 0.7875-1.375 0.2375-0.4125 0.6875-0.6625 1.1625-0.6625h1.575c0.1125 0 0.2-0.0625 0.2625-0.15l0.5875-1.0125c0.05-0.1 0.05-0.2 0-0.3l-1.0375-1.8c-0.0375-0.0875-0.0625-0.175-0.0625-0.2625 0-0.0875 0.025-0.1875 0.075-0.2625l1.025-1.8c0.05-0.1 0.05-0.2 0-0.3l-0.5875-1.0125c-0.0625-0.0875-0.15-0.15-0.2625-0.15l-1.575 0c-0.475 0-0.925-0.25-1.1625-0.6625-0.2625-0.45-0.575-1.0125-0.7875-1.375-0.05-0.0875-0.15-0.15-0.25-0.15-0.425 0-0.7625 0-1.2 0z"
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  fill="currentColor"
+                ></path>
+              </svg>
+            </button>
+          </div>
+        </header>
+        <section id="catalog">
+          <h2 id="heading">Available mods</h2>
+          <p id="library-note">Mods available from your local library.</p>
+          <ul id="mods" aria-labelledby="heading"></ul>
+          <p id="empty" hidden></p>
+        </section>
+        <section id="doctor" hidden>
+          <p id="doctor-summary"></p>
+          <h3>Host connection</h3>
+          <p id="capabilities"></p>
+          <h3>Mod health</h3>
+          <p id="healthy">No mod errors detected.</p>
+          <div id="issues"></div>
+          <p>Diagnostics stay on this device. Nothing is uploaded.</p>
+        </section>
+        <p role="status" id="dashboard-status"></p>
+        <section id="manager-settings-panel" hidden>
+          <h3>Remove this installation</h3>
+          <p>
+            Remove Mod Manager, every mod installed through it, and their
+            settings and saved data. Other ChatGPT plugins and chats are
+            unaffected.
+          </p>
+          <button class="action" id="remove-manager">
+            Uninstall Mod Manager and all mods
+          </button>
+          <p id="uninstall-unavailable" hidden>
+            This development build was not installed with the Windows installer.
+            Use the installer to enable complete removal here.
+          </p>
+        </section>
+        <p role="status" id="removal-result" hidden></p>
+        <dialog id="confirm-removal" aria-labelledby="removal-title">
+          <h2 id="removal-title">Uninstall Mod Manager and all mods?</h2>
+          <p>
+            This permanently deletes the installed mods, local library, settings
+            and saved mod data for this profile. Restart ChatGPT afterward to
+            refresh Explore.
+          </p>
+          <div class="actions">
+            <button class="action" id="cancel-removal">Cancel</button>
+            <button class="action" id="confirm-remove-manager">
+              Uninstall everything
+            </button>
+          </div>
+          <p role="status" id="removal-error"></p>
+        </dialog>
+        <template id="mod-icon"
+          ><span class="icon" aria-hidden="true"
+            ><svg
+              width="21"
+              height="21"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="3" width="5" height="5" rx="1" />
+              <rect x="12" y="3" width="5" height="5" rx="1" />
+              <rect x="3" y="12" width="5" height="5" rx="1" />
+              <rect x="12" y="12" width="5" height="5" rx="1" /></svg></span
+        ></template>
+        <dialog id="details" aria-labelledby="mod-name">
+          <div class="top">
+            <h2 id="mod-name"></h2>
+            <button id="close">Done</button>
+          </div>
+          <small id="version"></small>
+          <p id="description"></p>
+          <p id="mod-warning" role="status"></p>
+          <p id="trust-note">
+            Only install mods from authors you trust. Local mods run code with
+            your user permissions.
+          </p>
+          <p id="retained-data" hidden>
+            Uninstalling retains this mod’s settings and saved data.
+          </p>
+          <div id="preferences" hidden>
+            <label
+              ><input type="checkbox" role="switch" id="enabled" /><span
+                >Enabled</span
+              ></label
+            >
+            <form id="settings-form">
+              <div id="fields"></div>
+              <p id="no-settings">This mod has no additional settings.</p>
+              <button class="action" id="save-settings" type="submit">
+                Save settings
+              </button>
+            </form>
+          </div>
+          <div class="actions">
+            <button class="action" id="settings">Settings</button
+            ><button class="action" id="install">Install</button>
+            <button class="action" id="update" hidden>Update</button>
+            <button class="action" id="retry" hidden>Retry</button>
+          </div>
+          <p role="status" id="dialog-status"></p>
+        </dialog>
+        <!-- Action glyphs match the native Plugins page; SVG avoids font-baseline drift. -->
+        <template id="add-icon">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            focusable="false"
+            fill="currentColor"
+          >
+            <path
+              d="M10 2.67188c0.375 0 0.67188 0.29687 0.67188 0.65625v6h6c0.35937 0 0.65625 0.3125 0.65625 0.67187 0 0.375-0.29688 0.67188-0.65625 0.67188h-6v6c0 0.35937-0.29688 0.65625-0.67188 0.65625-0.35937 0-0.67187-0.29688-0.67187-0.65625v-6h-6c-0.35938 0-0.65625-0.29688-0.65625-0.67188 0-0.35937 0.29687-0.67187 0.65625-0.67187h6v-6c0-0.35938 0.3125-0.65625 0.67187-0.65625z"
+            />
+          </svg>
+        </template>
+        <template id="more-icon">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            focusable="false"
+            fill="currentColor"
+          >
+            <path
+              d="M3.3375 6.8125c0.65 0 1.1875 0.525 1.1875 1.1875 0 0.6625-0.5375 1.1875-1.1875 1.1875-0.6625 0-1.2-0.525-1.2-1.1875 0-0.6625 0.5375-1.1875 1.2-1.1875z"
+            />
+            <path
+              d="M8 6.8125c0.6625 0 1.1875 0.525 1.1875 1.1875 0 0.6625-0.525 1.1875-1.1875 1.1875-0.6625 0-1.1875-0.525-1.1875-1.1875 0-0.6625 0.525-1.1875 1.1875-1.1875z"
+            />
+            <path
+              d="M12.6625 6.8125c0.6625 0 1.2 0.525 1.2 1.1875 0 0.6625-0.5375 1.1875-1.2 1.1875-0.65 0-1.1875-0.525-1.1875-1.1875 0-0.6625 0.5375-1.1875 1.1875-1.1875z"
+            />
+          </svg>
+        </template>
+      </main>
+    </div>
     <!-- view -->
   </body>
 </html>

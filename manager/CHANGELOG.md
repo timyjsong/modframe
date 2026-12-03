@@ -1,5 +1,14 @@
 # Mod Manager changes
 
+## 0.15.6 — Plugins-style dashboard layout, 2026-12-03
+
+- Replaced the horizontal page buttons with a left panel containing Library, the installed-mod list and Diagnostics. Installed items open their details and update immediately after installation or removal. The panel remains independent of catalog search and becomes an expandable menu in narrow windows.
+- Moved refresh into the toolbar beside search and manager settings, using the actual native Plugins page's refresh and settings SVG glyphs. Refresh has a tooltip, accessible name and busy indicator with reduced-motion support. Main headings now identify the selected page, and action feedback is cleared when navigating elsewhere.
+- Kept the layout inside the existing plugin guest using host theme variables. No native-adapter, launch, updater or mod-runtime changes were needed. Full removal hides the entire dashboard, including its new panel.
+- Validation: all 20 platform tests passed on the 0.15.5 development candidate; both UI suites passed after the final navigation refinement. Checks cover sidebar synchronization and focus, five widths in both themes, refresh success/error recovery and independent mod operations. The installed native guest passed its version check, toolbar refresh, installed-item details and visual audit. The real-rail test passed live install, chat navigation, collapse, independent toggles, drag-to-pin and drag-away.
+- Everyday deployment: installed 0.15.6, verified 17 packaged files, and preserved the running app's process/start time, saved mod data and preferences. Verified rollback checkpoint: `0.15.4-20261203-153247`; code rollback retains current pins. A normal ChatGPT quit/reopen is required to load the new dashboard. Development versions 0.15.4 and 0.15.5 were saved before updates. No master promotion or remote publication is included.
+- Removed the development activation task after verification. Native screenshot capture now waits for the guest to paint after navigation, preventing stale frames from being mistaken for layout defects.
+
 ## 0.15.4 — dashboard polish, 2026-12-03
 
 - Compared the installed dashboard with the actual native Plugins page. Added balanced padding to mod-row hover surfaces and replaced baseline-dependent text action glyphs with centered SVG icons matching the native controls. Host theme colors and font tokens remain in use.

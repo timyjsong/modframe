@@ -1,6 +1,7 @@
 export function dashboard(call) {
   const byId = (id) => document.getElementById(id);
   const dialog = byId("details");
+  byId("library").prepend(byId("mod-icon").content.cloneNode(true));
   let state,
     selected,
     tab = "library",
@@ -8,10 +9,15 @@ export function dashboard(call) {
     opener = ".entry",
     busy = false;
   dialog.addEventListener("close", () => {
-    const row = [...byId("mods").children].find(
-      (row) => row.dataset.modId === selected,
-    );
-    (row?.querySelector(opener) ?? byId(tab)).focus();
+    const row = [
+      ...byId(opener === ".installed-mod" ? "installed-mods" : "mods").children,
+    ].find((row) => row.dataset.modId === selected);
+    const target = row?.querySelector(opener) ?? byId(tab);
+    if (target.getClientRects().length) target.focus();
+    else byId("sidebar-toggle").focus();
+    byId("installed-mods")
+      .querySelectorAll("button")
+      .forEach((button) => button.setAttribute("aria-expanded", "false"));
   });
   const statuses = {
     available: "Available",
@@ -98,6 +104,14 @@ export function dashboard(call) {
     byId("dialog-status").textContent = "";
     renderDetails();
     dialog.showModal();
+    byId("installed-mods")
+      .querySelectorAll("button")
+      .forEach((button) =>
+        button.setAttribute(
+          "aria-expanded",
+          String(button.parentElement.dataset.modId === id),
+        ),
+      );
   }
   function render() {
     for (const name of [
@@ -108,6 +122,45 @@ export function dashboard(call) {
     ])
       byId(name).setAttribute("aria-pressed", String(tab === name));
     byId("catalog").hidden = !["library", "installed"].includes(tab);
+    byId("page-title").textContent = {
+      library: "Mods",
+      installed: "Installed mods",
+      diagnostics: "Diagnostics",
+      "manager-settings": "Manager settings",
+    }[tab];
+    byId("page-description").textContent = {
+      library: "Browse and manage mods for the desktop app.",
+      installed: "Manage the mods you've installed.",
+      diagnostics: "Check the host connection and mod health.",
+      "manager-settings": "Manage this installation of Mod Manager.",
+    }[tab];
+    byId("installed-mods").replaceChildren(
+      ...state.mods
+        .filter((mod) => mod.installed)
+        .map((mod) => {
+          const li = document.createElement("li");
+          li.dataset.modId = mod.id;
+          const button = document.createElement("button");
+          button.className = "installed-mod";
+          button.setAttribute("aria-label", "Open " + mod.name + " details");
+          button.setAttribute("aria-haspopup", "dialog");
+          button.setAttribute(
+            "aria-expanded",
+            String(dialog.open && selected === mod.id),
+          );
+          button.title = mod.name + " · " + statuses[mod.status];
+          button.append(byId("mod-icon").content.cloneNode(true));
+          const name = document.createElement("span");
+          name.className = "installed-name";
+          name.textContent = mod.name;
+          button.append(name);
+          button.onclick = () => open(mod.id, false, ".installed-mod");
+          li.append(button);
+          return li;
+        }),
+    );
+    byId("installed-empty").hidden =
+      byId("installed-mods").childElementCount > 0;
     byId("search").closest("label").hidden = byId("catalog").hidden;
     byId("doctor").hidden = tab !== "diagnostics";
     byId("manager-settings-panel").hidden = tab !== "manager-settings";
@@ -115,6 +168,7 @@ export function dashboard(call) {
     byId("uninstall-unavailable").hidden = !!state.canUninstallManager;
     byId("heading").textContent =
       tab === "installed" ? "Installed mods" : "Available mods";
+    byId("heading").hidden = tab === "installed";
     const query = byId("search").value.trim().toLowerCase();
     const visible = state.mods.filter(
       (mod) =>
@@ -194,6 +248,8 @@ export function dashboard(call) {
   async function change(tool, args, success) {
     if (busy) return;
     busy = true;
+    if (tool === "refresh_library")
+      byId("refresh").setAttribute("aria-busy", "true");
     const output = byId(dialog.open ? "dialog-status" : "dashboard-status");
     const focus = document.activeElement;
     document.querySelectorAll("button,input,select").forEach((el) => {
@@ -213,6 +269,7 @@ export function dashboard(call) {
       output.textContent = error.message;
     } finally {
       busy = false;
+      byId("refresh").setAttribute("aria-busy", "false");
       document.querySelectorAll("button,input,select").forEach((el) => {
         el.disabled = false;
       });
@@ -228,9 +285,22 @@ export function dashboard(call) {
   ])
     byId(name).onclick = () => {
       tab = name;
+      byId("dashboard-status").textContent = "";
       render();
+      if (matchMedia("(max-width: 800px)").matches) {
+        document.querySelector(".sidebar").classList.remove("expanded");
+        byId("sidebar-toggle").setAttribute("aria-expanded", "false");
+        byId("page-title").setAttribute("tabindex", "-1");
+        byId("page-title").focus();
+      }
     };
   byId("search").oninput = render;
+  byId("sidebar-toggle").onclick = () => {
+    const expanded =
+      byId("sidebar-toggle").getAttribute("aria-expanded") !== "true";
+    byId("sidebar-toggle").setAttribute("aria-expanded", String(expanded));
+    document.querySelector(".sidebar").classList.toggle("expanded", expanded);
+  };
   const removal = byId("confirm-removal");
   byId("remove-manager").onclick = () => removal.showModal();
   byId("cancel-removal").onclick = () => removal.close();
@@ -242,11 +312,8 @@ export function dashboard(call) {
     try {
       await call("uninstall_manager", { confirmRemoval: true });
       removal.close();
-      document
-        .querySelectorAll("main > section, main > nav, main > header")
-        .forEach((el) => {
-          el.hidden = true;
-        });
+      byId("workspace").hidden = true;
+      document.body.append(byId("removal-result"));
       byId("removal-result").hidden = false;
       byId("removal-result").textContent =
         "Uninstall requested. Mod Manager is stopping. Quit and reopen ChatGPT normally to finish removal and refresh Explore.";
