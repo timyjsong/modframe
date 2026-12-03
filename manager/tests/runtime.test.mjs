@@ -156,7 +156,8 @@ test("hung code, process exit and asynchronous exceptions stay inside the affect
     "throws-later",
     "export function activate() { setTimeout(() => { throw Error('callback failure'); }, 30); }",
   );
-  const manager = await env.open({ timeoutMs: 300 });
+  // Leave room for Windows worker startup while retaining a bounded hung-mod check.
+  const manager = await env.open({ timeoutMs: 1500 });
   await manager.install("activation-counter");
   for (const id of ["hung", "exits", "throws-later"]) {
     await manager.install(id);

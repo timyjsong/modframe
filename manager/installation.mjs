@@ -32,13 +32,16 @@ export function bindInstallation(
       "Mod Manager removal is pending. Use Uninstall.ps1 to finish removal.",
     );
   }
+  const changed = receipt.dataRoot !== dataRoot;
   receipt.dataRoot = dataRoot;
   // Ownership must be recorded even when corrupt mod state prevents activation,
   // so the recovery uninstaller can still remove this installation's data.
   writeJson(childPath(dataRoot, "mod-manager-installation.json"), {
     installationId: receipt.id,
   });
-  writeJson(file, receipt);
+  // A routine backend startup must not overwrite activation metadata that an
+  // installer may be updating in the same receipt.
+  if (changed) writeJson(file, receipt);
   return receipt;
 }
 
@@ -49,7 +52,12 @@ export async function requestRemoval(receipt, manager) {
     );
   const root = receipt.installRoot;
   const temporary = mkdtempSync(path.join(tmpdir(), "mod-manager-uninstall-"));
-  for (const name of ["Common.ps1", "Cleanup.ps1", "Start-Cleanup.ps1"]) {
+  for (const name of [
+    "Common.ps1",
+    "Cleanup.ps1",
+    "Start-Cleanup.ps1",
+    "Activation.ps1",
+  ]) {
     copyFileSync(childPath(root, "windows", name), childPath(temporary, name));
   }
   const requestId = randomUUID();

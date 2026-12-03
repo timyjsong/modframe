@@ -1,5 +1,16 @@
 # Mod Manager changes
 
+## 0.15.2 — native activation installation, 2026-12-03
+
+- Added ordinary-user installation and removal of a profile-owned Windows activation task. There is no always-running watcher. The helper validates the package, exact runtime hash, profile and process creation time; installation excludes already-open apps. Native source now lives in `manager/native` instead of the experiment directory.
+- Native Windows archives include Rail Pins as an available mod, without automatically installing it. The installer initializes its library through ChatGPT's native plugin loader. Installing or toggling the mod is live. Mod Manager remains the only added Explore entry.
+- Uninstall disables and removes activation before removing owned code and data. The app-scoped runtime stops, its renderer resources are released, and unrelated plugins remain intact. Added read-only Start-launch verification, activation diagnostics, required V8 notices, and verified code restoration that retains current mod data.
+- Routine backend startup no longer rewrites an already-bound installation receipt, preserving activation metadata during an installer update. Activation tasks use normal scheduling priority; no service or sign-in task is added.
+- Validation on 0.15.0/0.15.1: disposable installation, repeat installation, applying a verified code snapshot with a data sentinel retained, in-app removal, recovery with corrupt state, task removal and unrelated-plugin/junction preservation passed. A signed-in native removal test passed with Rail Pins active; the subsequent launch had no Mod Manager entry. The reinstalled build passed live install, drag-to-pin, two chat navigations, collapse, independent toggles and drag-away. Two cold launches with the plugin backend disabled also passed. No credential/profile clone was used.
+- Final 0.15.2 validation: all 19 platform tests passed, followed by another no-debugging development cold launch with Rail Pins active. The native target validator recognized the running default-profile app and rejected it after applying the installation-time cutoff, without attempting attachment.
+- Everyday deployment: installed 0.15.2 over 0.11.0, verified 17 code files against the tested build, preserved existing mod data and the app's PID/start time, and left exactly one least-privilege activation task. Rail Pins is available but not installed. The development activation task was removed after testing. Verified rollback checkpoint: `0.11.0-20261203-140222`; Restore verification passed without applying it. The original Start registration is verified and the running app correctly reports `restart-required`.
+- Development 0.15.0 was saved outside the installation before its removal test. The everyday quit/reopen and an actual vendor update remain pending. No master promotion or remote publication is included.
+
 ## 0.14.5 development checkpoint — 2026-12-03
 
 - Added an experimental native UI capability, with an authenticated local pipe and per-mod renderer lifetime. Rail Pins is a separately installable package using that capability; Mod Manager remains the only added Explore entry.

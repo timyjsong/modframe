@@ -1,11 +1,20 @@
 param([Parameter(Mandatory=$true)][string]$ReceiptPath, [int]$WaitPid = 0)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Common.ps1')
+. (Join-Path $PSScriptRoot 'Activation.ps1')
 $previousHome = $env:CODEX_HOME
 try {
     $receipt = Read-ManagerReceipt $ReceiptPath
     $root = [IO.Path]::GetFullPath($receipt.installRoot)
     $env:CODEX_HOME = $receipt.codexHome
+    Remove-ManagerActivation $receipt
+    if ($receipt.dataRoot) {
+        $stop = Join-Path (Split-Path (Split-Path $receipt.nodePath -Parent) -Parent) 'dist/stop-entry.cjs'
+        if (Test-Path -LiteralPath $stop) {
+            & $receipt.nodePath $stop $receipt.dataRoot
+            if ($LASTEXITCODE) { throw 'The mod runtime could not stop. No plugin files were removed.' }
+        }
+    }
     $requestPath = Join-Path $root 'uninstall-request.json'
     $requestId = if (Test-Path -LiteralPath $requestPath) { (Get-Content -LiteralPath $requestPath -Raw | ConvertFrom-Json).requestId } else { [guid]::NewGuid().ToString() }
     Write-ManagerJson (Join-Path $root 'uninstall-status.json') ([pscustomobject]@{requestId=$requestId;status='waiting-for-backend'})

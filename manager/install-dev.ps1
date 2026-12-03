@@ -5,4 +5,4 @@ $profile = Join-Path $development 'chromium'
 if (@(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object {
     $_.CommandLine -and $_.CommandLine.IndexOf($profile,[StringComparison]::OrdinalIgnoreCase) -ge 0
 }).Count) { throw 'Close the development instance before changing its plugin registration.' }
-& (Join-Path $PSScriptRoot '../Install.ps1') -CodexHome (Join-Path $development 'codex')
+& (Join-Path $PSScriptRoot '../Install.ps1') -CodexHome (Join-Path $development 'codex') -DevelopmentProfile $profile

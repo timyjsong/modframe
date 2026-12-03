@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include "target.h"
 
 static const wchar_t* messageName = L"ModManager.DevRuntimeProbe.20261203";
 
@@ -77,10 +78,8 @@ extern "C" __declspec(dllexport) LRESULT CALLBACK ProbeHook(int code, WPARAM act
     if (code < 0 || action != PM_REMOVE || !payload) return CallNextHookEx(nullptr, code, action, payload);
     const MSG* message = reinterpret_cast<const MSG*>(payload);
     if (message->message != RegisterWindowMessageW(messageName)) return CallNextHookEx(nullptr, code, action, payload);
-    // Refuse to inspect any app except an explicitly opted-in headless fixture.
-    if (!wcsstr(GetCommandLineW(), L"--headless=new") ||
-        (!wcsstr(GetCommandLineW(), L"CodexDesktopMods/Development") &&
-         !wcsstr(GetCommandLineW(), L"CodexDesktopMods\\Development"))) return CallNextHookEx(nullptr, code, action, payload);
+    // The installation policy excludes other profiles and already-running apps.
+    if (!target::profileMatches(GetCurrentProcess(), ownModule)) return CallNextHookEx(nullptr, code, action, payload);
     HMODULE runtime = GetModuleHandleW(L"chrome.dll");
     auto current = runtime ? reinterpret_cast<void* (*)()>(GetProcAddress(runtime, "?TryGetCurrent@Isolate@v8@@SAPEAV12@XZ")) : nullptr;
     void* isolate = current ? current() : nullptr;
@@ -93,13 +92,15 @@ extern "C" __declspec(dllexport) LRESULT CALLBACK ProbeHook(int code, WPARAM act
     return CallNextHookEx(nullptr, code, action, payload);
 }
 #else
-#include "target.h"
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && wcscmp(argv[1], L"--target") == 0) return target::describe(wcstoul(argv[2], nullptr, 10));
     if (argc == 3 && wcscmp(argv[1], L"--owner") == 0) return target::describeOwner(wcstoul(argv[2], nullptr, 10));
     if (argc != 4) return 2;
     DWORD target = wcstoul(argv[1], nullptr, 10), thread = wcstoul(argv[2], nullptr, 10);
     if (!target || !thread || target == GetCurrentProcessId()) return 3;
+    // Revalidate at the point of attachment, including on every startup retry.
+    int validation = target::describe(target, false);
+    if (validation != 0) return validation;
     HANDLE handle = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, thread);
     if (!handle || GetProcessIdOfThread(handle) != target) { if (handle) CloseHandle(handle); return 4; }
     CloseHandle(handle);

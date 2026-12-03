@@ -4,11 +4,12 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { connectService } from "./service-client.mjs";
+import { readActivationPolicy } from "./activation-policy.mjs";
 
 const run = promisify(execFile);
 
-// Optional experiment. Distribution builds contain no native adapter.
-// Both the target resolver and DLL independently reject the everyday app.
+// The version-qualified adapter is optional. Installation policy selects one
+// profile and refuses processes that were already open during installation.
 export async function attachNativeHost(directory, dataRoot, appPid) {
   const native = path.resolve(directory, "../native");
   try {
@@ -18,6 +19,9 @@ export async function attachNativeHost(directory, dataRoot, appPid) {
     throw error;
   }
   if (process.platform !== "win32") return;
+  const { receipt } = await readActivationPolicy(native);
+  if (path.resolve(receipt.dataRoot) !== path.resolve(dataRoot))
+    throw Error("Native activation data does not match the installation.");
   // The authenticated runtime already owns this installation's data and UI.
   // A new dashboard backend need not resolve process ancestry again.
   try {

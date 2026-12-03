@@ -2,7 +2,7 @@
 
 Mod Manager is a local ChatGPT desktop plugin. Its single Explore entry opens a dashboard for Library, Installed mods, details, settings and diagnostics. Mods run in the plugin backend and continue working after leaving the Mod Manager page. Installation, settings changes and enable/disable take effect in the same app session.
 
-The ordinary build supports trusted local JavaScript packages. A mod declaring an unavailable host capability is installed but blocked, with an explanation. The separate [native attachment experiment](../experiments/native-attach/README.md) adds a development-only `app.ui` capability and an app-scoped runtime. Rail Pins is being qualified as a package on that capability. A hosted marketplace and third-party sandboxing remain future work.
+The platform supports trusted local JavaScript packages. A mod declaring an unavailable host capability is installed but blocked, with an explanation. The [native adapter](native/README.md) adds `app.ui` and an app-scoped runtime on qualified Windows app versions. Native archives include Rail Pins as an available library package. A hosted marketplace and third-party sandboxing remain future work.
 
 ## Build and test
 
@@ -84,7 +84,7 @@ export function activate({
 
 Settings support boolean, string, number and select fields. The manager validates values, renders the settings form and restarts only the affected enabled mod after a change. `storage.read()` returns the mod's JSON data or `null`; `storage.write(value)` replaces it atomically. Settings and data survive disablement, uninstall and reinstall. Uninstall removes installed code; its library package remains available for reinstall.
 
-Capabilities describe required host functionality, not security permissions. The ordinary build supplies no main-app UI capability. Host integration is a separate dependency of `createManager`; mods receive only declared capabilities. The development adapter passes an authenticated pipe descriptor into workers and exposes `app.ui.mount()` through a worker-side client. Availability and API-version checks happen before module import.
+Capabilities describe required host functionality, not security permissions. The plugin-only build supplies no main-app UI capability. Host integration is a separate dependency of `createManager`; mods receive only declared capabilities. The native adapter passes an authenticated pipe descriptor into workers and exposes `app.ui.mount()` through a worker-side client. Availability and API-version checks happen before module import.
 
 Each mod's backend runs in a separate worker with a bounded activation and cleanup deadline. Worker termination contains infinite synchronous loops, asynchronous exceptions and calls to `process.exit`; the manager and other workers remain available. Heap limits bound the worker's JavaScript heap, not every native allocation. Mods remain trusted Node code with the Windows user's permissions. Worker isolation is not a security sandbox. The experimental `app.ui` capability executes a trusted renderer bundle inside ChatGPT; a renderer loop can block that document and is outside worker fault isolation. Avoid writing directly to stdout, which belongs to MCP. Bundle dependencies before distribution. Packages reject links, hidden files and `node_modules`, and are limited to 256 files and 16 MiB.
 

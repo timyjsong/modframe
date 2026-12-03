@@ -2,7 +2,7 @@
 
 ## December 3: attachment without a file overlay
 
-A newer [thread-scoped attachment candidate](../experiments/native-attach/README.md) loaded from the existing native plugin backend in the packaged, headless development app. With no remote-debugging or inspector arguments, it mounted a synthetic button inside the actual rail. The temporary hook was removed, the helper exited, and the app remained running. This required no administrator prompt or package modification.
+A newer [thread-scoped adapter](../manager/native/README.md) loaded from the existing native plugin backend in the packaged, headless development app. With no remote-debugging or inspector arguments, it mounted a synthetic button inside the actual rail. The temporary hook was removed, the helper exited, and the app remained running. This required no administrator prompt or package modification.
 
 Qualification then exposed a lifecycle distinction: ChatGPT can replace its discovery MCP backend when the dashboard opens. The candidate now gives the app-scoped mod runtime its own process; dashboard backends connect as clients. Unknown package versions and runtime hashes are rejected before attachment. The candidate remains development-only, and a real vendor updater cycle and everyday Start-entry activation remain unqualified.
 
@@ -11,6 +11,8 @@ Cached plugin discovery also leaves some launches without a backend trigger. The
 The event path validates package identity and profile directly in the existing native helper. Earlier variants stalled in launch-time PowerShell package/process queries; merely seeing a runtime was not sufficient because a concurrent plugin backend could have attached it. The qualification now requires explicit completion from the event helper. No persistent task, watcher, package patch or everyday runtime change was installed.
 
 The modification-package findings below are historical alternatives, not a prerequisite for this newer candidate.
+
+Version 0.15 adds the activation task to the ordinary-user installer and removes it in both uninstall paths. Installation policy excludes already-running app processes. Disposable tests cover repeated installation, verified code restoration with current data preserved, task removal, corrupt-state recovery and unrelated-plugin preservation. The signed-in development test removed the platform with native Rail Pins active, kept ChatGPT navigation working, and verified that the next launch had no Explore entry or task. The original everyday Start registration is verified read-only; end-to-end acceptance awaits the user's normal restart. No additional activation through Windows Shell was attempted while the everyday app was running, because its foreground behavior and profile environment were not isolated.
 
 ## November 20: file overlay experiments
 

@@ -5,28 +5,19 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { app, webContents } from "electron";
-import { installRendererHost } from "../../manager/native-renderer.mjs";
+import { installRendererHost } from "../native-renderer.mjs";
+import { readActivationPolicy } from "../activation-policy.mjs";
 
 const key = Symbol.for("mod-manager.native.attach");
 async function start() {
-  const expected = path.join(
-    process.env.LOCALAPPDATA,
-    "CodexDesktopMods/Development/codex",
-  );
-  if (
-    !process.env.CODEX_HOME ||
-    path.resolve(process.env.CODEX_HOME) !== path.resolve(expected)
-  )
-    throw Error("Native attachment is restricted to the development profile.");
-  const receipt = JSON.parse(
-    await fs.readFile(path.join(expected, "mod-manager/install.json"), "utf8"),
-  );
+  const { receipt } = await readActivationPolicy(__dirname);
+  const expected = receipt.codexHome;
   const dataRoot = receipt.dataRoot;
   if (
     !dataRoot ||
     !path.resolve(dataRoot).startsWith(path.resolve(expected) + path.sep)
   )
-    throw Error("The development data directory is unavailable.");
+    throw Error("The installation data directory is unavailable.");
   await app.whenReady();
   let contents;
   for (let attempt = 0; attempt < 150; attempt++) {

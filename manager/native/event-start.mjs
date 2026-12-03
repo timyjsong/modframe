@@ -1,18 +1,15 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { attachNativeHost } from "../../manager/native-host.mjs";
+import { attachNativeHost } from "../native-host.mjs";
+import { readActivationPolicy } from "../activation-policy.mjs";
 
-// Invoked only by the disposable Windows event-task qualification test.
+// Windows starts this only for a package activation; it never waits for an app.
 async function main() {
   const appPid = Number(process.argv[2]);
-  const home = path.join(
-    process.env.LOCALAPPDATA,
-    "CodexDesktopMods/Development/codex",
-  );
   if (!Number.isSafeInteger(appPid) || appPid <= 0)
     throw Error("Invalid activation PID.");
-  const receipt = JSON.parse(
-    await fs.readFile(path.join(home, "mod-manager/install.json"), "utf8"),
+  const { receipt } = await readActivationPolicy(
+    path.resolve(__dirname, "../native"),
   );
   const started = Date.now();
   try {

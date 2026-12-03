@@ -9,6 +9,7 @@ import {
   rm,
   symlink,
   writeFile,
+  readdir,
 } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +27,7 @@ const run = promisify(execFile);
 const work = path.join(repo, "work");
 await mkdir(work, { recursive: true });
 const home = await mkdtemp(path.join(work, "installer test "));
-const env = { ...process.env, CODEX_HOME: home };
+const env = { ...process.env, CODEX_HOME: home, MOD_MANAGER_TEST_REPO: repo };
 const ps = (args) =>
   run(
     "powershell.exe",
@@ -34,6 +35,23 @@ const ps = (args) =>
     { windowsHide: true, env },
   );
 const exists = async (file) => !!(await stat(file).catch(() => null));
+const nativeBuild = await exists(
+  path.join(repo, "dist/mod-manager/plugins/mod-manager/native/adapter.dll"),
+);
+const installArgs = [
+  "-File",
+  path.join(repo, "Install.ps1"),
+  "-CodexHome",
+  home,
+  ...(nativeBuild ? ["-DevelopmentProfile", path.join(home, "chromium")] : []),
+];
+const activationStatus = async (id) => {
+  const result = await ps([
+    "-Command",
+    `$scheduler=New-Object -ComObject 'Schedule.Service'; $scheduler.Connect(); @($scheduler.GetFolder('\\').GetTasks(1) | Where-Object Name -EQ 'ModManager-Activation-${id.replaceAll("-", "")}').Count`,
+  ]);
+  return Number(result.stdout.trim());
+};
 let client, transport;
 try {
   // A second, unrelated plugin must survive complete manager removal.
@@ -58,7 +76,7 @@ try {
     "-Command",
     "$ErrorActionPreference='Stop'; $cli=Join-Path (Get-AppxPackage OpenAI.Codex).InstallLocation 'app/resources/codex.exe'; & $cli plugin marketplace add (Join-Path $env:CODEX_HOME 'other-source'); if($LASTEXITCODE){exit $LASTEXITCODE}; & $cli plugin add unrelated@unrelated-test; exit $LASTEXITCODE",
   ]);
-  await ps(["-File", path.join(repo, "Install.ps1"), "-CodexHome", home]);
+  await ps(installArgs);
   const located = await ps([
     "-Command",
     "Join-Path (Get-AppxPackage OpenAI.Codex).InstallLocation 'app/resources/codex.exe'",
@@ -73,6 +91,7 @@ try {
   const receipt = JSON.parse(
     await readFile(path.join(root, "install.json"), "utf8"),
   );
+  assert.equal(await activationStatus(receipt.id), nativeBuild ? 1 : 0);
   const plugin = path.join(
     home,
     "plugins/cache/desktop-mods/mod-manager",
@@ -84,6 +103,27 @@ try {
     "string",
     "The native plugin loader must supply its data directory.",
   );
+  await writeFile(
+    path.join(data, "rollback-sentinel.json"),
+    '{"current":true}',
+  );
+  await ps(installArgs);
+  const backups = await readdir(path.join(root, "backups"));
+  const snapshot = path.join(root, "backups", backups.sort().at(-1));
+  await ps([
+    "-File",
+    path.join(repo, "Restore.ps1"),
+    "-CodexHome",
+    home,
+    "-Snapshot",
+    snapshot,
+    "-Apply",
+  ]);
+  assert.equal(
+    await readFile(path.join(data, "rollback-sentinel.json"), "utf8"),
+    '{"current":true}',
+  );
+  assert.equal(await activationStatus(receipt.id), nativeBuild ? 1 : 0);
   for (const id of ["pulse", "activation-counter"])
     importPackage(path.join(repo, "manager/fixtures", id), data);
   client = new Client({ name: "installer-test", version: "1" });
@@ -113,6 +153,9 @@ try {
     home,
   ]);
   assert.equal(JSON.parse(diagnosis.stdout).runtime.mods.length, 2);
+  if (nativeBuild)
+    assert.ok(await exists(path.join(data, "library/rail-pins/mod.json")));
+  assert.equal(JSON.parse(diagnosis.stdout).activation.registered, nativeBuild);
   assert.equal(
     await readFile(path.join(data, "data/activation-counter.json"), "utf8"),
     beforeDoctor,
@@ -156,6 +199,11 @@ try {
     "The native plugin cache must be removed.",
   );
   assert.equal(
+    await activationStatus(receipt.id),
+    0,
+    "Uninstall left a launch registration.",
+  );
+  assert.equal(
     await readFile(path.join(unrelatedData, "keep.txt"), "utf8"),
     "unrelated fixture data",
   );
@@ -163,7 +211,7 @@ try {
   await transport.close();
   client = transport = null;
   // Recovery must also work when corrupt state prevents the dashboard opening.
-  await ps(["-File", path.join(repo, "Install.ps1"), "-CodexHome", home]);
+  await ps(installArgs);
   await inspectPluginHost(located.stdout.trim(), home);
   const recovered = JSON.parse(
     await readFile(path.join(root, "install.json"), "utf8"),
@@ -187,6 +235,7 @@ try {
   ]);
   assert.equal(await exists(root), false);
   assert.equal(await exists(recovered.dataRoot), false);
+  assert.equal(await activationStatus(recovered.id), 0);
   const inventory = await ps([
     "-Command",
     "$cli=Join-Path (Get-AppxPackage OpenAI.Codex).InstallLocation 'app/resources/codex.exe'; & $cli plugin list --json; exit $LASTEXITCODE",
@@ -201,6 +250,13 @@ try {
 } finally {
   await client?.close().catch(() => {});
   await transport?.close().catch(() => {});
+  const receiptFile = path.join(home, "mod-manager/install.json");
+  if (await exists(receiptFile)) {
+    await ps([
+      "-Command",
+      ". (Join-Path $env:MOD_MANAGER_TEST_REPO 'manager/windows/Common.ps1'); . (Join-Path $env:MOD_MANAGER_TEST_REPO 'manager/windows/Activation.ps1'); $receipt=Read-ManagerReceipt (Join-Path $env:CODEX_HOME 'mod-manager/install.json'); Remove-ManagerActivation $receipt",
+    ]);
+  }
   // Keep a failed fixture for diagnosis; successful fixtures contain no manager.
   if (!(await exists(path.join(home, "mod-manager")))) {
     assert.equal(path.dirname(home), work);

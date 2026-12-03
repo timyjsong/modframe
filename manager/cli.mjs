@@ -1,9 +1,9 @@
-import { existsSync, readdirSync, renameSync, rmSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
-import { childPath, readPackage, publishPackage } from "./files.mjs";
+import { importPackage } from "./package-library.mjs";
+export { importPackage } from "./package-library.mjs";
 import { diagnose } from "./doctor.mjs";
 
 export function locateDataRoot(codexHome) {
@@ -21,30 +21,6 @@ export function locateDataRoot(codexHome) {
       "Open the installed Mod Manager once, or use --data to select its data directory.",
     );
   return path.join(parent, matches[0].name);
-}
-
-export function importPackage(source, dataRoot) {
-  if (!path.isAbsolute(dataRoot))
-    throw Error("An absolute profile data directory is required.");
-  const pkg = readPackage(path.resolve(source));
-  const library = childPath(dataRoot, "library");
-  const incoming = publishPackage(library, "import-" + randomUUID(), pkg);
-  const target = childPath(library, pkg.manifest.id);
-  const previous = childPath(dataRoot, "previous-library-" + randomUUID());
-  const replacing = existsSync(target);
-  try {
-    if (replacing) renameSync(target, previous);
-    try {
-      renameSync(incoming, target);
-    } catch (error) {
-      if (replacing) renameSync(previous, target);
-      throw error;
-    }
-  } finally {
-    rmSync(incoming, { recursive: true, force: true });
-  }
-  if (replacing) rmSync(previous, { recursive: true, force: true });
-  return { id: pkg.manifest.id, version: pkg.manifest.version };
 }
 
 if (

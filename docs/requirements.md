@@ -2,7 +2,7 @@
 
 Codex Desktop Mods is a Windows framework for independently managed mods in the native ChatGPT desktop app. The everyday installation uses the official plugin surface. Rail Pins development can proceed on a separately qualified host adapter before Mod Manager v1 reaches full Plugins-page parity.
 
-The user rejected an always-running watcher on December 3. No Mod Manager process should remain solely to detect the next ChatGPT launch. An activation event handled by Windows Task Scheduler is being evaluated as a different mechanism: a short-lived helper runs only when Windows activates the app. It must require no administrator access, leave native launchers and the updater unchanged, and be removed during uninstall. No persistent activation task has been installed in the everyday environment.
+The user rejected an always-running watcher on December 3. No Mod Manager process should remain solely to detect the next ChatGPT launch. The native installer uses a per-user Windows Task Scheduler event task: a short-lived helper runs only when Windows activates the app. Registration and removal require no administrator access, leave native launchers and updater settings unchanged, and refuse app processes that were already open during installation. A normal restart is the final everyday activation check.
 
 ## Current platform milestone
 
@@ -47,7 +47,7 @@ The manager must offer **Manager settings > Uninstall Mod Manager and all mods**
 
 Windows installation and removal operate as the current user without UAC. A temporary hidden cleanup process may finish after the plugin exits; it must not become a persistent service or change ChatGPT startup. Installation receipts and data ownership markers constrain removal to this installation. See the [Windows guide](windows-installation.md).
 
-## Rail Pins integration milestones (parked)
+## Rail Pins integration milestones
 
 For daily use, install Rail Pins once, leave the Mod Manager page, and drag a chat’s sidebar row onto the narrow rail. A click opens the chat on its owning host. Dragging a pin away removes it. The host supplies the chat’s identity and title. Install, enable and disable should take effect in the running app whenever the host supports it. Daily-use acceptance requires the gesture from an ordinary app launch.
 

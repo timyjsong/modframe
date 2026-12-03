@@ -1,8 +1,8 @@
-# Native attachment experiment
+# Native attachment
 
-This candidate is restricted to the signed-in, headless development profile. Ordinary builds omit its native binaries. It has not been enabled in the everyday installation.
+The native build adds a version-qualified adapter to Mod Manager. Installation writes a profile-specific activation policy and registers one ordinary-user event task. Plugin-only builds omit the adapter. The installer never attaches to app processes that were open before installation.
 
-The native plugin can start a short-lived attachment helper, but plugin discovery is cached and does not reliably run on every launch. The activation test instead registers a temporary, ordinary-user Windows task for AppModel-Runtime event 201, filtered to ChatGPT's application ID and executable name. Windows passes the new process ID to a hidden helper. There is no Mod Manager watcher waiting while ChatGPT is closed. The task is removed in the test's cleanup; the everyday installation has no activation registration.
+The native plugin can start a short-lived attachment helper, but cached discovery does not reliably run on every launch. The installed Windows task consumes AppModel-Runtime event 201, filtered to ChatGPT's application ID and executable name. Windows passes the process ID to a hidden helper. No Mod Manager watcher waits while ChatGPT is closed. Uninstall removes the task before deleting code or data. See [installation and removal](../../docs/windows-installation.md).
 
 The helper validates the process's package identity, development-profile arguments, session and runtime hash using native APIs. It installs a `WH_GETMESSAGE` hook on the app's main thread. A registered message runs the bootstrap; the helper then removes the hook and exits. It does not install a global input hook, change app files, register a Windows service, or enable a debugging port. Dashboard backends reuse the authenticated app runtime. When needed, the same native helper resolves their owning app through process ancestry; launch-time PowerShell is no longer required.
 
@@ -22,19 +22,19 @@ Worker fault isolation does not sandbox trusted mod code. Renderer code runs ins
 - `chrome.dll` SHA-256: `57e6afa882db9f4a5389fdb3b1ddc4b74b71b3b849e0a0c1ad23149dcacfb30d`.
 - V8 headers: [15.8.62.31](https://chromium.googlesource.com/v8/v8/+archive/refs/tags/15.8.62.31/include.tar.gz).
 - Header archive SHA-256: `7224445e0b8684bc2b05e722f28c7d41ed2ff135b3670ed340b9e6a580430d66`.
-- Microsoft C++ build tools and Windows SDK. Header sources retain V8's BSD license; a public binary distribution must include the corresponding notice.
+- Microsoft C++ build tools and Windows SDK. The native package includes V8's license in `THIRD-PARTY-NOTICES.txt`, sourced from the qualified version's [LICENSE](https://github.com/v8/v8/blob/15.8.62.31/LICENSE).
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File experiments/native-attach/Build.ps1 -HeadersArchive C:\path\to\v8-include.tar.gz
-node manager/build.mjs --native-dev
+powershell -NoProfile -ExecutionPolicy Bypass -File manager/native/Build.ps1 -HeadersArchive C:\path\to\v8-include.tar.gz
+node manager/build.mjs --native
 node scripts/build-rail-mod.mjs
 powershell -NoProfile -ExecutionPolicy Bypass -File manager/install-dev.ps1
 node manager/native-test.mjs --rail
-powershell -NoProfile -ExecutionPolicy Bypass -File experiments/native-attach/Test-Activation.ps1 -WithoutPlugin
+powershell -NoProfile -ExecutionPolicy Bypass -File manager/native/Verify-Activation.ps1 -WithoutPlugin
 ```
 
 The installer saves a verified code snapshot and preserves mod data. Test interactions use only the owned headless process. The interaction driver uses CDP for observations and synthetic input; attachment does not use it. A separate no-debugging startup check is required before calling a release qualified. Do not describe a headless package-alias test as a click on the everyday Start entry.
 
 The Windows hook is described in [SetWindowsHookExW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowshookexw). Its thread-specific form is distinct from a desktop-wide keyboard or mouse hook.
 
-Version 0.14.5 passed two sequential packaged-alias launches with the development plugin backend disabled, no debugging arguments, no visit to Mod Manager, successful event-helper completion and Rail Pins mounted. This isolates the Windows event as the activation source. The temporary task was removed and the plugin setting restored. Version 0.14.4 also passed live installation, drag-to-pin, two native navigations, collapsed-sidebar access, disable/re-enable with saved pins, drag-away and preservation of an unrelated mod. Its interaction driver uses debugging only for the test, not attachment. Ordinary-user task registration required no UAC. Earlier PowerShell-based target resolution stalled intermittently and has been removed from both attachment paths. A real Start-entry click, production task installation/removal, supported-version updates and an actual native updater cycle remain release checks.
+Version 0.15.1 passed two sequential packaged-alias launches with the development plugin backend disabled, no debugging arguments, no visit to Mod Manager, successful event-helper completion and Rail Pins mounted. This isolates the Windows event as the activation source. The plugin setting was restored. Live installation, drag-to-pin, two native navigations, collapsed-sidebar access, disable/re-enable with saved pins, drag-away and preservation of an unrelated mod passed. The interaction driver uses debugging only for the test. Installation, code restore and complete removal use the same registration functions; removal with native Rail Pins active and the following absence of the Explore entry passed. Version 0.15.2 passed another cold launch after its receipt-write fix. Ordinary-user task registration required no UAC. A real everyday Start-entry restart and an actual vendor update remain acceptance checks.

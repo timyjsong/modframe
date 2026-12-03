@@ -7,7 +7,8 @@
   },
   "scripts": {
     "build": "node manager/build.mjs",
-    "package:windows": "npm run build && node manager/package-windows.mjs",
+    "build:native": "node manager/build.mjs --native",
+    "package:windows": "npm run build:native && node manager/package-windows.mjs",
     "test:windows-install": "npm run build && node manager/windows-install-test.mjs",
     "build:rail-prototype": "node scripts/build.mjs",
     "preview": "npm run build:rail-prototype && node scripts/preview.mjs",

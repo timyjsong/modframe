@@ -20,7 +20,27 @@ static bool read(HANDLE process, const void* address, void* output, SIZE_T size)
     SIZE_T received = 0;
     return ReadProcessMemory(process, address, output, size, &received) && received == size;
 }
-static bool developmentProfile(HANDLE process) {
+static std::wstring policyPath(HMODULE module = nullptr) {
+    wchar_t file[32768]{};
+    auto length = GetModuleFileNameW(module, file, 32768);
+    if (!length || length >= 32768) return {};
+    std::wstring name(file, length);
+    return name.substr(0, name.find_last_of(L"\\/") + 1) + L"policy.ini";
+}
+static bool profileMatches(HANDLE process, HMODULE module = nullptr) {
+    auto policy = policyPath(module);
+    if (policy.empty()) return false;
+    wchar_t mode[32]{}, profilePath[32768]{}, minimum[32]{};
+    GetPrivateProfileStringW(L"activation", L"mode", L"", mode, 32, policy.c_str());
+    GetPrivateProfileStringW(L"activation", L"profile", L"", profilePath, 32768, policy.c_str());
+    GetPrivateProfileStringW(L"activation", L"minimumCreationTime", L"", minimum, 32, policy.c_str());
+    wchar_t* end = nullptr;
+    auto earliest = _wcstoui64(minimum, &end, 10);
+    FILETIME created{}, exited{}, kernel{}, user{};
+    if (!earliest || !end || *end || !GetProcessTimes(process, &created, &exited, &kernel, &user)) return false;
+    ULARGE_INTEGER time{};
+    time.LowPart = created.dwLowDateTime; time.HighPart = created.dwHighDateTime;
+    if (time.QuadPart < earliest) return false;
     using Query = NTSTATUS (NTAPI *)(HANDLE, PROCESSINFOCLASS, PVOID, ULONG, PULONG);
     auto query = reinterpret_cast<Query>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationProcess"));
     PROCESS_BASIC_INFORMATION basic{};
@@ -32,23 +52,28 @@ static bool developmentProfile(HANDLE process) {
         !parameters.CommandLine.Length || parameters.CommandLine.Length > 32766 || parameters.CommandLine.Length % sizeof(wchar_t)) return false;
     std::wstring command(parameters.CommandLine.Length / sizeof(wchar_t), L'\0');
     if (!read(process, parameters.CommandLine.Buffer, command.data(), parameters.CommandLine.Length)) return false;
-    wchar_t local[32768]{};
-    auto length = GetEnvironmentVariableW(L"LOCALAPPDATA", local, 32768);
-    if (!length || length >= 32768) return false;
-    std::wstring expected = std::wstring(L"--user-data-dir=") + local + L"\\CodexDesktopMods\\Development\\chromium";
+    std::wstring expected(profilePath);
+    std::replace(expected.begin(), expected.end(), L'/', L'\\');
     int count = 0;
     auto args = CommandLineToArgvW(command.c_str(), &count);
     if (!args) return false;
-    bool headless = false, profile = false, child = false;
+    bool headless = false, profile = false, child = false, explicitProfile = false;
     for (int i = 1; i < count; ++i) {
         std::wstring arg = args[i];
         std::replace(arg.begin(), arg.end(), L'/', L'\\');
         headless |= arg == L"--headless=new";
-        profile |= _wcsicmp(arg.c_str(), expected.c_str()) == 0;
+        if (arg.find(L"--user-data-dir=") == 0) {
+            explicitProfile = true;
+            profile = _wcsicmp(arg.c_str() + 16, expected.c_str()) == 0;
+        }
+        if (arg == L"--user-data-dir") explicitProfile = true;
         child |= arg.find(L"--type=") == 0;
     }
     LocalFree(args);
-    return headless && profile && !child;
+    if (child) return false;
+    if (wcscmp(mode, L"development") == 0) return headless && profile && !expected.empty();
+    if (wcscmp(mode, L"everyday") == 0) return !explicitProfile && !headless && expected.empty();
+    return false;
 }
 static bool runtimeMatches(const std::wstring& path) {
     Handle file(CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr));
@@ -91,7 +116,7 @@ static DWORD mainThread(DWORD pid) {
     } while (Thread32Next(snapshot.value, &entry));
     return result;
 }
-static int describe(DWORD pid) {
+static int describe(DWORD pid, bool output = true) {
     DWORD session = 0, ownSession = 0;
     if (!pid || !ProcessIdToSessionId(pid, &session) || !ProcessIdToSessionId(GetCurrentProcessId(), &ownSession) || session != ownSession) return 10;
     Handle process(OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid));
@@ -105,11 +130,11 @@ static int describe(DWORD pid) {
     if (!QueryFullProcessImageNameW(process.value, 0, image, &imageLength)) return 13;
     std::wstring executable(image, imageLength);
     auto separator = executable.find_last_of(L"\\/");
-    if (separator == executable.npos || _wcsicmp(executable.c_str() + separator + 1, L"ChatGPT.exe") != 0 || !developmentProfile(process.value)) return 14;
+    if (separator == executable.npos || _wcsicmp(executable.c_str() + separator + 1, L"ChatGPT.exe") != 0 || !profileMatches(process.value)) return 14;
     if (!runtimeMatches(executable.substr(0, separator + 1) + L"chrome.dll")) return 15;
     DWORD thread = mainThread(pid);
     if (!thread) return 16;
-    printf("{\"pid\":%lu,\"thread\":%lu,\"packageVersion\":\"26.1123.13983.0\"}\n", pid, thread);
+    if (output) printf("{\"pid\":%lu,\"thread\":%lu,\"packageVersion\":\"26.1123.13983.0\"}\n", pid, thread);
     return 0;
 }
 static int describeOwner(DWORD pid) {

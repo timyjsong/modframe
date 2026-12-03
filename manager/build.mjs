@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, readFile, writeFile, copyFile, rm } from "node:fs/promises";
+import { mkdir, readFile, writeFile, copyFile, rm, cp } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -10,16 +10,23 @@ const native = path.join(plugin, "native");
 // Remove a previous experimental payload from ordinary distribution builds.
 await rm(native, { recursive: true, force: true });
 await rm(path.join(plugin, "dist/event-start.cjs"), { force: true });
-if (process.argv.includes("--native-dev")) {
+if (
+  process.argv.includes("--native") ||
+  process.argv.includes("--native-dev")
+) {
   await mkdir(native, { recursive: true });
   for (const file of ["adapter.dll", "attach.exe", "hidden-start.exe"])
     await copyFile(
       path.join(root, "work/native-attach", file),
       path.join(native, file),
     );
+  await copyFile(
+    path.join(root, "manager/native/THIRD-PARTY-NOTICES.txt"),
+    path.join(native, "THIRD-PARTY-NOTICES.txt"),
+  );
   await build({
     absWorkingDir: root,
-    entryPoints: ["experiments/native-attach/bootstrap.mjs"],
+    entryPoints: ["manager/native/bootstrap.mjs"],
     outfile: path.join(native, "bootstrap.cjs"),
     bundle: true,
     platform: "node",
@@ -29,20 +36,37 @@ if (process.argv.includes("--native-dev")) {
   });
   await build({
     absWorkingDir: root,
-    entryPoints: ["experiments/native-attach/event-start.mjs"],
+    entryPoints: ["manager/native/event-start.mjs"],
     outfile: path.join(plugin, "dist/event-start.cjs"),
     bundle: true,
     platform: "node",
     target: "node22",
     format: "cjs",
   });
-}
+  await import("../scripts/build-rail-mod.mjs");
+  await cp(
+    path.join(root, "dist/mods/rail-pins"),
+    path.join(plugin, "library/rail-pins"),
+    { recursive: true },
+  );
+} else await rm(path.join(plugin, "library"), { recursive: true, force: true });
 await mkdir(path.join(destination, ".agents/plugins"), { recursive: true });
 await mkdir(path.join(plugin, "dist"), { recursive: true });
 const metadata = JSON.parse(
   await readFile(new URL("./plugin.json", import.meta.url), "utf8"),
 );
 await Promise.all([
+  ...["install-entry", "stop-entry"].map((name) =>
+    build({
+      absWorkingDir: root,
+      entryPoints: [`manager/${name}.mjs`],
+      bundle: true,
+      outfile: path.join(plugin, `dist/${name}.cjs`),
+      platform: "node",
+      target: "node22",
+      format: "cjs",
+    }),
+  ),
   build({
     absWorkingDir: root,
     entryPoints: ["manager/service.mjs"],

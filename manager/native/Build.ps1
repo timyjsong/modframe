@@ -23,7 +23,7 @@ $symbols = & cmd.exe /d /c $exportFile | ForEach-Object { if ($_ -match '^\s+\d+
 if (!$symbols) { throw 'No runtime exports found.' }
 @('LIBRARY chrome.dll', 'EXPORTS') + $symbols | Set-Content -LiteralPath (Join-Path $output 'chrome.def') -Encoding ASCII
 $source = Join-Path $PSScriptRoot 'adapter.cpp'
-$compile = '@call "' + $vcvars + '" >nul' + "`r`n" + '@lib /nologo /def:chrome.def /machine:x64 /out:chrome.lib' + "`r`nif errorlevel 1 exit /b 1`r`n" + '@cl /nologo /LD /MT /W4 /WX /EHsc /std:c++20 /Zc:__cplusplus /external:I include /external:W0 /DUSING_V8_SHARED "' + $source + '" user32.lib chrome.lib delayimp.lib /link /DELAYLOAD:chrome.dll /OUT:adapter.dll' + "`r`nif errorlevel 1 exit /b 1`r`n" + '@cl /nologo /MT /W4 /WX /EHsc /std:c++17 /DMOD_MANAGER_DRIVER "' + $source + '" user32.lib shell32.lib bcrypt.lib /link /OUT:attach.exe'
+$compile = '@call "' + $vcvars + '" >nul' + "`r`n" + '@lib /nologo /def:chrome.def /machine:x64 /out:chrome.lib' + "`r`nif errorlevel 1 exit /b 1`r`n" + '@cl /nologo /LD /MT /W4 /WX /wd4505 /EHsc /std:c++20 /Zc:__cplusplus /external:I include /external:W0 /DUSING_V8_SHARED "' + $source + '" user32.lib shell32.lib bcrypt.lib chrome.lib delayimp.lib /link /DELAYLOAD:chrome.dll /OUT:adapter.dll' + "`r`nif errorlevel 1 exit /b 1`r`n" + '@cl /nologo /MT /W4 /WX /EHsc /std:c++17 /DMOD_MANAGER_DRIVER "' + $source + '" user32.lib shell32.lib bcrypt.lib /link /OUT:attach.exe'
 $compileFile = Join-Path $output 'compile.cmd'
 Set-Content -LiteralPath $compileFile -Value $compile -Encoding ASCII
 Push-Location $output
@@ -32,4 +32,4 @@ $hiddenBuild = '@cl /nologo /MT /W4 /WX /EHsc /std:c++17 "' + $hiddenSource + '"
 Add-Content -LiteralPath $compileFile -Value ("`r`nif errorlevel 1 exit /b 1`r`n" + $hiddenBuild) -Encoding ASCII
 try { & cmd.exe /d /c $compileFile; if ($LASTEXITCODE) { throw 'Native experiment compilation failed.' } }
 finally { Pop-Location }
-Write-Output 'Built the development-only native adapter.'
+Write-Output 'Built the version-qualified native adapter.'

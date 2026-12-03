@@ -24,6 +24,7 @@ if (requireActivation && !observeStartup)
 if (observeStartup && !startupOnly)
   throw Error("--observe-startup requires --startup-only.");
 const uninstall = process.argv.includes("--uninstall");
+const requireNativeUi = process.argv.includes("--require-native-ui");
 const expectAbsent = process.argv.includes("--expect-absent");
 const expectFailure = process.argv.includes("--expect-plugin-failure");
 const sidebarControl = process.argv.includes("--sidebar-control");
@@ -49,10 +50,22 @@ if (
   throw Error(
     "--navigation must run by itself in the headless development profile.",
   );
-const root = path.join(
+const developmentRoot = path.join(
   process.env.LOCALAPPDATA,
   "CodexDesktopMods/Development",
 );
+const profileArgument = process.argv.indexOf("--profile-root");
+const root =
+  profileArgument < 0
+    ? developmentRoot
+    : path.resolve(process.argv[profileArgument + 1]);
+if (
+  root !== developmentRoot &&
+  !root.startsWith(path.join(developmentRoot, "test-profiles") + path.sep)
+)
+  throw Error(
+    "Additional native test profiles must stay under Development/test-profiles.",
+  );
 const profile = path.join(root, "chromium");
 const codexHome = path.join(root, "codex");
 const run = promisify(execFile);
@@ -63,14 +76,17 @@ const { stdout } = await run(
     "-Command",
     `
 $ErrorActionPreference='Stop'
-$devProfile=Join-Path $env:LOCALAPPDATA 'CodexDesktopMods/Development/chromium'
+$devProfile=$env:MOD_MANAGER_TEST_PROFILE
 if (@(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($devProfile,[StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count) { throw 'Development profile is busy.' }
 $pkg=Get-AppxPackage -Name OpenAI.Codex
 if (!$pkg) { throw 'ChatGPT package is unavailable.' }
 [pscustomobject]@{family=$pkg.PackageFamilyName;version=[string]$pkg.Version;cli=(Join-Path $pkg.InstallLocation 'app/resources/codex.exe')} | ConvertTo-Json -Compress
 `,
   ],
-  { windowsHide: true },
+  {
+    windowsHide: true,
+    env: { ...process.env, MOD_MANAGER_TEST_PROFILE: profile },
+  },
 );
 const pkg = JSON.parse(stdout);
 const portFile = path.join(profile, "DevToolsActivePort");
@@ -140,7 +156,7 @@ async function until(check, label, timeout = 45000) {
 try {
   const parent = path.join(codexHome, "plugins/data/agent-plugins");
   const dataRoot =
-    railTest || observeStartup
+    railTest || observeStartup || uninstall
       ? JSON.parse(
           await readFile(
             path.join(codexHome, "mod-manager/install.json"),
@@ -317,6 +333,23 @@ try {
               );
               return record && JSON.parse(record).connected;
             }, "automatic native attachment");
+            const runtime = await connectService(dataRoot, child.pid);
+            try {
+              await runtime.refresh();
+              const counter = (await runtime.snapshot()).mods.find(
+                (mod) => mod.id === "activation-counter",
+              );
+              if (!counter?.installed)
+                await runtime.install("activation-counter");
+              assert.equal(
+                (await runtime.snapshot()).mods.find(
+                  (mod) => mod.id === "activation-counter",
+                ).status,
+                "active",
+              );
+            } finally {
+              runtime.disconnect();
+            }
             before ??= await readOptional(counterFile);
           },
           savedPins: async () => {
@@ -415,6 +448,10 @@ try {
           // A fresh backend has an empty catalog, so the guest's ready check accepts its empty state too.
           guest = await openManagerGuest(endpoint, child.pid);
           if (uninstall) {
+            if (requireNativeUi)
+              await page
+                .locator("[data-rail-pins-section]")
+                .waitFor({ state: "attached" });
             await guest.click("#manager-settings");
             await guest.click("#remove-manager");
             await guest.click("#cancel-removal");
@@ -437,6 +474,10 @@ try {
               .first()
               .click();
             assert.ok(await rail.isVisible());
+            if (requireNativeUi)
+              await page
+                .locator("[data-rail-pins-section]")
+                .waitFor({ state: "detached" });
             console.log(
               "Native uninstall request passed: cancel preserves installation; confirmation stops mods; ChatGPT navigation still works.",
             );

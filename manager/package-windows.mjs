@@ -16,6 +16,7 @@ try {
     "Install.ps1",
     "Uninstall.ps1",
     "Doctor.ps1",
+    "Restore.ps1",
     "manager/windows",
     "dist/mod-manager",
   ])

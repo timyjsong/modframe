@@ -3,7 +3,7 @@
 #include <string>
 
 // Task Scheduler starts this GUI-subsystem binary, so no console can flash.
-// It launches only the explicitly configured Node entry and exits afterward.
+// It launches only the installation's configured Node entry and exits afterward.
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   int count = 0;
   auto args = CommandLineToArgvW(GetCommandLineW(), &count);
