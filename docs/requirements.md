@@ -12,6 +12,8 @@ Core, direct MCP and headless dashboard checks cover install, update, uninstall/
 
 On November 23, the user confirmed original native launch and Explore discovery for the installed **0.8.1 prototype**. The separate **0.11.0 platform** remains deployed only in the development profile. The native sidebar toggle remains an unmet requirement; see [native navigation acceptance](native-navigation.md). On November 24, the user accepted the same separate Back/Forward history used by the built-in Plugins destination.
 
+On December 3, the preserved 0.11.0 development installation passed the dashboard, lifecycle and native-startup checks on ChatGPT package **26.1123.13983.0**, after the host had updated from the previously tested **26.1117.4957.0**. Disposable installer/removal checks and native failure isolation also passed. The user reported that the updater spinner issue had cleared. The missing sidebar toggle reproduced in both the manager and a minimal global plugin; see the [host reproduction](host-sidebar-reproduction.md). The platform has not been promoted to the everyday profile, and a controlled vendor-update/install/relaunch test remains distinct from these post-update checks.
+
 ### Preserve native navigation
 
 - Use the built-in Plugins page as the navigation baseline. Separate history for each rail destination is acceptable; cross-destination Back/Forward entries are not required. Do not replace or intercept native history controls.

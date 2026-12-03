@@ -1,5 +1,14 @@
 # Mod Manager changes
 
+## Unreleased — current-host qualification, 2026-12-03
+
+- Rechecked platform 0.11.0 against ChatGPT Windows `26.1123.13983.0`. All 15 automated checks passed across the main run and an ordinary-user rerun of the dashboard check, whose browser startup was blocked by the execution sandbox.
+- The preserved development installation passed native dashboard, independent toggles, settings and background-work checks. A disposable installation passed native loading, read-only Doctor, complete removal, corrupt-state recovery and preservation of unrelated plugin data. Native navigation remains usable when manager state is corrupt.
+- Added a temporary minimal global plugin to separate host layout behavior from the manager dashboard, plus a standard display-mode probe. Both the control and manager lack the native sidebar toggle; requests for inline mode return fullscreen. These remain explicit acceptance failures.
+- Rechecked startup without debugging arguments. The manager initialized, but the UI processes exposed no standard Node attach mapping. Ordinary Node descendants provided a positive control. This does not establish a production renderer adapter.
+- Native test diagnostics now live outside the repository. The minimal fixture is excluded from release packages and removes its dev-only registration after the test. A local upstream reproduction report is available; nothing was submitted remotely.
+- No runtime deployment or version bump. Everyday 0.8.1, development 0.11.0, and existing restore snapshots remain unchanged. The everyday app was not restarted.
+
 ## Unreleased — native sidebar acceptance, 2026-11-24
 
 - Adopted the user's clarified Plugins baseline: separate history per rail destination is acceptable; the native sidebar toggle is still required.

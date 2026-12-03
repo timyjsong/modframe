@@ -9,6 +9,7 @@ import { chromium } from "playwright-core";
 import { openManagerGuest } from "../tools/windows-workbench/manager-guest.mjs";
 import { importPackage } from "./cli.mjs";
 import { checkNativeNavigation } from "./test-support/native-navigation.mjs";
+import { installSidebarControl } from "./test-support/sidebar-control.mjs";
 
 if (process.platform !== "win32") throw Error("This check requires Windows.");
 const visible = process.argv.includes("--visible");
@@ -16,7 +17,11 @@ const startupOnly = process.argv.includes("--startup-only");
 const uninstall = process.argv.includes("--uninstall");
 const expectAbsent = process.argv.includes("--expect-absent");
 const expectFailure = process.argv.includes("--expect-plugin-failure");
-const navigation = process.argv.includes("--navigation");
+const sidebarControl = process.argv.includes("--sidebar-control");
+const probeDisplayModes = process.argv.includes("--display-modes");
+const navigation = process.argv.includes("--navigation") || sidebarControl;
+if (probeDisplayModes && !navigation)
+  throw Error("--display-modes requires --navigation or --sidebar-control.");
 if (
   navigation &&
   (visible || startupOnly || uninstall || expectAbsent || expectFailure)
@@ -42,7 +47,7 @@ $devProfile=Join-Path $env:LOCALAPPDATA 'CodexDesktopMods/Development/chromium'
 if (@(Get-CimInstance Win32_Process -Filter "Name='ChatGPT.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.IndexOf($devProfile,[StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count) { throw 'Development profile is busy.' }
 $pkg=Get-AppxPackage -Name OpenAI.Codex
 if (!$pkg) { throw 'ChatGPT package is unavailable.' }
-[pscustomobject]@{family=$pkg.PackageFamilyName;version=[string]$pkg.Version} | ConvertTo-Json -Compress
+[pscustomobject]@{family=$pkg.PackageFamilyName;version=[string]$pkg.Version;cli=(Join-Path $pkg.InstallLocation 'app/resources/codex.exe')} | ConvertTo-Json -Compress
 `,
   ],
   { windowsHide: true },
@@ -55,6 +60,13 @@ const readOptional = (file) =>
     throw error;
   });
 const oldEndpoint = await readOptional(portFile);
+const removeSidebarControl = sidebarControl
+  ? await installSidebarControl(
+      pkg.cli,
+      codexHome,
+      path.join(root, "test-fixtures"),
+    )
+  : null;
 const started = Date.now();
 const child = spawn(
   path.join(
@@ -186,6 +198,7 @@ try {
         }
       }, "signed-in development page");
       if (navigation) {
+        const title = sidebarControl ? "Sidebar control" : "Mod Manager";
         const state = JSON.parse(
           (await readOptional(path.join(dataRoot, "state.json"))) ||
             '{"mods":{}}',
@@ -193,22 +206,27 @@ try {
         const report = {
           packageVersion: pkg.version,
           profile: "development",
+          view: title,
           installedMods: Object.values(state.mods).filter(
             (mod) => mod.installed,
           ).length,
-          ...(await checkNativeNavigation(page, () =>
-            openManagerGuest(endpoint, child.pid),
+          ...(await checkNativeNavigation(
+            page,
+            () => openManagerGuest(endpoint, child.pid, title),
+            { title, probeDisplayModes },
           )),
         };
-        const output = fileURLToPath(
-          new URL("../work/platform-native/navigation.json", import.meta.url),
+        const output = path.join(
+          root,
+          "diagnostics",
+          sidebarControl ? "sidebar-control.json" : "navigation.json",
         );
         await mkdir(path.dirname(output), { recursive: true });
         await writeFile(output, JSON.stringify(report, null, 2) + "\n");
         console.log(JSON.stringify(report));
         assert.ok(
           report.passed,
-          "Native navigation requirements failed; see work/platform-native/navigation.json.",
+          "Native sidebar requirements failed; see " + output,
         );
       } else {
         const rail = page.locator("[data-app-navigation-rail]");
@@ -393,9 +411,7 @@ try {
     ?.pages()
     .find((page) => page.url().split(/[?#]/)[0] === "app://-/index.html");
   if (failedPage && !navigation) {
-    const outputs = fileURLToPath(
-      new URL("../work/platform-native/", import.meta.url),
-    );
+    const outputs = path.join(root, "diagnostics");
     await mkdir(outputs, { recursive: true });
     await failedPage
       .screenshot({ path: path.join(outputs, "failure.png") })
@@ -412,6 +428,7 @@ try {
     if (child.exitCode === null) child.kill();
   }
   await exited;
+  await removeSidebarControl?.();
 }
 
 if (uninstall) {

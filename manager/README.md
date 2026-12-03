@@ -30,6 +30,8 @@ The native UI test uses a debugging connection only as its test driver. The star
 
 `npm run test:native:navigation` separately checks native Back/Forward and sidebar preservation without installing fixtures. It currently fails on the host's global plugin page; see [native navigation acceptance](../docs/native-navigation.md). The harness restores the development sidebar preference and quits only its spawned development app.
 
+`node manager/native-test.mjs --sidebar-control --display-modes` runs the same comparison against a temporary minimal plugin, probes the standard display-mode requests, and removes the fixture afterward. `--navigation --display-modes` probes the installed manager instead. Reports and failure screenshots are stored outside the repository under the development profile's `diagnostics` directory. See the [host reproduction report](../docs/host-sidebar-reproduction.md).
+
 ## Add a local package
 
 A package is a folder containing `mod.json`, its `.mjs` entry, and any bundled code or assets. After the installed Mod Manager has started once:

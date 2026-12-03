@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 // Electron hosts the plugin in a separate guest. Playwright's main page does
 // not expose its content frame. Limit this test connection to the spawned app.
-export async function openManagerGuest(endpoint, pid) {
+export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
   assert.equal(new URL(endpoint).hostname, '127.0.0.1');
   const socket = new WebSocket(endpoint);
   const requests = new Map();
@@ -41,7 +41,7 @@ export async function openManagerGuest(endpoint, pid) {
   async function evaluate([sessionId, contextId], expression) {
     const { result, exceptionDetails } = await call(
       'Runtime.evaluate',
-      { contextId, expression, returnByValue: true },
+      { contextId, expression, returnByValue: true, awaitPromise: true },
       sessionId,
     );
     if (exceptionDetails) throw new Error('Cannot read the Mod Manager guest control.');
@@ -75,7 +75,7 @@ export async function openManagerGuest(endpoint, pid) {
       for (const context of contexts.values()) {
         const ready = await evaluate(
           context,
-          'document.title === "Mod Manager" && (document.documentElement.dataset.managerReady === "true" || !!document.querySelector("#mods .entry"))',
+          'document.title === ' + JSON.stringify(title) + ' && (document.documentElement.dataset.managerReady === "true" || !!document.querySelector("#mods .entry"))',
         ).catch(() => false);
         if (ready) {
           const element = (selector) => 'document.querySelector(' + JSON.stringify(selector) + ')';
@@ -105,6 +105,28 @@ export async function openManagerGuest(endpoint, pid) {
               ),
             attribute: (selector, name) =>
               evaluate(context, element(selector) + '.getAttribute(' + JSON.stringify(name) + ')'),
+            // Exercise the app protocol through the guest's own parent transport.
+            // Never change native layout state through the debugging connection.
+            requestDisplayMode: (mode) => {
+              assert.ok(['inline', 'fullscreen'].includes(mode));
+              return evaluate(context, '(' + (function (mode) {
+                const id = 'sidebar-test-' + crypto.randomUUID();
+                return new Promise((resolve, reject) => {
+                  function onMessage(event) {
+                    if (event.source !== window.parent || event.data?.id !== id) return;
+                    clearTimeout(timer);
+                    window.removeEventListener('message', onMessage);
+                    resolve({ result: event.data.result, error: event.data.error });
+                  }
+                  const timer = setTimeout(() => {
+                    window.removeEventListener('message', onMessage);
+                    reject(new Error('The host did not answer the display-mode request.'));
+                  }, 7000);
+                  window.addEventListener('message', onMessage);
+                  window.parent.postMessage({ jsonrpc: '2.0', id, method: 'ui/request-display-mode', params: { mode } }, '*');
+                });
+              }).toString() + ')(' + JSON.stringify(mode) + ')');
+            },
             close: () => socket.close(),
           };
         }

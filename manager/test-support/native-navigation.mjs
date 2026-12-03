@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 
 // Run only against the headless app whose PID the native harness has verified.
 // Report control state, never chat text, identifiers or application-store data.
-export async function checkNativeNavigation(page, openGuest) {
+export async function checkNativeNavigation(
+  page,
+  openGuest,
+  { title = "Mod Manager", probeDisplayModes = false } = {},
+) {
   const rail = page.locator("[data-app-navigation-rail]");
-  const manager = page.locator('webview[title="Mod Manager"]');
+  const view = page.locator("webview[title=" + JSON.stringify(title) + "]");
   const sidebar = page.getByRole("button", {
     name: /^(Show|Hide) sidebar$/,
   });
@@ -12,10 +16,11 @@ export async function checkNativeNavigation(page, openGuest) {
   const forward = page.getByRole("button", { name: "Forward", exact: true });
   const observations = [];
   const failures = [];
+  const displayModeRequests = [];
 
   async function home() {
     await rail.locator('[data-sidebar-destination="builtin:home"]').click();
-    await manager.waitFor({ state: "hidden" });
+    await view.waitFor({ state: "hidden" });
     await sidebar.waitFor({ state: "visible" });
   }
   async function setSidebar(expanded) {
@@ -28,7 +33,7 @@ export async function checkNativeNavigation(page, openGuest) {
     const toggleVisible = await sidebar.isVisible();
     const result = {
       step,
-      managerVisible: await manager.isVisible(),
+      viewVisible: await view.isVisible(),
       sidebarToggleVisible: toggleVisible,
       sidebarExpanded: toggleVisible
         ? (await sidebar.getAttribute("aria-label")) === "Hide sidebar"
@@ -40,13 +45,13 @@ export async function checkNativeNavigation(page, openGuest) {
     observations.push(result);
     return result;
   }
-  async function openManager() {
+  async function openView() {
     await rail.getByRole("button", { name: /^(Explore|Your stuff)$/ }).click();
     await page
       .locator("[data-explore-row]")
-      .getByText("Mod Manager", { exact: true })
+      .getByText(title, { exact: true })
       .click();
-    await manager.waitFor({ state: "visible" });
+    await view.waitFor({ state: "visible" });
     const guest = await openGuest();
     guest.close();
   }
@@ -69,50 +74,68 @@ export async function checkNativeNavigation(page, openGuest) {
       "The native control case must expose its sidebar.",
     );
 
-    await openManager();
-    const opened = await capture("manager-from-plugins");
+    await openView();
+    const opened = await capture("global-view-from-plugins");
     // Rail destinations have separate native histories, including Plugins.
     // Record those controls without requiring a cross-destination Back entry.
     if (!opened.sidebarToggleVisible || opened.sidebarExpanded !== true)
       failures.push(
-        "Opening Mod Manager hides the expanded sidebar or its native toggle.",
+        `Opening ${title} hides the expanded sidebar or its native toggle.`,
       );
 
+    if (probeDisplayModes) {
+      const guest = await openGuest();
+      try {
+        for (const mode of ["inline", "fullscreen"]) {
+          const response = await guest.requestDisplayMode(mode);
+          displayModeRequests.push({ requested: mode, response });
+          await capture("display-mode-" + mode);
+        }
+      } finally {
+        guest.close();
+      }
+    }
+
     await home();
-    const returnedExpanded = await capture("home-after-expanded-manager");
+    const returnedExpanded = await capture("home-after-expanded-global-view");
     if (!returnedExpanded.sidebarExpanded)
       failures.push(
-        "Leaving Mod Manager changed the expanded sidebar preference.",
+        `Leaving ${title} changed the expanded sidebar preference.`,
       );
     await setSidebar(false);
     await capture("home-collapsed");
-    await openManager();
-    const collapsed = await capture("manager-from-collapsed-home");
+    await openView();
+    const collapsed = await capture("global-view-from-collapsed-home");
     if (!collapsed.sidebarToggleVisible || collapsed.sidebarExpanded !== false)
       failures.push(
-        "The collapsed sidebar cannot be expanded using its native toggle on Mod Manager.",
+        `The collapsed sidebar cannot be expanded using its native toggle on ${title}.`,
       );
     if (collapsed.sidebarToggleVisible) {
       await setSidebar(true);
-      await capture("manager-sidebar-expanded-by-user");
+      await capture("global-view-sidebar-expanded-by-user");
       assert.ok(
-        await manager.isVisible(),
-        "Toggling the sidebar must retain the manager page.",
+        await view.isVisible(),
+        "Toggling the sidebar must retain the plugin page.",
       );
       await setSidebar(false);
-      await capture("manager-sidebar-collapsed-by-user");
+      await capture("global-view-sidebar-collapsed-by-user");
       assert.ok(
-        await manager.isVisible(),
-        "Collapsing the sidebar must retain the manager page.",
+        await view.isVisible(),
+        "Collapsing the sidebar must retain the plugin page.",
       );
     }
     await home();
-    const returnedCollapsed = await capture("home-after-collapsed-manager");
+    const returnedCollapsed = await capture("home-after-collapsed-global-view");
     if (returnedCollapsed.sidebarExpanded)
       failures.push(
-        "Leaving Mod Manager changed the collapsed sidebar preference.",
+        `Leaving ${title} changed the collapsed sidebar preference.`,
       );
-    return { observations, failures, passed: failures.length === 0 };
+    return {
+      observations,
+      displayModeRequests,
+      failures,
+      passed: failures.length === 0,
+    };
   } finally {
     await home();
     await setSidebar(originalExpanded);

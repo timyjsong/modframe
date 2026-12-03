@@ -4,6 +4,12 @@ The current Mod Manager milestone uses the official plugin backend and dashboard
 
 Ordinary Windows launch is still an open release requirement. The development runner reaches the renderer through a local debugging connection. A later prototype loaded a rail marker through a native startup module in an isolated runtime copy, with debugging disabled. Separately, a Windows modification package redirected a version-specific file read in a synthetic packaged app. Combining those mechanisms in the registered ChatGPT package requires signed installation, removal and update qualification. See the [native loader findings](native-loader-findings.md).
 
+## December 3, 2026 compatibility check
+
+The everyday app is running native package `26.1123.13983.0` without debugging arguments, and the user reports that its update spinner issue is no longer present. The existing 0.11.0 development installation initialized from the packaged alias without debugging and passed its dashboard and independent-mod checks on this newer host. Disposable installation, Doctor, removal and recovery checks also passed. Broken manager state did not prevent native app navigation. These observations establish post-update compatibility for the plugin backend; they do not constitute a controlled updater installation or original Start-entry check for the platform.
+
+The ordinary Node attach mapping remains absent from the current app's browser, renderer and NodeService processes; ordinary Node descendants expose it as a positive control. No debugger was enabled by that read-only probe. The native sidebar remains blocked by the global-page layout, including for a minimal plugin. See the [reproduction report](host-sidebar-reproduction.md). Everyday prototype 0.8.1 and development platform 0.11.0 were left installed as before.
+
 ## What we verified on November 19, 2026
 
 Windows registered the `OpenAI.Codex` package at version `26.1111.2228.0`, its Start entry, and its `chatgpt-desktop.exe` execution alias. We launched the alias twice, each time with a fresh headless profile. Both launched processes had the expected package family and started a renderer.

@@ -31,13 +31,15 @@ The revised headless check completed on the same host version. It reports only t
 
 ## Repeatable check
 
+On December 3, the same two failures reproduced with Mod Manager 0.11.0 on ChatGPT `26.1123.13983.0`. A minimal global plugin also reproduced them, and requesting inline mode returned fullscreen. See the [standalone control-page reproduction](host-sidebar-reproduction.md) for exact scope and cleanup.
+
 With Mod Manager installed in the dedicated development profile and that development app not running:
 
 ```powershell
 npm run test:native:navigation
 ```
 
-The harness verifies the spawned app PID before sending test input, opens only a headless development process, and restores that profile's original sidebar preference. It imports or installs no mods. Its report contains control-state booleans and the package version, not chats or identifiers. Private output is written to `work/platform-native/navigation.json`.
+The harness verifies the spawned app PID before sending test input, opens only a headless development process, and restores that profile's original sidebar preference. It imports or installs no mods. Its report contains control-state booleans and the package version, not chats or identifiers. New private output is written outside the repository to `%LOCALAPPDATA%/CodexDesktopMods/Development/diagnostics/navigation.json`; earlier reports used the ignored `work/platform-native` directory.
 
 The check currently **fails** the sidebar requirement. It records Back/Forward state without requiring cross-destination history, checks the sidebar preference after returning Home, and exercises both toggle directions when the host exposes the control. The command must not be treated as a passing smoke test merely because the dashboard renders.
 
