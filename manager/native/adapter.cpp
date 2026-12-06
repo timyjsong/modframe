@@ -86,7 +86,7 @@ extern "C" __declspec(dllexport) LRESULT CALLBACK ProbeHook(int code, WPARAM act
     auto version = runtime ? reinterpret_cast<const char* (*)()>(GetProcAddress(runtime, "?GetVersion@V8@v8@@SAPEBDXZ")) : nullptr;
     auto inContext = runtime ? reinterpret_cast<bool (*)(void*)>(GetProcAddress(runtime, "?InContext@Isolate@v8@@QEAA_NXZ")) : nullptr;
     bool hasContext = false, hasNode = false, directHandles = false, executed = false;
-    if (isolate && inContext && inContext(isolate) && version && strcmp(version(), "15.8.62.31") == 0) {
+    if (isolate && inContext && inContext(isolate) && version && strcmp(version(), qualified::v8Version) == 0) {
         inspectContext(runtime, static_cast<v8::Isolate*>(isolate), hasContext, hasNode, directHandles, executed);
     }
     return CallNextHookEx(nullptr, code, action, payload);

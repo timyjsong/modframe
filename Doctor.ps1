@@ -15,7 +15,17 @@ $report = [ordered]@{
     hostIntegration='Not tested by offline diagnostics.'
 }
 $activation = Get-ManagerActivationTask $receipt
-$report.activation = [ordered]@{registered=!!$activation;enabled=$(if ($activation) {$activation.Enabled} else {$false});supportedApp=($tools.packageVersion -eq '26.1123.13983.0')}
+$native = Join-Path (Split-Path (Split-Path $receipt.nodePath -Parent) -Parent) 'native'
+$buildFile = Join-Path $native 'qualified-build.json'
+$qualified = if (Test-Path -LiteralPath $buildFile) { Get-Content -LiteralPath $buildFile -Raw | ConvertFrom-Json }
+# Legacy installations did not ship build metadata; retain a version-only check.
+$supportedVersion = if ($qualified) { $qualified.packageVersion } else { $receipt.testedPackage }
+$matchesVersion = $tools.packageVersion -eq $supportedVersion
+$matchesRuntime = if ($qualified -and $matchesVersion) { (Get-ManagerHash $tools.runtime) -eq $qualified.runtimeSha256 } else { $null }
+$report.activation = [ordered]@{registered=!!$activation;enabled=$(if ($activation) {$activation.Enabled} else {$false});supportedApp=($matchesVersion -and $matchesRuntime -ne $false);qualifiedAppVersion=$supportedVersion;runtimeMatches=$matchesRuntime}
+if (!$report.activation.supportedApp) {
+    $report.activation.issue = "ChatGPT changed beyond this adapter's verified build. Native mods stay inactive and saved data is retained. Install a compatible Mod Manager release."
+}
 if ($activation) { Assert-ManagerActivationOwner $activation $receipt; $report.activation.lastResult=$activation.LastTaskResult }
 if ($receipt.dataRoot) {
     $entry = Join-Path $receipt.codexHome ('plugins/cache/desktop-mods/mod-manager/' + $receipt.version + '/dist/doctor.cjs')

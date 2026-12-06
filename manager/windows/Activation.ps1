@@ -51,7 +51,7 @@ function Register-ManagerActivation($Receipt, [string]$DevelopmentProfile) {
     $definition.Principal.LogonType = 3
     $definition.Principal.RunLevel = 0
     $definition.Settings.Enabled = $true
-    $definition.Settings.ExecutionTimeLimit = 'PT2M'
+    $definition.Settings.ExecutionTimeLimit = 'PT3M'
     $definition.Settings.DisallowStartIfOnBatteries = $false
     $definition.Settings.StopIfGoingOnBatteries = $false
     $definition.Settings.MultipleInstances = 0

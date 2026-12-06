@@ -186,9 +186,9 @@ export async function verifyInstall(
     return entry;
   }
   async function details() {
+    await beforeDetails?.();
     await (await explore()).evaluate((el) => el.click());
     await view.waitFor();
-    await beforeDetails?.();
     const ui = await openManagerGuest(endpoint, pid);
     try {
       if (platform) {

@@ -1,5 +1,16 @@
 # Mod Manager changes
 
+## 0.15.10 — ChatGPT update compatibility, 2026-12-06
+
+- Rebuilt the native adapter for ChatGPT Windows `26.1201.5006.0` and V8 `15.8.62.84`, using the verified official header archive. Exact package, runtime hash and V8 checks remain enforced.
+- Consolidated the qualified build identifiers into one recipe shared by native compilation, packaged metadata and diagnostics. Packaging rejects an adapter compiled from a different recipe.
+- Added actionable explanations for unsupported app packages, changed runtime binaries and processes that require a normal restart. Doctor compares the installed adapter's recipe with the current package and runtime, preserving version-only diagnostics for older installations.
+- Extended the one-shot launch helper's readiness deadline for slow post-update startup; Windows still terminates the task after three minutes. Development 0.15.9 loaded Rail Pins without plugin discovery or debugging, but reported a premature timeout before the runtime became ready.
+- Test cleanup now waits for the owned app's exit rather than crash-reporter pipe closure; native rail tests await runtime readiness before opening the dashboard.
+- Validation: native compilation and all 21 platform checks passed on the 0.15.9 development candidate; the compatibility and activation-policy checks passed after the startup timing change. Final 0.15.10 passed two no-debugging native package launches with the plugin backend disabled, followed by live install, drag-to-pin, two chat navigations, collapsed-sidebar access, independent disable/re-enable and drag-away. The native dashboard audit passed refresh, details, settings, diagnostics, alignment and narrow-layout checks. Existing host-page UI gaps are unchanged.
+- Everyday deployment: installed 0.15.10 and hash-verified 18 packaged files. The running app's PID/start time, saved mod data and preferences remained unchanged. Doctor confirmed the new package and runtime hash, and a read-only Start/task/policy check verified ordinary-user activation and the existing process's restart cutoff. Verified rollback checkpoint: `0.15.8-20261206-051540`; restoring code retains current mod data, but that old adapter remains incompatible with the new ChatGPT build. A normal quit/reopen is required to load 0.15.10; everyday relaunch acceptance is pending. No master promotion or remote publication is included.
+- Removed the development activation task after verification; the everyday task remains enabled. Native package tests use the packaged alias in an isolated profile, not a literal click on the everyday Start entry.
+
 ## 0.15.8 — native panel measurements and catalog density, 2026-12-03
 
 - Compared full native Plugins and Mod Manager windows, including installed search, instead of comparing only cropped page content. Corrected sidebar row height, typography, section spacing, corners and translucent selection; added independent installed-mod search with Escape and focus restoration. Diagnostics now sits beside Library in the navigation group.

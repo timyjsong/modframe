@@ -18,11 +18,13 @@ Worker fault isolation does not sandbox trusted mod code. Renderer code runs ins
 
 ## Qualified build inputs
 
-- Windows x64 ChatGPT package: `26.1123.13983.0`.
-- `chrome.dll` SHA-256: `57e6afa882db9f4a5389fdb3b1ddc4b74b71b3b849e0a0c1ad23149dcacfb30d`.
-- V8 headers: [15.8.62.31](https://chromium.googlesource.com/v8/v8/+archive/refs/tags/15.8.62.31/include.tar.gz).
-- Header archive SHA-256: `7224445e0b8684bc2b05e722f28c7d41ed2ff135b3670ed340b9e6a580430d66`.
-- Microsoft C++ build tools and Windows SDK. The native package includes V8's license in `THIRD-PARTY-NOTICES.txt`, sourced from the qualified version's [LICENSE](https://github.com/v8/v8/blob/15.8.62.31/LICENSE).
+- Windows x64 ChatGPT package: `26.1201.5006.0`.
+- `chrome.dll` SHA-256: `32b005641307e1feaf17056862d4bf0473694e5facf40b21f98c1d62e6d1e3f2`.
+- V8 headers: [15.8.62.84](https://chromium.googlesource.com/v8/v8/+archive/refs/tags/15.8.62.84/include.tar.gz).
+- Header archive SHA-256: `edac56b3ae2973d3a074eff53c173eb0f03be0396ba3c0029b6c43309653fbe4`.
+- Microsoft C++ build tools and Windows SDK. The native package includes V8's license in `THIRD-PARTY-NOTICES.txt`; see the qualified version's [LICENSE](https://github.com/v8/v8/blob/15.8.62.84/LICENSE).
+
+`qualified-build.json` is the build recipe. Build.ps1 validates its runtime and header hashes and generates the C++ constants; packaging rejects adapters built from a different recipe. Doctor reads the installed recipe rather than assuming the current source checkout describes the installed adapter. Changing a recipe still requires rebuilding and qualifying the actual app in the development profile; it is not an automatic compatibility bypass.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File manager/native/Build.ps1 -HeadersArchive C:\path\to\v8-include.tar.gz

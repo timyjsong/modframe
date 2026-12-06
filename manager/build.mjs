@@ -14,8 +14,27 @@ if (
   process.argv.includes("--native") ||
   process.argv.includes("--native-dev")
 ) {
+  const recipe = await readFile(
+    path.join(root, "manager/native/qualified-build.json"),
+    "utf8",
+  );
+  if (
+    recipe !==
+    (await readFile(
+      path.join(root, "work/native-attach/qualified-build.json"),
+      "utf8",
+    ))
+  )
+    throw Error(
+      "Rebuild the native adapter for the current qualified-build.json before packaging.",
+    );
   await mkdir(native, { recursive: true });
-  for (const file of ["adapter.dll", "attach.exe", "hidden-start.exe"])
+  for (const file of [
+    "adapter.dll",
+    "attach.exe",
+    "hidden-start.exe",
+    "qualified-build.json",
+  ])
     await copyFile(
       path.join(root, "work/native-attach", file),
       path.join(native, file),

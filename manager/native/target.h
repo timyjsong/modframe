@@ -1,4 +1,5 @@
 #pragma once
+#include "qualified-build.h"
 #include <appmodel.h>
 #include <tlhelp32.h>
 #include <winternl.h>
@@ -92,8 +93,7 @@ static bool runtimeMatches(const std::wstring& path) {
             if (BCryptHashData(hash, buffer.data(), bytes, 0) < 0) { ok = false; break; }
         }
         unsigned char digest[32]{};
-        constexpr unsigned char expected[32] = {0x57,0xe6,0xaf,0xa8,0x82,0xdb,0x9f,0x4a,0x53,0x89,0xfd,0xb3,0xb1,0xdd,0xc4,0xb7,0x4b,0x71,0xb3,0xb8,0x49,0xe0,0xa0,0xc1,0xad,0x23,0x14,0x9d,0xca,0xcf,0xb3,0x0d};
-        matched = ok && BCryptFinishHash(hash, digest, sizeof(digest), 0) >= 0 && memcmp(digest, expected, sizeof(digest)) == 0;
+        matched = ok && BCryptFinishHash(hash, digest, sizeof(digest), 0) >= 0 && memcmp(digest, qualified::runtimeSha256, sizeof(digest)) == 0;
     }
     if (hash) BCryptDestroyHash(hash);
     if (algorithm) BCryptCloseAlgorithmProvider(algorithm, 0);
@@ -124,7 +124,7 @@ static int describe(DWORD pid, bool output = true) {
     wchar_t package[512]{};
     UINT32 packageLength = 512;
     if (GetPackageFullName(process.value, &packageLength, package) != ERROR_SUCCESS ||
-        wcscmp(package, L"OpenAI.Codex_26.1123.13983.0_x64__2p2nqsd0c76g0") != 0) return 12;
+        wcscmp(package, qualified::packageName) != 0) return 12;
     wchar_t image[32768]{};
     DWORD imageLength = 32768;
     if (!QueryFullProcessImageNameW(process.value, 0, image, &imageLength)) return 13;
@@ -134,7 +134,7 @@ static int describe(DWORD pid, bool output = true) {
     if (!runtimeMatches(executable.substr(0, separator + 1) + L"chrome.dll")) return 15;
     DWORD thread = mainThread(pid);
     if (!thread) return 16;
-    if (output) printf("{\"pid\":%lu,\"thread\":%lu,\"packageVersion\":\"26.1123.13983.0\"}\n", pid, thread);
+    if (output) printf("{\"pid\":%lu,\"thread\":%lu,\"packageVersion\":\"%s\"}\n", pid, thread, qualified::packageVersion);
     return 0;
 }
 static int describeOwner(DWORD pid) {

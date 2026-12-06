@@ -8,7 +8,7 @@ function Get-ChatGptTools {
     $cli = Join-Path $resources 'codex.exe'
     $node = Join-Path $resources 'cua_node/bin/node.exe'
     if (!(Test-Path -LiteralPath $cli -PathType Leaf)) { throw 'This ChatGPT installation does not expose the plugin command. No app files have been changed.' }
-    if ($CliOnly) { return [pscustomobject]@{cli=$cli;packageVersion=[string]$package.Version} }
+    if ($CliOnly) { return [pscustomobject]@{cli=$cli;packageVersion=[string]$package.Version;runtime=(Join-Path $package.InstallLocation 'app/chrome.dll')} }
     if (!(Test-Path -LiteralPath $node -PathType Leaf)) {
         $command = Get-Command node.exe -ErrorAction SilentlyContinue
         if (!$command) { throw 'A compatible Node.js runtime was not found. Install Node.js 22 or later, then run this installer again.' }

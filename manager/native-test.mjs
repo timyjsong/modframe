@@ -156,7 +156,12 @@ child.stderr.on("data", (chunk) => {
 child.on("error", (error) => {
   launchError = error;
 });
-const exited = new Promise((resolve) => child.once("close", resolve));
+// A crash reporter can inherit stderr and keep "close" pending after the
+// owned app exits. Process lifetime, not inherited pipe lifetime, owns cleanup.
+const exited = new Promise((resolve) => {
+  child.once("exit", resolve);
+  child.once("error", resolve);
+});
 let browser,
   session,
   guest,
@@ -204,7 +209,7 @@ try {
     let runtimeStarted;
     if (observeStartup) {
       runtimeStarted = false;
-      const deadline = Date.now() + (requireActivation ? 100000 : 25000);
+      const deadline = Date.now() + (requireActivation ? 160000 : 25000);
       while (Date.now() < deadline) {
         let client;
         try {
@@ -396,12 +401,22 @@ try {
           fixtureId: chatFixture.id,
           keepInstalled: true,
           beforeDetails: async () => {
-            await until(async () => {
-              const record = await readOptional(
-                path.join(dataRoot, `native-ui-status-${child.pid}.json`),
-              );
-              return record && JSON.parse(record).connected;
-            }, "automatic native attachment");
+            await until(
+              async () => {
+                const record = await readOptional(
+                  path.join(dataRoot, `activation-${child.pid}.json`),
+                );
+                if (!record) return false;
+                const activation = JSON.parse(record);
+                if (!activation.active) throw Error(activation.error);
+                // The event helper authenticates the new service before it
+                // reports success; the native UI connects before that service
+                // publishes its descriptor and is not itself a ready signal.
+                return true;
+              },
+              "automatic native attachment",
+              120000,
+            );
             const runtime = await connectService(dataRoot, child.pid);
             try {
               await runtime.refresh();
@@ -642,6 +657,7 @@ try {
     }
   }
 } catch (error) {
+  console.error(error.stack || error.message);
   await mkdir(path.join(root, "diagnostics"), { recursive: true });
   await writeFile(
     path.join(root, "diagnostics/native-test-launch.log"),
@@ -680,6 +696,7 @@ try {
     if (child.exitCode === null) child.kill();
   }
   await exited;
+  child.stderr.destroy();
   await removeSidebarControl?.();
   await chatFixture?.remove();
 }
