@@ -323,6 +323,14 @@ export async function auditDashboard(page, openGuest, output) {
       await guest.screenshot(),
     );
     await guest.click("#diagnostics");
+    const connectionHealth = await guest.inspect(() => ({
+      title: document.querySelector("#host-title").textContent,
+      testedBuild: document.querySelector("#host-build").textContent,
+      noticeHidden: document.querySelector("#health-notice").hidden,
+    }));
+    assert.equal(connectionHealth.title, "Connected to ChatGPT");
+    assert.match(connectionHealth.testedBuild, /Tested ChatGPT Windows build:/);
+    assert.equal(connectionHealth.noticeHidden, true);
     await writeFile(
       path.join(output, "manager-diagnostics.png"),
       await guest.screenshot(),

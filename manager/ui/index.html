@@ -274,6 +274,33 @@
       #doctor {
         max-width: 680px;
       }
+      #health-notice {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--color-background-secondary, var(--hover));
+      }
+      #health-notice > div {
+        flex: 1 1 260px;
+        min-width: 0;
+      }
+      #health-notice p {
+        margin: 4px 0 0;
+        color: var(--sub);
+      }
+      #health-notice p,
+      #host-health p {
+        overflow-wrap: anywhere;
+      }
+      #host-build {
+        color: var(--sub);
+        font-size: 12px;
+      }
       #doctor,
       #manager-settings-panel,
       #catalog {
@@ -687,6 +714,13 @@
             </button>
           </div>
         </header>
+        <aside id="health-notice" role="status" hidden>
+          <div>
+            <strong id="health-title"></strong>
+            <p id="health-detail"></p>
+          </div>
+          <button id="view-diagnostics">View diagnostics</button>
+        </aside>
         <section id="catalog">
           <h2 id="heading">Available mods</h2>
           <ul id="mods" aria-labelledby="heading"></ul>
@@ -695,6 +729,13 @@
         <section id="doctor" hidden>
           <p id="doctor-summary"></p>
           <h3>Host connection</h3>
+          <div id="host-health" hidden>
+            <strong id="host-title"></strong>
+            <p id="host-detail"></p>
+            <p id="host-action"></p>
+            <p id="host-affected"></p>
+            <p id="host-build"></p>
+          </div>
           <p id="capabilities"></p>
           <h3>Mod health</h3>
           <p id="healthy">No mod errors detected.</p>

@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { Console } from "node:console";
 import { createManager, VERSION } from "./runtime.mjs";
@@ -9,6 +9,7 @@ import { writeJson, childPath } from "./files.mjs";
 import { bindInstallation, requestRemoval } from "./installation.mjs";
 import template from "./ui/index.html";
 import { attachNativeHost } from "./native-host.mjs";
+import { hostHealth } from "./host-health.mjs";
 
 async function main() {
   // stdout belongs exclusively to the MCP transport, including during mod activation.
@@ -20,10 +21,14 @@ async function main() {
   if (!dataRoot || !path.isAbsolute(dataRoot))
     throw Error("The plugin data directory is unavailable.");
   const installation = bindInstallation(dataRoot);
-  let manager;
+  let manager, attachmentFailure;
+  const nativeIncluded = existsSync(
+    path.join(__dirname, "../native/adapter.dll"),
+  );
   try {
     manager = await attachNativeHost(__dirname, dataRoot);
   } catch (error) {
+    attachmentFailure = error;
     writeJson(childPath(dataRoot, "native-attach-error.json"), {
       startedAt: new Date().toISOString(),
       error: error.message,
@@ -52,7 +57,16 @@ async function main() {
   const appOnly = { ui: { visibility: ["app"] } };
   const result = (data) => ({
     content: [],
-    structuredContent: { ...data, canUninstallManager: !!installation },
+    structuredContent: {
+      ...data,
+      canUninstallManager: !!installation,
+      ...(data.mods && {
+        hostHealth: hostHealth(data, {
+          nativeIncluded,
+          failure: attachmentFailure,
+        }),
+      }),
+    },
   });
   function tool(
     name,

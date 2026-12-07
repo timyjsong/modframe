@@ -1,5 +1,14 @@
 # Mod Manager changes
 
+## 0.16.0 development — connection health, 2026-12-07
+
+- Recorded the ordered feature roadmap and the user's confirmation that everyday 0.15.10 works after the ChatGPT update. AI repair is a later milestone after actionable failure reporting, native page parity, Rail Pins acceptance and easier package management.
+- Added structured native connection health to dashboard responses, including actionable compatibility/profile/timeout guidance, the tested app build and the enabled mods affected. Raw helper commands, paths and stale diagnostic files do not supply this report. A live connected snapshot supersedes earlier attachment failures.
+- Added a contextual notice and Diagnostics details using existing host theme tokens. Disabling an affected mod clears its notice without affecting other mods. A host-blocked mod directs the user to connection recovery instead of a mod retry that cannot reconnect the host. Failed refreshes explicitly label retained status as stale; Diagnostics refresh reads status without refreshing the library or restarting mods.
+- Native compatibility checks, attachment behavior, launch registration and mod data formats are unchanged. The error wrapper preserves a machine-readable failure code and the existing startup deadline reports a distinct timeout code.
+- Validation: all 25 platform checks passed, including structured failure reporting, independent controls, stale-status recovery and notice layout in light/dark themes at 320, 760 and 1200px. The installed headless native dashboard audit passed on ChatGPT `26.1201.5006.0`, including the new connected status and tested-build display. Failure codes were exercised in synthetic tests; no incompatible DLL was injected into the native app.
+- Development deployment: installed 0.16.0 and hash-verified all 18 packaged files. Verified prior-code checkpoint: `0.15.10-20261207-103331`. Removed the development activation task after the audit. The everyday app process/start time and 0.15.10 installation remain unchanged; no everyday restart is required. No remote publication or master promotion is included.
+
 ## 0.15.10 — ChatGPT update compatibility, 2026-12-06
 
 - Rebuilt the native adapter for ChatGPT Windows `26.1201.5006.0` and V8 `15.8.62.84`, using the verified official header archive. Exact package, runtime hash and V8 checks remain enforced.

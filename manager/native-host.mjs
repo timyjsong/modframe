@@ -17,7 +17,9 @@ export function explainAttachmentFailure(error) {
     18: `A compatible ChatGPT owner could not be found. This adapter supports ${qualified.packageVersion}. Check Doctor for app compatibility, or quit and reopen ChatGPT after installing an update.`,
   };
   return messages[error.code]
-    ? new Error(messages[error.code], { cause: error })
+    ? Object.assign(new Error(messages[error.code], { cause: error }), {
+        code: error.code,
+      })
     : error;
 }
 
@@ -98,5 +100,7 @@ export async function attachNativeHost(directory, dataRoot, appPid) {
     }
     await delay(100);
   }
-  throw Error("The native host did not become ready.");
+  throw Object.assign(Error("The native host did not become ready."), {
+    code: "NATIVE_START_TIMEOUT",
+  });
 }

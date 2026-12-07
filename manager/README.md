@@ -98,6 +98,8 @@ node manager/cli.mjs doctor --development
 
 Doctor checks saved state, package integrity, settings and backend-process presence without importing mod code or uploading data. The plugin's Diagnostics tab provides live activation results. Corrupt state is reported and preserved. This release does not include AI repair or automated PR creation.
 
+The dashboard also reports native-integration health from its current connection attempt. It distinguishes a compatible connection, a build without native integration, a rejected host build, a profile/restart condition and a startup timeout. It shows the adapter's tested ChatGPT build, not an inferred installed version. Affected enabled mods receive a notice linking to Diagnostics; disabled and unrelated mods remain independently manageable. Refresh on Diagnostics only reads status. If status cannot be read, the UI labels its retained values as stale. These checks do not launch a repair, reconnect the adapter or weaken its compatibility guards.
+
 Development deployment snapshots are stored outside source control under `work/platform-snapshots`. Reinstalling a previous plugin build must preserve its `PLUGIN_DATA` directory. Do not restore historical mod data when rolling back code.
 
 ## Windows distribution and removal

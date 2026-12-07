@@ -14,7 +14,8 @@ export function dashboard(call) {
     tab = "library",
     configuring = false,
     opener = ".entry",
-    busy = false;
+    busy = false,
+    stale = false;
   dialog.addEventListener("close", () => {
     const row = [
       ...byId(opener === ".installed-mod" ? "installed-mods" : "mods").children,
@@ -78,7 +79,12 @@ export function dashboard(call) {
       `Version ${mod.version} · ${statuses[mod.status]}`;
     byId("description").textContent = mod.details ?? mod.description;
     byId("description").hidden = configuring;
-    byId("mod-warning").textContent = mod.error || mod.unavailable || "";
+    const hostBlocked =
+      mod.status === "blocked" &&
+      state.hostHealth?.affectedMods.includes(mod.id);
+    byId("mod-warning").textContent = hostBlocked
+      ? `${state.hostHealth.detail} ${state.hostHealth.nextAction}`
+      : mod.error || mod.unavailable || "";
     byId("preferences").hidden = !configuring;
     byId("enabled").checked = mod.enabled;
     byId("enabled").setAttribute("aria-label", "Enable " + mod.name);
@@ -100,7 +106,8 @@ export function dashboard(call) {
     byId("retry").hidden =
       !mod.installed ||
       !mod.enabled ||
-      !["error", "blocked"].includes(mod.status);
+      !["error", "blocked"].includes(mod.status) ||
+      hostBlocked;
     byId("retained-data").hidden = !mod.installed || configuring;
     byId("trust-note").hidden = mod.installed || configuring;
   }
@@ -241,6 +248,7 @@ export function dashboard(call) {
       : tab === "installed"
         ? "You haven’t installed any mods yet."
         : "Your local library is empty. Add a mod package, then refresh.";
+    renderHealth();
     byId("doctor-summary").textContent =
       `Mod Manager ${state.version} · Mod API ${state.apiVersion}`;
     byId("capabilities").textContent = state.capabilities.length
@@ -262,10 +270,48 @@ export function dashboard(call) {
     document.documentElement.dataset.managerReady = "true";
     if (dialog.open) renderDetails();
   }
+  function renderHealth() {
+    const health = state.hostHealth;
+    byId("host-health").hidden = !health;
+    if (health) {
+      byId("host-title").textContent = health.title;
+      byId("host-detail").textContent = health.detail;
+      byId("host-action").textContent = health.nextAction;
+      byId("host-action").hidden = !health.nextAction;
+      byId("host-build").textContent = health.testedAppVersion
+        ? `Tested ChatGPT Windows build: ${health.testedAppVersion}`
+        : "";
+      byId("host-build").hidden = !health.testedAppVersion;
+      const affected = state.mods
+        .filter((mod) => health.affectedMods.includes(mod.id))
+        .map((mod) => mod.name);
+      byId("host-affected").textContent = affected.length
+        ? `Affected enabled mods: ${affected.join(", ")}.`
+        : "";
+      byId("host-affected").hidden = !affected.length;
+    }
+    byId("host-health").hidden = stale || !health;
+    byId("capabilities").hidden = stale;
+    byId("healthy").textContent = stale
+      ? "Current mod health could not be checked. The mod list shows the last known state."
+      : "No mod errors detected.";
+    const showNotice =
+      stale ||
+      (health?.affectedMods.length > 0 &&
+        ["library", "installed"].includes(tab));
+    byId("health-notice").hidden = !showNotice;
+    byId("health-title").textContent = stale
+      ? "Status could not be refreshed"
+      : (health?.title ?? "");
+    byId("health-detail").textContent = stale
+      ? "The information below is the last known state. Try Refresh to check again."
+      : (health?.detail ?? "");
+    byId("view-diagnostics").hidden = tab === "diagnostics";
+  }
   async function change(tool, args, success) {
     if (busy) return;
     busy = true;
-    if (tool === "refresh_library")
+    if (["refresh_library", "list_mods"].includes(tool))
       byId("refresh").setAttribute("aria-busy", "true");
     const output = byId(dialog.open ? "dialog-status" : "dashboard-status");
     const focus = document.activeElement;
@@ -274,15 +320,17 @@ export function dashboard(call) {
     });
     try {
       state = await call(tool, args);
+      stale = false;
       render();
       output.textContent = success;
     } catch (error) {
       try {
         state = await call("list_mods");
-        render();
+        stale = false;
       } catch {
-        /* Keep the last known catalog if disconnected. */
+        stale = true;
       }
+      render();
       output.textContent = error.message;
     } finally {
       busy = false;
@@ -294,23 +342,28 @@ export function dashboard(call) {
       if (focus?.isConnected && !focus.hidden) focus.focus();
     }
   }
+  function navigate(name, focusHeading = false) {
+    tab = name;
+    byId("dashboard-status").textContent = "";
+    render();
+    const narrow = matchMedia("(max-width: 800px)").matches;
+    if (narrow) {
+      document.querySelector(".sidebar").classList.remove("expanded");
+      byId("sidebar-toggle").setAttribute("aria-expanded", "false");
+    }
+    if (narrow || focusHeading) {
+      byId("page-title").setAttribute("tabindex", "-1");
+      byId("page-title").focus();
+    }
+  }
+  byId("view-diagnostics").onclick = () => navigate("diagnostics", true);
   for (const name of [
     "library",
     "installed",
     "diagnostics",
     "manager-settings",
   ])
-    byId(name).onclick = () => {
-      tab = name;
-      byId("dashboard-status").textContent = "";
-      render();
-      if (matchMedia("(max-width: 800px)").matches) {
-        document.querySelector(".sidebar").classList.remove("expanded");
-        byId("sidebar-toggle").setAttribute("aria-expanded", "false");
-        byId("page-title").setAttribute("tabindex", "-1");
-        byId("page-title").focus();
-      }
-    };
+    byId(name).onclick = () => navigate(name);
   byId("search").oninput = render;
   function toggleInstalledSearch(visible) {
     byId("installed-search-field").hidden = !visible;
@@ -378,7 +431,9 @@ export function dashboard(call) {
     renderDetails();
   };
   byId("refresh").onclick = () =>
-    change("refresh_library", {}, "Library refreshed.");
+    tab === "diagnostics"
+      ? change("list_mods", {}, "Status refreshed.")
+      : change("refresh_library", {}, "Library refreshed.");
   byId("install").onclick = () => {
     const installed = state.mods.find((mod) => mod.id === selected).installed;
     return change(

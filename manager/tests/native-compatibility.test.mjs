@@ -12,6 +12,7 @@ test("native compatibility failures identify recovery without exposing the helpe
   assert.match(explained.message, /Saved mod data is preserved/);
   assert.doesNotMatch(explained.message, /private-path|123/);
   assert.equal(explained.cause, failure);
+  assert.equal(explained.code, 12);
   assert.match(
     explainAttachmentFailure({ code: 14 }).message,
     /Quit and reopen/,

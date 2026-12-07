@@ -55,4 +55,6 @@ The installer snapshots the previous development build and preserves data. The n
 
 Local mods are trusted Node code, not sandboxed third-party applications. The current Library contains packages on the user's device. A hosted marketplace, community publishing and AI-assisted repairs are future milestones.
 
+See the [ordered roadmap](docs/roadmap.md) for current priorities, completion checks and ideas under consideration.
+
 See the [requirements](docs/requirements.md), [release notes](manager/CHANGELOG.md), and [native launch investigation](docs/windows-launch-and-updates.md). Earlier Rail Pins source and tests remain available under `mods/`, `framework/` and `experiments/native-rail/`; they are not included in the platform build. `npm run test:rail-prototype` runs those historical checks separately.

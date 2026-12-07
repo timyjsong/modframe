@@ -73,11 +73,15 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
     arguments: { id: "activation-counter" },
   });
   assert.equal(response.structuredContent.mods[0].status, "active");
+  assert.equal(response.structuredContent.hostHealth.code, "not-included");
+  assert.deepEqual(response.structuredContent.hostHealth.affectedMods, []);
+  assert.equal(response.structuredContent.hostHealth.testedAppVersion, null);
   const disabled = await client.callTool({
     name: "set_mod_enabled",
     arguments: { id: "activation-counter", enabled: false },
   });
   assert.equal(disabled.structuredContent.mods[0].status, "disabled");
+  assert.equal(disabled.structuredContent.hostHealth.code, "not-included");
   const resource = await client.readResource({
     uri: entries[0]._meta.ui.resourceUri,
   });
