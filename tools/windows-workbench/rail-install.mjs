@@ -171,6 +171,27 @@ export async function verifyInstall(
   const row = (name) => rows.and(page.getByRole('group', { name, exact: true }));
   const view = page.locator('webview[title="Mod Manager"]');
   const detailsSelector = platform ? '[aria-label="View Rail Pins details"]' : '#mods .entry';
+  async function openDetails(ui) {
+    await ui.click(detailsSelector);
+    if (platform) {
+      await until(
+        () => ui.inspect(() =>
+          !document.querySelector('#details').hidden &&
+          document.querySelector('#mod-name').textContent === 'Rail Pins',
+        ),
+        'Rail Pins detail navigation did not finish.',
+      );
+    }
+  }
+  async function closeDetails(ui) {
+    await ui.click('#close');
+    if (platform) {
+      await until(
+        () => ui.inspect(() => document.querySelector('#details').hidden),
+        'The return to Library did not finish.',
+      );
+    }
+  }
 
   async function explore() {
     const entries = page.locator('[data-explore-row]');
@@ -198,7 +219,7 @@ export async function verifyInstall(
           'Library did not refresh.',
         );
       }
-      await ui.click(detailsSelector);
+      await openDetails(ui);
       return ui;
     } catch (error) {
       ui.close();
@@ -247,8 +268,8 @@ export async function verifyInstall(
     if (installed) {
       await ui.click('#settings');
       enabled = await ui.checked('#enabled');
-      await ui.click('#close');
-      await ui.click(detailsSelector);
+      await closeDetails(ui);
+      await openDetails(ui);
       await install(ui, false);
     }
     await section.waitFor({ state: 'detached' });
@@ -256,7 +277,7 @@ export async function verifyInstall(
     await ui.click('#settings');
     enabled ??= await ui.checked('#enabled');
     if (!enabled) await enable(ui);
-    await ui.click('#close');
+    await closeDetails(ui);
     ui.close();
     ui = undefined;
     await leaveManager();
@@ -385,7 +406,7 @@ export async function verifyInstall(
     assert.ok((await saved()).includes(key));
     await enable(ui);
     await pin.waitFor();
-    await ui.click('#close');
+    await closeDetails(ui);
     ui.close();
     ui = undefined;
     await leaveManager();
@@ -417,8 +438,8 @@ export async function verifyInstall(
         if ((await restore.text('#install')) === 'Uninstall' && enabled !== undefined) {
           await restore.click('#settings');
           if ((await restore.checked('#enabled')) !== enabled) await enable(restore);
-          await restore.click('#close');
-          await restore.click(detailsSelector);
+          await closeDetails(restore);
+          await openDetails(restore);
         }
         if (!installed && (await restore.text('#install')) === 'Uninstall')
           await install(restore, false);

@@ -425,6 +425,18 @@ try {
               );
               if (!counter?.installed)
                 await runtime.install("activation-counter");
+              // This check exercises live mod independence, not background-mod
+              // cold-start timing. Report and recover the fixture's known
+              // startup timeout before taking its activation-count baseline.
+              else if (
+                counter.status === "error" &&
+                counter.error === "Mod activation timed out."
+              ) {
+                console.log(
+                  "Counter fixture timed out during cold startup; retrying before the live independence check.",
+                );
+                await runtime.setEnabled("activation-counter", true);
+              }
               assert.equal(
                 (await runtime.snapshot()).mods.find(
                   (mod) => mod.id === "activation-counter",

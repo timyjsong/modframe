@@ -130,7 +130,7 @@ test(
       .locator("#dialog-status")
       .filter({ hasText: "Preference saved." })
       .waitFor();
-    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
     assert.equal(await page.locator("#health-notice").isVisible(), false);
     assert.equal(state.mods[1].enabled, true);
     assert.equal(state.mods[1].status, "active");

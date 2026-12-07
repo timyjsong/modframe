@@ -25,6 +25,10 @@ This slice does not add an updater, AI chat launch, background watcher or automa
 
 **Implemented in development 0.16.0:** all 25 platform checks and the installed native dashboard audit passed. The native check confirms connected status; synthetic failure cases cover incompatible builds, profile/restart conditions, timeouts and unavailable connections. This completes the first slice, not the entire recovery/update area. See the [release record](../manager/CHANGELOG.md) for the verified rollback checkpoint.
 
+## Native page experience
+
+Development 0.17.8 implements item 2's native controls and navigation: the actual contextual sidebar, installed search, preserved expand/collapse preferences, no floating chat, full mod-detail/settings pages, breadcrumbs and native Back/Forward. The dashboard keeps its embedded navigation as a fallback. Private host knowledge is confined to the qualified page adapter; this does not change the public mod API or Rail Pins behavior. The [release record](../manager/CHANGELOG.md) tracks validation and the separate everyday rollout. An intermittent mod cold-start timeout discovered during testing is recorded in the backlog and must be resolved before everyday rollout; it is not presented as fixed by this UI work.
+
 ## Additional ideas to revisit
 
 - Per-mod reset/export/import of settings and data, with a clear distinction from code rollback.

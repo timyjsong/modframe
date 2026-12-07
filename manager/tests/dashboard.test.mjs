@@ -72,7 +72,7 @@ test(
         .getByRole("button", { name: "View " + name + " details", exact: true })
         .click();
     const done = () =>
-      page.getByRole("button", { name: "Done", exact: true }).click();
+      page.getByRole("button", { name: "Back to mods", exact: true }).click();
     const status = () => page.locator("#dialog-status");
     await open("Background Pulse");
     await page.getByRole("button", { name: "Install", exact: true }).click();

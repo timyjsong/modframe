@@ -1,8 +1,10 @@
 # Dashboard visual checks
 
-The reference is the actual native Plugins page on ChatGPT Windows `26.1123.13983.0`. Compare full windows as well as dashboard content: a guest-only screenshot hides important host-layout differences. Mod Manager's panel is still inside the plugin guest; it is not the native contextual sidebar.
+The current development reference is the actual native Plugins page on ChatGPT Windows `26.1201.5006.0`. Compare full windows as well as dashboard content: a guest-only screenshot hides important host-layout differences. With the qualified page adapter connected, the sidebar is the native contextual sidebar and the duplicate guest panel is hidden. The guest panel remains the fallback for a plugin-only installation.
 
-## Full-window comparison, December 3
+The December 7 implementation replaces detail dialogs with full pages and a return breadcrumb. Native Back/Forward tracks these pages. The adapter uses the actual native sidebar header, search, groups and rows rather than copying their measured CSS. Both sidebar states, cleanup and absence of both host floating-chat forms are checked separately from guest layout tests. Native captures await navigation completion before recording details or settings.
+
+## Historical full-window comparison, December 3
 
 | Difference                                                                                      | Correction or remaining limit                                                                                                                                                                                               |
 | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,9 +17,11 @@ The reference is the actual native Plugins page on ChatGPT Windows `26.1123.1398
 | Native sidebar toggle and floating chat differ                                                  | Still unresolved; see the native navigation and page-controls investigations. The local narrow-window navigation menu is not the native sidebar toggle.                                                                     |
 | Installed items use a generic mod icon                                                          | Current package metadata has no per-mod artwork contract. Do not imply native plugin artwork is available for arbitrary mods.                                                                                               |
 
-Installed-item navigation also differs: native Plugins opens a full details page with breadcrumbs and keeps the sidebar item selected. Mod Manager still opens a dialog and restores focus on dismissal. That interaction is functional, but it does not reproduce the native page-navigation model.
+Installed-item navigation also differed at that checkpoint: native Plugins opened a full details page with breadcrumbs and kept the sidebar item selected. Mod Manager opened a dialog and restored focus on dismissal. The December 7 development implementation replaces that interaction with full pages.
 
 The manager-specific Library, Diagnostics and settings remain real platform functions. Native Public/Personal filters, host selection and Add actions are not copied as nonfunctional controls.
+
+The following checklist records the December 3 guest-only audit. The current native checks additionally cover full-page details, native history, the contextual sidebar and cleanup described above.
 
 1. **Library and Installed — corrected.** The original row hover surface touched the icon and text, and text-based action glyphs sat below their button centers. Rows now have balanced padding; SVG action glyphs match the native Plugins controls and remain centered independently of fonts. Long descriptions truncate on one line, with full descriptions available in details and tooltips.
 2. **Window sizes and themes — checked.** Automated geometry checks cover light and dark themes at 320, 580, 760, 1024 and 1280 CSS pixels. A 288px guest panel lists installed mods beside the catalog. In narrow windows its navigation becomes an expandable menu; this differs from the native contextual sidebar. Long metadata stays inside its row. The installed plugin is also inspected in its native guest view.

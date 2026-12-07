@@ -1,6 +1,13 @@
 export function dashboard(call) {
+  let nativeNavigate = null,
+    applyingNavigation = false,
+    detailsOpen = false;
+  const subscribers = new Set();
+  const publish = () => {
+    for (const listener of subscribers) listener();
+  };
   const byId = (id) => document.getElementById(id);
-  const dialog = byId("details");
+  const details = byId("details");
   byId("library").prepend(byId("mod-icon").content.cloneNode(true));
   byId("diagnostics").prepend(byId("diagnostics-icon").content.cloneNode(true));
   byId("installed-search-toggle").append(
@@ -16,7 +23,7 @@ export function dashboard(call) {
     opener = ".entry",
     busy = false,
     stale = false;
-  dialog.addEventListener("close", () => {
+  function restoreFocus() {
     const row = [
       ...byId(opener === ".installed-mod" ? "installed-mods" : "mods").children,
     ].find((row) => row.dataset.modId === selected);
@@ -26,7 +33,14 @@ export function dashboard(call) {
     byId("installed-mods")
       .querySelectorAll("button")
       .forEach((button) => button.setAttribute("aria-expanded", "false"));
-  });
+  }
+  function closeDetails() {
+    if (nativeNavigate && !applyingNavigation)
+      return nativeNavigate({ page: tab });
+    detailsOpen = false;
+    render();
+    restoreFocus();
+  }
   const statuses = {
     available: "Available",
     active: "Active",
@@ -71,7 +85,7 @@ export function dashboard(call) {
   function renderDetails() {
     const mod = state.mods.find((item) => item.id === selected);
     if (!mod) {
-      dialog.close();
+      closeDetails();
       return;
     }
     byId("mod-name").textContent = mod.name + (configuring ? " settings" : "");
@@ -112,12 +126,15 @@ export function dashboard(call) {
     byId("trust-note").hidden = mod.installed || configuring;
   }
   function open(id, settings = false, source = ".entry") {
+    if (nativeNavigate && !applyingNavigation)
+      return nativeNavigate({ page: tab, mod: id, settings });
     selected = id;
     configuring = settings;
     opener = source;
     byId("dialog-status").textContent = "";
-    renderDetails();
-    dialog.showModal();
+    detailsOpen = true;
+    render();
+    byId("mod-name").focus();
     byId("installed-mods")
       .querySelectorAll("button")
       .forEach((button) =>
@@ -161,10 +178,9 @@ export function dashboard(call) {
           const button = document.createElement("button");
           button.className = "installed-mod";
           button.setAttribute("aria-label", "Open " + mod.name + " details");
-          button.setAttribute("aria-haspopup", "dialog");
           button.setAttribute(
             "aria-expanded",
-            String(dialog.open && selected === mod.id),
+            String(detailsOpen && selected === mod.id),
           );
           button.title = mod.name + " · " + statuses[mod.status];
           button.append(byId("mod-icon").content.cloneNode(true));
@@ -268,7 +284,20 @@ export function dashboard(call) {
     );
     byId("healthy").hidden = byId("issues").childElementCount > 0;
     document.documentElement.dataset.managerReady = "true";
-    if (dialog.open) renderDetails();
+    if (detailsOpen) renderDetails();
+    details.hidden = !detailsOpen;
+    document.querySelector("main > header").hidden = detailsOpen;
+    if (detailsOpen)
+      for (const id of [
+        "catalog",
+        "doctor",
+        "manager-settings-panel",
+        "health-notice",
+        "dashboard-status",
+      ])
+        byId(id).hidden = true;
+    else byId("dashboard-status").hidden = false;
+    publish();
   }
   function renderHealth() {
     const health = state.hostHealth;
@@ -313,7 +342,7 @@ export function dashboard(call) {
     busy = true;
     if (["refresh_library", "list_mods"].includes(tool))
       byId("refresh").setAttribute("aria-busy", "true");
-    const output = byId(dialog.open ? "dialog-status" : "dashboard-status");
+    const output = byId(detailsOpen ? "dialog-status" : "dashboard-status");
     const focus = document.activeElement;
     document.querySelectorAll("button,input,select").forEach((el) => {
       el.disabled = true;
@@ -343,6 +372,9 @@ export function dashboard(call) {
     }
   }
   function navigate(name, focusHeading = false) {
+    if (nativeNavigate && !applyingNavigation)
+      return nativeNavigate({ page: name });
+    detailsOpen = false;
     tab = name;
     byId("dashboard-status").textContent = "";
     render();
@@ -422,14 +454,9 @@ export function dashboard(call) {
   removal.addEventListener("cancel", (event) => {
     if (busy) event.preventDefault();
   });
-  byId("close").onclick = () => dialog.close();
-  dialog.addEventListener("cancel", (event) => {
-    if (busy) event.preventDefault();
-  });
-  byId("settings").onclick = () => {
-    configuring = true;
-    renderDetails();
-  };
+  byId("close").onclick = () => closeDetails();
+
+  byId("settings").onclick = () => open(selected, true);
   byId("refresh").onclick = () =>
     tab === "diagnostics"
       ? change("list_mods", {}, "Status refreshed.")
@@ -478,6 +505,49 @@ export function dashboard(call) {
     );
   };
   return {
+    model: () => ({
+      installed: (state?.mods ?? [])
+        .filter((mod) => mod.installed)
+        .map(({ id, name }) => ({ id, name })),
+    }),
+    subscribe(listener) {
+      subscribers.add(listener);
+      return () => subscribers.delete(listener);
+    },
+    connectNavigation(handler) {
+      nativeNavigate = handler;
+      document.documentElement.toggleAttribute(
+        "data-native-navigation",
+        !!handler,
+      );
+    },
+    navigate(value) {
+      if (
+        !state ||
+        !["library", "installed", "diagnostics", "manager-settings"].includes(
+          value.page,
+        )
+      )
+        return;
+      if (
+        tab === value.page &&
+        detailsOpen === !!value.mod &&
+        (!value.mod ||
+          (selected === value.mod && configuring === !!value.settings))
+      )
+        return;
+      const restore =
+        detailsOpen && !value.mod && details.contains(document.activeElement);
+      applyingNavigation = true;
+      try {
+        navigate(value.page);
+        if (value.mod && state.mods.some((mod) => mod.id === value.mod))
+          open(value.mod, !!value.settings);
+        if (restore) restoreFocus();
+      } finally {
+        applyingNavigation = false;
+      }
+    },
     load: async () => {
       state = await call("list_mods");
       render();

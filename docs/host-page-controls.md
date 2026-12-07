@@ -1,5 +1,17 @@
 # Native Plugins page controls
 
+## Development implementation, December 7
+
+The qualified native adapter now owns the surrounding Mod Manager page controls in `manager/native-page.mjs`. It reuses the host's contextual navigation, rows, installed search, sidebar state and router. The dashboard remains an MCP guest and mod lifecycle remains in the separate runtime. No Rail Pins code is involved in this integration.
+
+The adapter suppresses the host floating chat and its restore button only for Mod Manager's exact route and plugin identity. A narrow MessageChannel carries installed-mod labels and navigation between the guest and the native sidebar. Page and mod selections use the host router, so its Back/Forward controls work within the destination's existing history. Mod details and settings are pages, with a return breadcrumb; they are no longer modal dialogs.
+
+Two page-scoped styles remove the empty toolbar inset that the global plugin wrapper otherwise reserves. They exist only while Mod Manager is the active route and are removed on navigation or teardown. They adjust presentation in the existing native surface; sidebar preferences and history still come from the host. The full-window audit compares the resulting heading position with native Plugins.
+
+This uses private host contracts, not a newly available public plugin API. The existing exact package/runtime guard still applies. Module/component contracts are checked before installing hooks, incomplete setup unwinds, and teardown restores original bindings and invalidates cached readers. A sidebar rendering error disables this page integration. The guest retains independent embedded navigation when the adapter is unavailable; diagnostics and removal remain accessible.
+
+These changes are development-only. They do not change the original Start entry, Windows activation registration, native binaries, updater or saved mod data. The historical observations below explain why guest CSS alone was insufficient; they are not the status of the development implementation. Release-specific verification is recorded in [the changelog](../manager/CHANGELOG.md).
+
 ## Required behavior
 
 Mod Manager uses the built-in Plugins page as its reference for the surrounding native controls, not merely its card layout. Its Library, Installed, settings and diagnostics pages must have no floating chat button or composer. The native sidebar and toggle remain the intended behavior; the user previously deferred that specific missing control. The floating chat has not been deferred.
@@ -20,6 +32,6 @@ The current [OpenAI global-entrypoint schema](https://github.com/openai/mcp-exte
 
 `npm run test:native:navigation` now checks floating-chat surfaces and restore buttons in addition to sidebar state and history. It compares the native Plugins page with Mod Manager from both sidebar states, then returns Home and restores the original sidebar preference. Reports contain booleans, not chat text, and remain outside the repository.
 
-An absent restore button alone does not count as success: the expanded floating composer may be present instead. Both the button and the host chat surface must be absent. The current manager check has four failures: missing sidebar controls in two states and unwanted floating chat in two states.
+An absent restore button alone does not count as success: the expanded floating composer may be present instead. Both the button and the host chat surface must be absent. The December 3 baseline had four failures: missing sidebar controls in two states and unwanted floating chat in two states.
 
-This investigation changes test coverage and requirements only. It does not remove the chat control, modify the installed runtime, or claim Plugins-page parity. Production and development remain on 0.11.0.
+The December 3 investigation changed test coverage and requirements only. It did not remove the chat control; both installations were then 0.11.0.

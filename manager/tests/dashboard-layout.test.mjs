@@ -6,7 +6,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 
 test(
-  "dashboard layout, focus and dialogs survive themes, narrow windows and long mod metadata",
+  "dashboard layout, focus and detail pages survive themes, narrow windows and long mod metadata",
   { timeout: 60000 },
   async (t) => {
     const browser = await chromium.launch({
@@ -60,7 +60,7 @@ test(
         type: "text",
         label: "A longer setting label",
         description:
-          "Text fields and descriptions must fit inside the settings dialog.",
+          "Text fields and descriptions must fit inside the settings page.",
       },
       category: {
         type: "select",
@@ -184,7 +184,7 @@ test(
       .getByRole("button", { name: "Open Rail Pins details", exact: true })
       .click();
     assert.equal(await page.locator("#mod-name").textContent(), "Rail Pins");
-    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
     await page.waitForFunction(
       () =>
         document.activeElement?.getAttribute("aria-label") ===
@@ -304,15 +304,15 @@ test(
         .evaluate((el) => getComputedStyle(el).outlineStyle !== "none"),
       true,
     );
-    await page.getByRole("button", { name: "Done", exact: true }).focus();
-    await page.keyboard.press("Shift+Tab");
+    await page.getByRole("button", { name: "Back to mods", exact: true }).focus();
+    await page.keyboard.press("Tab");
     assert.equal(
       await page.evaluate(() =>
         document.querySelector("#details").contains(document.activeElement),
       ),
       true,
     );
-    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
     assert.equal(
       await page
         .getByRole("button", { name: "Manage Rail Pins", exact: true })
@@ -328,7 +328,7 @@ test(
       .filter({ hasText: "Installed." })
       .waitFor();
     assert.equal(await page.locator("#installed-mods li").count(), 3);
-    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
     await page.waitForFunction(
       () =>
         document.activeElement?.getAttribute("aria-label") ===
@@ -354,7 +354,7 @@ test(
       .filter({ hasText: "Uninstalled." })
       .waitFor();
     assert.equal(await page.locator("#installed-mods li").count(), 2);
-    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
     await page.waitForFunction(
       () => document.activeElement?.id === "sidebar-toggle",
     );

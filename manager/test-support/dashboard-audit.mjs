@@ -13,10 +13,20 @@ export async function auditDashboard(page, openGuest, output) {
   await page
     .getByRole("button", { name: "Search installed plugins" })
     .waitFor();
+  // Each rail destination retains its own history, including installed details.
+  await page
+    .locator(".sidebar-item")
+    .getByText("Plugins", { exact: true })
+    .click();
   await page
     .getByRole("button", { name: /^Install / })
     .first()
     .waitFor({ timeout: 45000 });
+  const pluginsHeading = page.getByRole("heading", {
+    name: "Plugins",
+    exact: true,
+  });
+  await pluginsHeading.click({ trial: true });
   await page.screenshot({ path: path.join(output, "native-plugins.png") });
   const comparison = await page.evaluate(() => {
     const sample = (el) => {
@@ -76,7 +86,11 @@ export async function auditDashboard(page, openGuest, output) {
       headings: {
         customize: text("Customize"),
         installed: text("Installed"),
-        plugins: text("Plugins"),
+        plugins: sample(
+          [...document.querySelectorAll("h1")].find(
+            (el) => el.textContent === "Plugins" && el.getClientRects().length,
+          ),
+        ),
       },
       installedRow: text("mod-manager"),
       catalogRow: ancestors(install),
@@ -138,6 +152,31 @@ export async function auditDashboard(page, openGuest, output) {
   await page.locator('webview[title="Mod Manager"]').waitFor();
   const guest = await openGuest();
   try {
+    const navigation = page.locator("[data-mod-manager-navigation]");
+    await navigation.waitFor();
+    const until = async (check) => {
+      const end = Date.now() + 10000;
+      while (!(await check())) {
+        assert.ok(Date.now() < end, "Dashboard navigation did not settle.");
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    };
+    await until(() =>
+      guest.inspect(() =>
+        document.documentElement.hasAttribute("data-native-navigation"),
+      ),
+    );
+    const navigate = async (name, title) => {
+      await navigation.getByText(name, { exact: true }).click();
+      await until(
+        async () =>
+          (await guest.text("#page-title")) === title &&
+          (await guest.inspect(
+            () => document.querySelector("#details").hidden,
+          )),
+      );
+    };
+    await navigate("Library", "Mods");
     const viewport = await page
       .locator('webview[title="Mod Manager"]')
       .boundingBox();
@@ -149,6 +188,17 @@ export async function auditDashboard(page, openGuest, output) {
     comparison.guestBounds = await page
       .locator('webview[title="Mod Manager"]')
       .boundingBox();
+    const titleTop = await guest.inspect(
+      () => document.querySelector("#page-title").getBoundingClientRect().top,
+    );
+    assert.ok(
+      Math.abs(
+        comparison.guestBounds.y +
+          titleTop -
+          comparison.headings.plugins.rect.top,
+      ) <= 1,
+      `The content heading must align with native Plugins: manager ${comparison.guestBounds.y + titleTop}, Plugins ${comparison.headings.plugins.rect.top}.`,
+    );
     comparison.manager = await guest.inspect(() => {
       const selectors = [
         "html",
@@ -206,9 +256,19 @@ export async function auditDashboard(page, openGuest, output) {
       JSON.stringify(comparison, null, 2),
     );
     const installedRow = comparison.installedRow[0];
-    const managerRow = comparison.manager.find(
-      (item) => item.selector === "#installed-mods button",
-    );
+    const managerRow = await navigation
+      .locator(".sidebar-item")
+      .last()
+      .evaluate((el) => ({
+        rect: el.getBoundingClientRect().toJSON(),
+        css: Object.fromEntries(
+          ["fontSize", "fontWeight", "lineHeight"].map((key) => [
+            key,
+            getComputedStyle(el.querySelector(".text-fade-truncate"))[key],
+          ]),
+        ),
+      }));
+    comparison.managerNativeRow = managerRow;
     assert.equal(
       managerRow.rect.height,
       installedRow[2].rect.height,
@@ -220,6 +280,20 @@ export async function auditDashboard(page, openGuest, output) {
         installedRow[0].css[property],
         "Installed row " + property + " must match native Plugins.",
       );
+    const installedRows = navigation.locator(".sidebar-item");
+    const totalRows = await installedRows.count();
+    const lastName = await installedRows.last().innerText();
+    await navigation
+      .getByRole("button", { name: "Search installed mods" })
+      .click();
+    const installedSearch = navigation.locator("input");
+    await installedSearch.fill(lastName);
+    await until(async () => (await installedRows.count()) === 3);
+    assert.equal(await installedRows.last().innerText(), lastName);
+    await installedSearch.fill("No matching development mod");
+    await until(async () => (await installedRows.count()) === 2);
+    await installedSearch.press("Escape");
+    await until(async () => (await installedRows.count()) === totalRows);
     comparison.frames = await guest.inspect(() => {
       const frame = window.frameElement;
       return {
@@ -249,18 +323,25 @@ export async function auditDashboard(page, openGuest, output) {
     await guest.click("#search");
     assert.equal(await guest.text("#dashboard-status"), "Library refreshed.");
     assert.equal(await guest.attribute("#refresh", "aria-busy"), "false");
-    await guest.click("#library");
+    await navigate("Diagnostics", "Diagnostics");
+    await navigate("Library", "Mods");
     assert.equal(await guest.text("#dashboard-status"), "");
     assert.ok(
       await guest.count("#installed-mods button"),
       "Development fixtures must appear in the installed panel.",
     );
-    await guest.click("#installed-mods button");
+    await navigation.locator(".sidebar-item").last().click();
+    await until(() =>
+      guest.inspect(() => !document.querySelector("#details").hidden),
+    );
     await writeFile(
       path.join(output, "installed-mod-details.png"),
       await guest.screenshot(),
     );
     await guest.click("#close");
+    await until(() =>
+      guest.inspect(() => document.querySelector("#details").hidden),
+    );
     await guest.hover("#mods .entry");
     await writeFile(
       path.join(output, "manager-library.png"),
@@ -306,23 +387,39 @@ export async function auditDashboard(page, openGuest, output) {
       await guest.screenshot(),
     );
     await guest.click("#mods .entry");
+    await until(() =>
+      guest.inspect(() => !document.querySelector("#details").hidden),
+    );
     await writeFile(
       path.join(output, "manager-details.png"),
       await guest.screenshot(),
     );
     await guest.click("#close");
+    await until(() =>
+      guest.inspect(() => document.querySelector("#details").hidden),
+    );
     await guest.click("#mods .row-action");
+    await until(() =>
+      guest.inspect(
+        () =>
+          !document.querySelector("#preferences").hidden &&
+          !document.querySelector("#details").hidden,
+      ),
+    );
     await writeFile(
       path.join(output, "mod-settings.png"),
       await guest.screenshot(),
     );
     await guest.click("#close");
-    await guest.click("#installed");
+    await until(() =>
+      guest.inspect(() => document.querySelector("#details").hidden),
+    );
+    await navigate("Library", "Mods");
     await writeFile(
       path.join(output, "manager-installed.png"),
       await guest.screenshot(),
     );
-    await guest.click("#diagnostics");
+    await navigate("Diagnostics", "Diagnostics");
     const connectionHealth = await guest.inspect(() => ({
       title: document.querySelector("#host-title").textContent,
       testedBuild: document.querySelector("#host-build").textContent,
@@ -336,6 +433,9 @@ export async function auditDashboard(page, openGuest, output) {
       await guest.screenshot(),
     );
     await guest.click("#manager-settings");
+    await until(
+      async () => (await guest.text("#page-title")) === "Manager settings",
+    );
     await writeFile(
       path.join(output, "manager-settings.png"),
       await guest.screenshot(),
@@ -344,6 +444,7 @@ export async function auditDashboard(page, openGuest, output) {
       path.join(output, "report.json"),
       JSON.stringify({ native, manager }, null, 2) + "\n",
     );
+    await navigate("Library", "Mods");
     await page.setViewportSize({ width: 620, height: 720 });
     const bounds = await page
       .locator('webview[title="Mod Manager"]')
@@ -358,7 +459,6 @@ export async function auditDashboard(page, openGuest, output) {
       )
     )
       await guest.click("#sidebar-toggle");
-    await guest.click("#library");
     await guest.hover("#mods .entry");
     await writeFile(
       path.join(output, "manager-narrow.png"),

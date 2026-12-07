@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { app, webContents } from "electron";
 import { installRendererHost } from "../native-renderer.mjs";
+import { installManagerPage } from "../native-page.mjs";
 import { readActivationPolicy } from "../activation-policy.mjs";
 
 const key = Symbol.for("mod-manager.native.attach");
@@ -47,6 +48,10 @@ async function start() {
   }
   if (!contents) throw Error("The primary app document is unavailable.");
   await contents.executeJavaScript(`(${installRendererHost.toString()})()`);
+  // A shell compatibility failure must not prevent the backend or mods loading.
+  await contents
+    .executeJavaScript(`(${installManagerPage.toString()})()`)
+    .catch(() => {});
   const descriptor = {
     schema: 1,
     pid: process.pid,
@@ -141,6 +146,12 @@ async function start() {
     for (const socket of connections)
       if (socket !== supervisor) socket.destroy();
     await Promise.allSettled([...instances.values()].map(release));
+    if (!contents.isDestroyed())
+      await contents
+        .executeJavaScript(
+          "window[Symbol.for('mod-manager.native.page')]?.dispose()",
+        )
+        .catch(() => {});
     await fs.rm(record, { force: true }).catch(() => {});
     await report(reason || "stopped");
     supervisor?.destroy();

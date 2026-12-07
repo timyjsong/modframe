@@ -472,7 +472,8 @@
       dialog::backdrop {
         background: rgb(0 0 0/0.36);
       }
-      dialog h2 {
+      dialog h2,
+      #details h2 {
         margin: 0;
         font-size: 19px;
         min-width: 0;
@@ -487,7 +488,8 @@
       #save-settings {
         margin-top: 18px;
       }
-      dialog label {
+      dialog label,
+      #details label {
         display: flex;
         align-items: center;
         gap: 9px;
@@ -567,6 +569,38 @@
         .setting select {
           max-width: none;
         }
+      }
+      [data-native-navigation] .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        height: 100dvh;
+      }
+      [data-native-navigation] .sidebar {
+        display: none;
+      }
+      [data-native-navigation] main {
+        border-left: 0;
+        overflow: auto;
+      }
+      #details {
+        max-width: 900px;
+        margin-inline: auto;
+      }
+      #details > .top {
+        margin-bottom: 24px;
+      }
+      .breadcrumb {
+        margin-bottom: 24px;
+      }
+      .breadcrumb #close {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        margin-left: -8px;
+        color: var(--sub);
+      }
+      #details h2 {
+        font-size: 24px;
       }
     </style>
   </head>
@@ -818,10 +852,28 @@
             >
               <path d="M3 10h3l2-5 4 10 2-5h3" /></svg></span
         ></template>
-        <dialog id="details" aria-labelledby="mod-name">
+        <section id="details" aria-labelledby="mod-name" hidden>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <button id="close">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="m10 3-5 5 5 5"
+                  stroke="currentColor"
+                  stroke-width="1.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg
+              >Back to mods
+            </button>
+          </nav>
           <div class="top">
-            <h2 id="mod-name"></h2>
-            <button id="close">Done</button>
+            <h2 id="mod-name" tabindex="-1"></h2>
           </div>
           <small id="version"></small>
           <p id="description"></p>
@@ -854,7 +906,7 @@
             <button class="action" id="retry" hidden>Retry</button>
           </div>
           <p role="status" id="dialog-status"></p>
-        </dialog>
+        </section>
         <!-- Action glyphs match the native Plugins page; SVG avoids font-baseline drift. -->
         <template id="add-icon">
           <svg

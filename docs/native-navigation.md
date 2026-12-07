@@ -1,6 +1,6 @@
 # Native navigation acceptance
 
-**Status: sidebar toggle deferred on December 3.** The user accepted proceeding with the platform rollout while the missing native control remains in the [backlog](backlog.md#native-sidebar-toggle). The reproduction and failing assertions remain useful for future host compatibility checks. This is a scope decision, not a sidebar fix.
+**Status: implemented in development on December 7.** The native sidebar and toggle now work in both states, with Back/Forward between manager pages and mod details. The original December 3 deferral is historical. Everyday rollout is separate; see [the changelog](../manager/CHANGELOG.md) for the tested build and deployment status.
 
 Mod Manager must preserve ChatGPT's native navigation controls, using the built-in Plugins page as the baseline. On November 24, the user accepted separate Back/Forward history for each rail destination; cross-destination history is not required. The wider sidebar must retain the user's expanded or collapsed state, and its native toggle must remain usable on the manager page. These requirements apply with no mods installed.
 
@@ -43,10 +43,10 @@ npm run test:native:navigation
 
 The harness verifies the spawned app PID before sending test input, opens only a headless development process, and restores that profile's original sidebar preference. It imports or installs no mods. Its report contains control-state booleans and the package version, not chats or identifiers. New private output is written outside the repository to `%LOCALAPPDATA%/CodexDesktopMods/Development/diagnostics/navigation.json`; earlier reports used the ignored `work/platform-native` directory.
 
-The check currently **fails** the sidebar requirement and the [absence of floating chat](host-page-controls.md). It records Back/Forward state without requiring cross-destination history, checks the sidebar preference after returning Home, and exercises both toggle directions when the host exposes the control. The command must not be treated as a passing smoke test merely because the dashboard renders.
+The check asserts both sidebar states and the [absence of floating chat](host-page-controls.md), exercises native Back/Forward between Library, Diagnostics and full mod-detail pages, and verifies fallback navigation after disposing the page adapter. It then checks native Plugins again and restores Home's original sidebar state. Passing requires these behaviors, not merely a rendered dashboard.
 
 ## Architecture boundary
 
-Keep plugin discovery, the backend, and mod lifecycle independent of any solution to this host UI limitation. A fix needs a host capability that preserves the sidebar, or a separately qualified adapter into the native shell. Main-renderer access has not been qualified for the ordinary, prompt-free launch path. Do not introduce package edits, a custom launcher, duplicated navigation controls, or a development connection as an implicit production fix.
+Keep plugin discovery, the backend, and mod lifecycle independent of this presentation adapter. It uses the existing qualified native attachment path; debugging is a headless test tool, not a runtime requirement. The native app remains responsible for sidebar preferences and route history. The dashboard's embedded navigation is hidden only while its native channel is connected.
 
-Until a compatible mechanism is demonstrated, the missing sidebar control prevents claiming native sidebar parity. It no longer blocks the initial platform rollout. Upgrading the prototype to 0.11.0 alone does not resolve it. Rail Pins remains parked.
+The native adapter remains specific to a tested app build. An unknown build must keep the plugin-only fallback usable rather than attempt speculative host changes. This is independent of Rail Pins installation and operation.

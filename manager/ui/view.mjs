@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/ext-apps";
 import { dashboard } from "./dashboard.mjs";
 import { version } from "../plugin.json";
+import { connectNativeNavigation } from "./native-navigation.mjs";
 
 const app = new App({ name: "Mod Manager", version });
 function theme(context) {
@@ -28,7 +29,10 @@ app
   .connect()
   .then(async () => {
     theme(app.getHostContext());
-    await dashboard(call).load();
+    const page = dashboard(call);
+    await page.load();
+    const disconnect = connectNativeNavigation(page);
+    addEventListener("pagehide", disconnect, { once: true });
   })
   .catch(() => {
     document.getElementById("dashboard-status").textContent =
