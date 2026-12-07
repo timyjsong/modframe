@@ -1,6 +1,7 @@
 import net from "node:net";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { MOD_OPERATION_TIMEOUT_MS } from "./timeouts.mjs";
 
 export async function connectService(dataRoot, hostPid) {
   const descriptor = JSON.parse(
@@ -76,7 +77,7 @@ export async function connectService(dataRoot, hostPid) {
       const timer = setTimeout(() => {
         pending.delete(id);
         reject(Error("The mod runtime did not respond."));
-      }, 15000);
+      }, MOD_OPERATION_TIMEOUT_MS);
       pending.set(id, { resolve, reject, timer });
       socket.write(
         JSON.stringify({ id, token: descriptor.token, operation, args }) + "\n",

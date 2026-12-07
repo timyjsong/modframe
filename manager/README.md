@@ -1,6 +1,6 @@
 # Mod Manager platform
 
-Mod Manager is a local ChatGPT desktop plugin. Its single Explore entry opens a dashboard for Library, Installed mods, details, settings and diagnostics. Mods run in the plugin backend and continue working after leaving the Mod Manager page. Installation, settings changes and enable/disable take effect in the same app session.
+Mod Manager is a local ChatGPT desktop plugin. Its single Explore entry opens a dashboard for Library, Installed mods, details, settings and diagnostics. Mods run in the manager runtime and continue working after leaving the Mod Manager page. Installation, settings changes and enable/disable take effect in the same app session.
 
 The platform supports trusted local JavaScript packages. A mod declaring an unavailable host capability is installed but blocked, with an explanation. The [native adapter](native/README.md) adds `app.ui` and an app-scoped runtime on qualified Windows app versions. Native archives include Rail Pins as an available library package. A hosted marketplace and third-party sandboxing remain future work.
 
@@ -16,19 +16,20 @@ npm test
 
 The build produces a self-contained local plugin marketplace under `dist/mod-manager`. It bundles the MCP SDK and dashboard; test mods are not bundled into the distributable plugin. The test suite uses synthetic temporary data and a separate headless Edge process.
 
-To install in the existing signed-in development profile, with that development instance closed:
+After compiling the qualified native adapter, install in the existing signed-in development profile with that development instance closed:
 
 ```powershell
+npm run build:native
 powershell.exe -NoProfile -File manager/install-dev.ps1
 npm run test:native
-node manager/native-test.mjs --startup-only
+node manager/native-test.mjs --startup-only --observe-startup --require-activation
 ```
 
 The development installer delegates to the same Windows installer shipped to users, with an explicit development profile. It saves and hash-verifies previous code, preserves data and uses ChatGPT's native plugin commands. It does not restart the everyday app, change its package or register a Windows service. `npm run desktop:dev` opens the development app visibly when requested. The test commands use headless processes and disable the test process's vendor updater because app package updates are shared across profiles.
 
-The native UI test uses a debugging connection only as its test driver. The startup-only test starts the packaged alias without that connection and checks plugin initialization. Neither test proves a full vendor update or a cold click on the everyday Start entry.
+The native UI test uses a debugging connection only as its test driver. The cold-start check starts the packaged alias without debugging or plugin initialization, verifies every enabled mod and records bounded startup phase timings outside the repository. It performs no activation retry. Neither test proves a full vendor update or a literal click on the everyday Start entry.
 
-`npm run test:native:navigation` separately checks native Back/Forward and sidebar preservation without installing fixtures. It currently fails on the host's global plugin page; see [native navigation acceptance](../docs/native-navigation.md). The harness restores the development sidebar preference and quits only its spawned development app.
+`npm run test:native:navigation` separately checks native Back/Forward, sidebar preservation, floating-chat absence and page-adapter cleanup; see [native navigation acceptance](../docs/native-navigation.md). The harness restores the development sidebar preference and quits only its spawned development app.
 
 `node manager/native-test.mjs --sidebar-control --display-modes` runs the same comparison against a temporary minimal plugin, probes the standard display-mode requests, and removes the fixture afterward. `--navigation --display-modes` probes the installed manager instead. Reports and failure screenshots are stored outside the repository under the development profile's `diagnostics` directory. See the [host reproduction report](../docs/host-sidebar-reproduction.md).
 
@@ -82,6 +83,8 @@ export function activate({
 
 `activate` may return a cleanup function or a promise resolving to one. Activation has a deadline. On failure or disablement the signal aborts and registered cleanup functions run in reverse order. A cleanup registered after cancellation runs immediately. State writes through a stopped context are rejected. Put side effects in `activate`, not module-level code, and register cleanup before awaiting further work.
 
+The supervisor allows up to 15 seconds for its worker to become ready before authorizing mod import. The mod then has a three-second execution allowance; mods declaring `app.ui` receive an additional five seconds for the separately bounded native mounting request. These are total wall-clock limits, not renewable budgets for each phase. Cleanup has its own three-second limit. A startup timeout terminates the unready worker without running mod code, and late messages cannot revive a failed activation. Live snapshots include phase timings for local diagnosis; they contain no chat content and are not saved as mod preferences.
+
 Settings support boolean, string, number and select fields. The manager validates values, renders the settings form and restarts only the affected enabled mod after a change. `storage.read()` returns the mod's JSON data or `null`; `storage.write(value)` replaces it atomically. Settings and data survive disablement, uninstall and reinstall. Uninstall removes installed code; its library package remains available for reinstall.
 
 Capabilities describe required host functionality, not security permissions. The plugin-only build supplies no main-app UI capability. Host integration is a separate dependency of `createManager`; mods receive only declared capabilities. The native adapter passes an authenticated pipe descriptor into workers and exposes `app.ui.mount()` through a worker-side client. Availability and API-version checks happen before module import.
@@ -100,7 +103,7 @@ Doctor checks saved state, package integrity, settings and backend-process prese
 
 The dashboard also reports native-integration health from its current connection attempt. It distinguishes a compatible connection, a build without native integration, a rejected host build, a profile/restart condition and a startup timeout. It shows the adapter's tested ChatGPT build, not an inferred installed version. Affected enabled mods receive a notice linking to Diagnostics; disabled and unrelated mods remain independently manageable. Refresh on Diagnostics only reads status. If status cannot be read, the UI labels its retained values as stale. These checks do not launch a repair, reconnect the adapter or weaken its compatibility guards.
 
-Development deployment snapshots are stored outside source control under `work/platform-snapshots`. Reinstalling a previous plugin build must preserve its `PLUGIN_DATA` directory. Do not restore historical mod data when rolling back code.
+Verified code snapshots live under the selected Codex home's `mod-manager/backups` directory. Restore retains the current mod data. Do not restore historical mod data when rolling back code.
 
 ## Windows distribution and removal
 

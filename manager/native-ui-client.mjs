@@ -1,4 +1,5 @@
 import net from "node:net";
+import { NATIVE_UI_TIMEOUT_MS } from "./timeouts.mjs";
 
 // One connection owns one UI lifetime. Worker termination also closes the pipe,
 // allowing the host to remove UI even when mod cleanup cannot run.
@@ -13,7 +14,7 @@ export function connectNativeUi(descriptor, request, onDisconnect = () => {}) {
       disposal;
     const timeout = setTimeout(
       () => fail(Error("Native UI activation timed out.")),
-      5000,
+      NATIVE_UI_TIMEOUT_MS,
     );
     function dispose() {
       if (disposal) return disposal;

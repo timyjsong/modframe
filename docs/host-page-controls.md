@@ -1,6 +1,6 @@
 # Native Plugins page controls
 
-## Development implementation, December 7
+## Qualified implementation, December 7
 
 The qualified native adapter now owns the surrounding Mod Manager page controls in `manager/native-page.mjs`. It reuses the host's contextual navigation, rows, installed search, sidebar state and router. The dashboard remains an MCP guest and mod lifecycle remains in the separate runtime. No Rail Pins code is involved in this integration.
 
@@ -10,7 +10,7 @@ Two page-scoped styles remove the empty toolbar inset that the global plugin wra
 
 This uses private host contracts, not a newly available public plugin API. The existing exact package/runtime guard still applies. Module/component contracts are checked before installing hooks, incomplete setup unwinds, and teardown restores original bindings and invalidates cached readers. A sidebar rendering error disables this page integration. The guest retains independent embedded navigation when the adapter is unavailable; diagnostics and removal remain accessible.
 
-These changes are development-only. They do not change the original Start entry, Windows activation registration, native binaries, updater or saved mod data. The historical observations below explain why guest CSS alone was insufficient; they are not the status of the development implementation. Release-specific verification is recorded in [the changelog](../manager/CHANGELOG.md).
+These changes were verified in the development profile and installed with 0.17.10 for the next everyday app launch. They do not change the original Start entry, Windows activation mechanism, native binaries, updater or saved mod data. The historical observations below explain why guest CSS alone was insufficient; they are not the status of this implementation. Release-specific verification and pending everyday relaunch acceptance are recorded in [the changelog](../manager/CHANGELOG.md).
 
 ## Required behavior
 

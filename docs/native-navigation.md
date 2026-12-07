@@ -1,6 +1,6 @@
 # Native navigation acceptance
 
-**Status: implemented in development on December 7.** The native sidebar and toggle now work in both states, with Back/Forward between manager pages and mod details. The original December 3 deferral is historical. Everyday rollout is separate; see [the changelog](../manager/CHANGELOG.md) for the tested build and deployment status.
+**Status: verified in development and installed with 0.17.10 for the next everyday app launch.** The native sidebar and toggle work in both states, with Back/Forward between manager pages and mod details. The original December 3 deferral is historical. See [the changelog](../manager/CHANGELOG.md) for validation, rollback and pending everyday relaunch acceptance.
 
 Mod Manager must preserve ChatGPT's native navigation controls, using the built-in Plugins page as the baseline. On November 24, the user accepted separate Back/Forward history for each rail destination; cross-destination history is not required. The wider sidebar must retain the user's expanded or collapsed state, and its native toggle must remain usable on the manager page. These requirements apply with no mods installed.
 

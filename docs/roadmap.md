@@ -21,13 +21,15 @@ The user confirmed 0.15.10 works after the ChatGPT update. Native Start launch, 
 
 Add a structured native-integration health result to existing dashboard responses. Display an actionable notice only when an enabled installed mod needs the unavailable integration. Diagnostics includes the tested ChatGPT build and clear recovery guidance. Disabled mods and plugin-only installations are not presented as broken. Failed refreshes cannot continue claiming that status is current.
 
-This slice does not add an updater, AI chat launch, background watcher or automatic repair. It does not change native attachment, native compatibility guards, mod storage or launch registration. Keep it in the development profile for verification; the everyday installation remains 0.15.10 until a later rollout.
+This slice does not add an updater, AI chat launch, background watcher or automatic repair. It does not change native attachment, native compatibility guards, mod storage or launch registration. It was initially verified in the development profile; the 0.17.10 rollout below includes it.
 
 **Implemented in development 0.16.0:** all 25 platform checks and the installed native dashboard audit passed. The native check confirms connected status; synthetic failure cases cover incompatible builds, profile/restart conditions, timeouts and unavailable connections. This completes the first slice, not the entire recovery/update area. See the [release record](../manager/CHANGELOG.md) for the verified rollback checkpoint.
 
 ## Native page experience
 
-Development 0.17.8 implements item 2's native controls and navigation: the actual contextual sidebar, installed search, preserved expand/collapse preferences, no floating chat, full mod-detail/settings pages, breadcrumbs and native Back/Forward. The dashboard keeps its embedded navigation as a fallback. Private host knowledge is confined to the qualified page adapter; this does not change the public mod API or Rail Pins behavior. The [release record](../manager/CHANGELOG.md) tracks validation and the separate everyday rollout. An intermittent mod cold-start timeout discovered during testing is recorded in the backlog and must be resolved before everyday rollout; it is not presented as fixed by this UI work.
+Development 0.17.8 implemented item 2's native controls and navigation: the actual contextual sidebar, installed search, preserved expand/collapse preferences, no floating chat, full mod-detail/settings pages, breadcrumbs and native Back/Forward. The dashboard keeps its embedded navigation as a fallback. Private host knowledge is confined to the qualified page adapter; this does not change the public mod API or Rail Pins behavior. That build exposed an intermittent mod cold-start timeout, resolved in the rollout update below. The [release record](../manager/CHANGELOG.md) tracks validation and deployment.
+
+**Rollout update:** 0.17.10 fixes the reproduced worker-startup timeout, passes all 34 platform checks and four consecutive no-debugging cold launches, and revalidates the page and Rail Pins interactions. It is installed for the next everyday app launch with current pins/settings retained and a verified prior-code snapshot. The running everyday app was left uninterrupted; relaunch acceptance is pending. This clears the startup blocker without completing item 3's wider per-chat-type acceptance matrix.
 
 ## Additional ideas to revisit
 

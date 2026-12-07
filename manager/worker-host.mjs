@@ -1,6 +1,24 @@
 import { Worker } from "node:worker_threads";
+import {
+  WORKER_STARTUP_TIMEOUT_MS,
+  NATIVE_UI_TIMEOUT_MS,
+} from "./timeouts.mjs";
 
-export function runMod({ workerUrl, timeoutMs, onFailure, ...workerData }) {
+export function runMod({
+  workerUrl,
+  timeoutMs,
+  workerStartupTimeoutMs = WORKER_STARTUP_TIMEOUT_MS,
+  onFailure,
+  onProgress = () => {},
+  ...workerData
+}) {
+  const started = performance.now();
+  const phases = {};
+  const progress = (phase) => {
+    phases[phase] ??= Math.round(performance.now() - started);
+    onProgress({ phase, timings: { ...phases } });
+  };
+  progress("worker-start");
   const worker = new Worker(workerUrl, {
     workerData,
     stdout: true,
@@ -16,18 +34,21 @@ export function runMod({ workerUrl, timeoutMs, onFailure, ...workerData }) {
     stopPromise,
     stopping = false,
     failed = false,
-    exited = false;
+    exited = false,
+    workerReady = false,
+    activated = false;
   const ready = new Promise((resolve, reject) => {
     resolveActivation = resolve;
     rejectActivation = reject;
   });
-  const timer = setTimeout(
-    () => fail(Error("Mod activation timed out.")),
-    timeoutMs,
+  let timer = setTimeout(
+    () => fail(Error("Mod worker startup timed out.")),
+    workerStartupTimeoutMs,
   );
   function fail(error) {
     if (failed || stopping) return;
     failed = true;
+    progress("failed");
     clearTimeout(timer);
     rejectActivation(error);
     onFailure(error);
@@ -39,11 +60,43 @@ export function runMod({ workerUrl, timeoutMs, onFailure, ...workerData }) {
     stopResult?.({ error: "" });
   });
   worker.on("message", (message) => {
-    if (message.type === "active") {
+    if (message.type === "stopped") {
+      stopResult?.(message);
+      return;
+    }
+    if (failed || stopping || exited) return;
+    if (message.type === "ready" && !workerReady) {
+      workerReady = true;
+      progress("worker-ready");
+      clearTimeout(timer);
+      // Native mounting has a separate bounded request. The outer activation
+      // deadline must allow it to finish as well as the mod's own work.
+      const nativeAllowance = workerData.capabilities?.["app.ui"]
+        ? NATIVE_UI_TIMEOUT_MS
+        : 0;
+      timer = setTimeout(
+        () => fail(Error("Mod activation timed out.")),
+        timeoutMs + nativeAllowance,
+      );
+      worker.postMessage({ type: "activate" });
+    } else if (
+      message.type === "phase" &&
+      workerReady &&
+      !activated &&
+      [
+        "mod-import",
+        "mod-activate",
+        "native-ui-start",
+        "native-ui-ready",
+      ].includes(message.phase)
+    ) {
+      progress(message.phase);
+    } else if (message.type === "active" && workerReady && !activated) {
+      activated = true;
+      progress("active");
       clearTimeout(timer);
       resolveActivation();
     } else if (message.type === "failed") fail(Error(message.error));
-    else if (message.type === "stopped") stopResult?.(message);
   });
   return {
     ready,
@@ -52,7 +105,15 @@ export function runMod({ workerUrl, timeoutMs, onFailure, ...workerData }) {
       if (exited) return Promise.resolve();
       stopping = true;
       clearTimeout(timer);
+      if (!activated && !failed)
+        rejectActivation(Error("Mod activation canceled."));
       stopPromise = (async () => {
+        // No mod has executed before the readiness handshake, so there are no
+        // mod resources to unwind. Do not let a late bootstrap start code.
+        if (!workerReady) {
+          await worker.terminate();
+          return;
+        }
         let deadline;
         try {
           const response = await Promise.race([

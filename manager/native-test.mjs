@@ -269,6 +269,36 @@ try {
         runtimeStarted,
         "The Windows activation event must start the native mod runtime.",
       );
+      const startupRuntime = await connectService(dataRoot, child.pid);
+      try {
+        const snapshot = await startupRuntime.snapshot();
+        const mods = snapshot.mods.filter(
+          (mod) => mod.installed && mod.enabled,
+        );
+        const report = {
+          version: snapshot.version,
+          mods: mods.map(({ id, status, error, startup }) => ({
+            id,
+            status,
+            error,
+            startup,
+          })),
+        };
+        await mkdir(path.join(root, "diagnostics"), { recursive: true });
+        await writeFile(
+          path.join(root, "diagnostics", `startup-${child.pid}.json`),
+          JSON.stringify(report, null, 2),
+        );
+        console.log(JSON.stringify(report));
+        for (const mod of mods)
+          assert.equal(
+            mod.status,
+            "active",
+            `Native startup: ${mod.id}: ${mod.error || mod.unavailable}`,
+          );
+      } finally {
+        startupRuntime.disconnect();
+      }
       const expected = Object.entries(state.mods)
         .filter(
           ([id, mod]) => id === "rail-pins" && mod.installed && mod.enabled,
@@ -425,18 +455,6 @@ try {
               );
               if (!counter?.installed)
                 await runtime.install("activation-counter");
-              // This check exercises live mod independence, not background-mod
-              // cold-start timing. Report and recover the fixture's known
-              // startup timeout before taking its activation-count baseline.
-              else if (
-                counter.status === "error" &&
-                counter.error === "Mod activation timed out."
-              ) {
-                console.log(
-                  "Counter fixture timed out during cold startup; retrying before the live independence check.",
-                );
-                await runtime.setEnabled("activation-counter", true);
-              }
               assert.equal(
                 (await runtime.snapshot()).mods.find(
                   (mod) => mod.id === "activation-counter",

@@ -2,7 +2,7 @@
 
 ## Native sidebar toggle
 
-**Implemented in the December 7 development build; everyday rollout pending.** Originally deferred on December 3. The native sidebar and its toggle now work in both states, with the host's own rows, search and routing. See the release record for validation and rollback.
+**Implemented and installed with 0.17.10; everyday relaunch acceptance pending.** Originally deferred on December 3. The native sidebar and its toggle now work in both states, with the host's own rows, search and routing. See the release record for validation and rollback.
 
 The original limitation: ChatGPT hid the wider sidebar and its toggle on global plugin pages, including Mod Manager. Returning Home restored the user's sidebar preference. The same limitation reproduced with a minimal global plugin on Windows package `26.1123.13983.0`.
 
@@ -14,6 +14,6 @@ Evidence: [navigation investigation](native-navigation.md) and [minimal host rep
 
 ## Mod startup deadline
 
-The December 7 headless tests intermittently reported `Mod activation timed out.` for the development Activation Counter during cold app startup. This fixture has no native UI capability; its activation only reads and writes its own small local record. A final no-debugging launch also timed out activating Rail Pins; the next launch passed without a code or settings change. `worker-host.mjs` starts the runtime's default three-second deadline immediately after creating the worker, so the limit includes worker loading as well as mod execution. Timing failures also occurred when the otherwise unchanged runtime suite ran alongside native tests; it passed serially. These observations do not establish which activation phase exhausted the deadline, or prove this is unrelated to the page integration.
+**Fixed in 0.17.10.** The 0.17.9 diagnostic build retained the old deadline and reproduced both failures: the background counter worker became ready at 3.414 seconds, after timeout at 3.202; Rail Pins became ready at 3.125 seconds, after timeout at 3.087. Neither had begun loading its mod when the deadline expired. A deterministic delayed-worker test also failed against the old implementation.
 
-Measure worker readiness, mod execution and native mounting separately before changing the runtime contract. Consider bounded readiness and execution deadlines, with coverage for slow readiness, a worker that never becomes ready, hung activation and cleanup. The live Rail Pins independence check reports a counter prerequisite failure and retries that fixture before taking its activation baseline; the cold-start check still fails on any mod activation error. Passing a retry is not evidence that cold-start timing is fixed. No runtime timeout or automatic retry policy is changed in this UI milestone. Resolve this before an everyday rollout.
+Worker startup now has a bounded readiness handshake before mod execution begins. Native mounting's five-second request fits inside the outer activation allowance. Cancellation and timeouts prevent late messages from changing the outcome. Phase timings remain available in live snapshots. Regression checks cover slow readiness, no readiness, cancellation, late success, delayed native mounting, hung mod code, cleanup and isolation. The Rail Pins test no longer retries the counter; cold-start acceptance now requires every enabled mod to be active. See the release record for native launch results and rollout status.

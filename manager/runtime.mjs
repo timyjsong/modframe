@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { runMod } from "./worker-host.mjs";
 import metadata from "./plugin.json" with { type: "json" };
+import { MOD_ACTIVATION_TIMEOUT_MS } from "./timeouts.mjs";
 import {
   API_VERSION,
   modId,
@@ -55,7 +56,8 @@ function acquire(root) {
 export async function createManager({
   dataRoot,
   capabilities = {},
-  timeoutMs = 3000,
+  timeoutMs = MOD_ACTIVATION_TIMEOUT_MS,
+  workerStartupTimeoutMs,
   workerUrl,
 }) {
   if (!path.isAbsolute(dataRoot))
@@ -145,6 +147,10 @@ export async function createManager({
       instance.worker = runMod({
         workerUrl,
         timeoutMs,
+        workerStartupTimeoutMs,
+        onProgress: (startup) => {
+          instance.startup = startup;
+        },
         entry: childPath(pkg.folder, pkg.manifest.entry),
         modId: id,
         settings: settingsFor(pkg.manifest, state.mods[id].settings),
@@ -216,6 +222,7 @@ export async function createManager({
           instance?.status ??
           (saved?.installed ? (error ? "error" : "disabled") : "available"),
         error,
+        startup: instance?.startup,
         unavailable: missing(metadata),
         updateAvailable: !!(
           saved?.installed &&
