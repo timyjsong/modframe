@@ -17,6 +17,7 @@
     "test:native": "node manager/native-test.mjs",
     "test:native:navigation": "node manager/native-test.mjs --navigation",
     "test:native:dashboard": "node manager/native-test.mjs --dashboard-audit",
+    "test:native:rail-acceptance": "node manager/native-test.mjs --rail-acceptance",
     "test:native:signed-in": "npm run build:rail-prototype && node scripts/desktop-dev.mjs --signed-in-smoke",
     "test:native:entry": "node scripts/desktop-dev.mjs --native-entry",
     "test:native:install": "npm run build:rail-prototype && node scripts/desktop-dev.mjs --test-install",

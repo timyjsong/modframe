@@ -1,5 +1,6 @@
 export const app = {
-  chatRows: '[data-app-action-sidebar-thread-row], [data-sidebar-chatgpt-conversation-key]',
+  chatRows:
+    '[data-app-action-sidebar-thread-row], [data-sidebar-chatgpt-conversation-key], [data-sidebar-archive-chatgpt-id]',
   rail() {
     const rail = document.querySelector('[data-app-navigation-rail]');
     const button =

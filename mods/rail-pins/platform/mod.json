@@ -1,7 +1,7 @@
 {
   "id": "rail-pins",
   "name": "Rail Pins",
-  "version": "0.1.3",
+  "version": "0.1.6",
   "apiVersion": 1,
   "description": "Keep chats within reach in a separate section of the native rail. Drag a chat onto the rail to pin it; drag a pin away to remove it.",
   "entry": "index.mjs",

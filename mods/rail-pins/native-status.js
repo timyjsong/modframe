@@ -56,10 +56,13 @@ export function createSessionStatus({ getPins, getTemplate, schedule, signal }) 
         discoverActivity(require, id, source, chains);
         if (
           !titleCatalogSource &&
-          source.includes('entriesByConversationId:new Map') &&
-          source.includes('entriesByKey:new Map')
+          ((source.includes('entriesByConversationId:new Map') &&
+            source.includes('entriesByKey:new Map')) ||
+            (source.includes('titleListeners:new Set') &&
+              source.includes('ambiguousConversationIds:new Set')))
         ) {
-          for (const definition of Object.values(require(id))) {
+          const exports = Object.values(require(id));
+          for (const definition of exports) {
             if (
               !definition?.scope ||
               typeof definition.resolve !== 'function' ||
@@ -72,8 +75,20 @@ export function createSessionStatus({ getPins, getTemplate, schedule, signal }) 
             try {
               const atom = definition.resolve(scope, chain),
                 value = scope.store.get(atom);
-              if (value?.entriesByKey instanceof Map && Array.isArray(value.entries)) {
-                titleCatalogSource = { scope, atom };
+              if (
+                (value?.entriesByKey instanceof Map && Array.isArray(value.entries)) ||
+                (Array.isArray(value?.keys) && typeof value.read === 'function')
+              ) {
+                // Recent hosts keep title-only notifications separate from the
+                // catalog atom. Subscribe to both, using the host's own cleanup.
+                const subscribeTitles = exports.find(
+                  (value) =>
+                    typeof value === 'function' &&
+                    /titleListeners/.test(String(value)) &&
+                    /\.add\(/.test(String(value)) &&
+                    /\.delete\(/.test(String(value)),
+                );
+                titleCatalogSource = { scope, atom, subscribeTitles };
                 break;
               }
             } catch (error) {
@@ -115,11 +130,20 @@ export function createSessionStatus({ getPins, getTemplate, schedule, signal }) 
             continue;
           const match = marker.exec(source);
           if (!match) continue;
-          const exports = [...source.matchAll(/([\w$]+):\(\)=>([\w$]+)/g)];
+          const exports = [...source.matchAll(/([\w$]+):(?:\(\)=>)?([\w$]+)(?=[,}])/g)];
           const definitions = [
             ...source.slice(0, match.index).matchAll(/([\w$]+)=\(0,[\w$.]+\)\(/g),
-          ];
-          for (const definition of definitions.reverse()) {
+          ].reverse();
+          if (kind === 'chatgpt') {
+            // The host may export a boolean wrapper after its nullable unread
+            // selector. Do not mistake the later array activity family for it.
+            definitions.unshift(
+              ...source
+                .slice(match.index)
+                .matchAll(/([\w$]+)=\(0,[\w$.]+\)\([^=;]*=>!0===[\w$]+\(/g),
+            );
+          }
+          for (const definition of definitions) {
             const exported = exports.find((x) => x[2] === definition[1]);
             if (!exported) continue;
             const family = require(id)?.[exported[1]];
@@ -217,7 +241,10 @@ export function createSessionStatus({ getPins, getTemplate, schedule, signal }) 
     for (const row of rows) {
       const kind =
         row.dataset.appActionSidebarThreadKind ||
-        (row.hasAttribute('data-sidebar-chatgpt-conversation-key') ? 'chatgpt' : '');
+        (row.hasAttribute('data-sidebar-chatgpt-conversation-key') ||
+        row.hasAttribute('data-sidebar-archive-chatgpt-id')
+          ? 'chatgpt'
+          : '');
       if (!kind || discovered.has(kind)) continue;
       const source = unreadSource(row);
       if (source) {
@@ -443,7 +470,9 @@ export function createSessionStatus({ getPins, getTemplate, schedule, signal }) 
               node?.querySelector('svg')?.setAttribute('data-no-autosize', '');
             },
           },
-          nativeSpinner.createElement(nativeSpinner.Component, { className: 'icon-xs shrink-0' }),
+          nativeSpinner.createElement(nativeSpinner.Component, {
+            className: 'icon-xs shrink-0',
+          }),
         ),
       );
     } catch (error) {
@@ -459,13 +488,19 @@ export function createSessionStatus({ getPins, getTemplate, schedule, signal }) 
       titleCatalogSubscription?.dispose();
       titleCatalogSubscription = null;
       const source = titleCatalogSource;
+      const disposals = [];
       try {
+        disposals.push(source.scope.store.sub(source.atom, schedule));
+        if (source.subscribeTitles) disposals.push(source.subscribeTitles(source.scope, schedule));
         titleCatalogSubscription = {
           source,
           read: () => source.scope.store.get(source.atom),
-          dispose: source.scope.store.sub(source.atom, schedule),
+          dispose: () => {
+            for (const dispose of disposals.reverse()) dispose();
+          },
         };
       } catch (error) {
+        for (const dispose of disposals.reverse()) dispose();
         warnOnce('title');
       }
     }
@@ -522,7 +557,9 @@ export function createSessionStatus({ getPins, getTemplate, schedule, signal }) 
       const local = titleSubscriptions.get(p.key)?.read();
       const title = valid(local?.liveTitle) || valid(local?.summaryTitle);
       if (title) return title;
-      const entries = titleCatalogSubscription?.read()?.entries;
+      const catalog = titleCatalogSubscription?.read();
+      const entries =
+        catalog?.entries ?? catalog?.keys?.map((key) => catalog.read(key)).filter(Boolean);
       if (!Array.isArray(entries)) return null;
       const id = p.kind === 'local' ? p.id.replace(/^local:/, '') : p.id;
       const matches = entries.filter(

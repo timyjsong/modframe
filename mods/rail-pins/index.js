@@ -62,12 +62,12 @@ export function activate({ app, storage, signal, showChatAction = true }) {
       props.find((p) => typeof p.href === 'string' && p.href.startsWith('/'))?.href ||
       props.find((p) => typeof p.to === 'string' && p.to.startsWith('/'))?.to ||
       link?.getAttribute('href');
-    const chatgpt = d.sidebarChatgptConversationKey;
+    const chatgpt = d.sidebarChatgptConversationKey || d.sidebarArchiveChatgptId;
     let kind = d.appActionSidebarThreadKind || (chatgpt ? 'chatgpt' : '');
     let id = d.appActionSidebarThreadId || chatgpt?.replace(/^chatgpt:conversation:/, '');
     const hostId =
       d.appActionSidebarThreadHostId ||
-      props.find((p) => typeof p.hostId === 'string')?.hostId ||
+      (kind !== 'chatgpt' && props.find((p) => typeof p.hostId === 'string')?.hostId) ||
       '';
     let path = route;
     if (!path && kind === 'local' && id?.startsWith('local:'))
@@ -227,7 +227,9 @@ export function activate({ app, storage, signal, showChatAction = true }) {
   function activeChatFromApp() {
     const row =
       document.querySelector(`${ROW}[data-app-action-sidebar-thread-active="true"]`) ||
-      document.querySelector('[data-sidebar-chatgpt-conversation-key] [aria-current="page"]');
+      document.querySelector(
+        '[data-sidebar-chatgpt-conversation-key] [aria-current="page"], [data-sidebar-archive-chatgpt-id][aria-current="page"]',
+      );
     const active = readChat(row);
     // The memory router remains present when the wider chat list is collapsed.
     const location =
@@ -498,7 +500,10 @@ export function activate({ app, storage, signal, showChatAction = true }) {
       if (disposed || !Array.isArray(original)) return;
       const items = original.slice(),
         index = items.findIndex((x) => /^(un)?pin[-_]/.test(x.id || ''));
-      items.splice(index >= 0 ? index + 1 : 0, 0, { ...pinAction(p), icon: items[index]?.icon });
+      items.splice(index >= 0 ? index + 1 : 0, 0, {
+        ...pinAction(p),
+        icon: items[index]?.icon,
+      });
       const actions = new Map(),
         entries = nativeItems(items, actions);
       const rect = row.getBoundingClientRect();
@@ -522,7 +527,10 @@ export function activate({ app, storage, signal, showChatAction = true }) {
           { id: 'open', label: 'Open chat' },
           { id: 'unpin', label: 'Unpin from left bar' },
         ],
-        { x: event.clientX ?? rect?.left ?? 0, y: event.clientY ?? rect?.bottom ?? 0 },
+        {
+          x: event.clientX ?? rect?.left ?? 0,
+          y: event.clientY ?? rect?.bottom ?? 0,
+        },
       );
       if (disposed) return;
       if (result?.id === 'open') navigate(p);
@@ -805,7 +813,8 @@ export function activate({ app, storage, signal, showChatAction = true }) {
       if (!button) {
         if (e.target.closest('input,textarea,[contenteditable="true"]')) return;
         const action = e.target.closest('button');
-        if (action && action !== row?.querySelector('[data-thread-title]')?.closest('button')) return;
+        if (action && action !== row?.querySelector('[data-thread-title]')?.closest('button'))
+          return;
       }
       // A pin can be clicked during its settling animation. Freeze its visible
       // position through mouse-up so the browser still delivers the click.

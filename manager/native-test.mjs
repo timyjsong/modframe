@@ -11,6 +11,7 @@ import { importPackage } from "./cli.mjs";
 import { checkNativeNavigation } from "./test-support/native-navigation.mjs";
 import { installSidebarControl } from "./test-support/sidebar-control.mjs";
 import { verifyInstall } from "../tools/windows-workbench/rail-install.mjs";
+import { verifyAdditionalPins } from "../tools/windows-workbench/rail-acceptance.mjs";
 import { connectService } from "./service-client.mjs";
 import { createChatFixture } from "./test-support/chat-fixture.mjs";
 import { auditDashboard } from "./test-support/dashboard-audit.mjs";
@@ -31,7 +32,8 @@ const expectFailure = process.argv.includes("--expect-plugin-failure");
 const sidebarControl = process.argv.includes("--sidebar-control");
 const probeDisplayModes = process.argv.includes("--display-modes");
 const navigation = process.argv.includes("--navigation") || sidebarControl;
-const railTest = process.argv.includes("--rail");
+const railAcceptance = process.argv.includes("--rail-acceptance");
+const railTest = process.argv.includes("--rail") || railAcceptance;
 const dashboardAudit = process.argv.includes("--dashboard-audit");
 if (
   dashboardAudit &&
@@ -414,6 +416,14 @@ try {
           path.join(root, "diagnostics/dashboard-audit"),
         );
       } else if (railTest) {
+        const mode = page.getByRole("button", {
+          name: "Switch mode, current mode: ChatGPT",
+          exact: true,
+        });
+        if (await mode.isVisible()) {
+          await mode.click();
+          await page.getByRole("menuitem", { name: /^Codex/ }).click();
+        }
         importPackage(
           fileURLToPath(new URL("../dist/mods/rail-pins", import.meta.url)),
           dataRoot,
@@ -473,6 +483,16 @@ try {
             return text ? JSON.parse(text).pins.map((pin) => pin.key) : [];
           },
         });
+        if (railAcceptance)
+          await verifyAdditionalPins(page, {
+            fixtureId: chatFixture.id,
+            savedPins: async () => {
+              const text = await readOptional(
+                path.join(dataRoot, "data/rail-pins.ui.json"),
+              );
+              return text ? JSON.parse(text).pins.map((pin) => pin.key) : [];
+            },
+          });
         assert.equal(
           await readOptional(counterFile),
           before,

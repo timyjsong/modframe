@@ -29,7 +29,11 @@ This slice does not add an updater, AI chat launch, background watcher or automa
 
 Development 0.17.8 implemented item 2's native controls and navigation: the actual contextual sidebar, installed search, preserved expand/collapse preferences, no floating chat, full mod-detail/settings pages, breadcrumbs and native Back/Forward. The dashboard keeps its embedded navigation as a fallback. Private host knowledge is confined to the qualified page adapter; this does not change the public mod API or Rail Pins behavior. That build exposed an intermittent mod cold-start timeout, resolved in the rollout update below. The [release record](../manager/CHANGELOG.md) tracks validation and deployment.
 
-**Rollout update:** 0.17.10 fixes the reproduced worker-startup timeout, passes all 34 platform checks and four consecutive no-debugging cold launches, and revalidates the page and Rail Pins interactions. It is installed for the next everyday app launch with current pins/settings retained and a verified prior-code snapshot. The running everyday app was left uninterrupted; relaunch acceptance is pending. This clears the startup blocker without completing item 3's wider per-chat-type acceptance matrix.
+**Rollout update:** 0.17.10 fixes the reproduced worker-startup timeout, passes all 34 platform checks and four consecutive no-debugging cold launches, and revalidates the page and Rail Pins interactions. The user confirmed the dashboard, native sidebar toggle and Back/Forward in everyday use on December 8. The subsequent restart also loaded Rail Pins 0.1.3 successfully. Minor dashboard preferences remain deferred.
+
+## Rail Pins reliability pass
+
+Rail Pins 0.1.6 adds current ChatGPT row support and repairs unread/title discovery after host contract changes. Native interaction coverage now includes local Codex, remote Codex and ChatGPT chats, with synthetic state-transition coverage that never starts model turns. The [acceptance record](rail-pins-acceptance.md) separates native results from synthetic checks and records the remaining forced-disconnect and cross-device rename cases. This release changes the mod and its tests, not the manager's public API, launch path or updater. Do not mark those remaining cases complete based on successful route selection alone.
 
 ## Additional ideas to revisit
 
