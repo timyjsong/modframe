@@ -1,4 +1,5 @@
 import { createSessionStatus } from './native-status.js';
+import { openChatInHome } from './native-navigation.js';
 import { fibers } from '../../framework/react-tree.js';
 import model from './core.cjs';
 
@@ -125,20 +126,15 @@ export function activate({ app, storage, signal, showChatAction = true }) {
     if (commit(has(p) ? { type: 'remove', key: p.key } : { type: 'put', pin: p }))
       announce(has(p) ? 'Pinned to left bar' : 'Unpinned from left bar');
   }
-  function navigate(p) {
+  async function navigate(p) {
     hideTooltip();
-    const row = [...document.querySelectorAll(CHAT)].find((node) => readChat(node)?.key === p.key);
-    const title = row?.querySelector('[data-thread-title]');
-    const target = title?.closest('button,a[href]') ?? row?.querySelector('a[href]');
-    if (target && row.contains(target)) {
-      target.click();
-      schedule();
-      return;
+    try {
+      if (!(await openChatInHome(p.path)) && !disposed)
+        announce('Unable to open this chat. Home navigation is unavailable.');
+    } catch {
+      if (!disposed) announce('Unable to open this chat.');
     }
-    window.dispatchEvent(
-      new MessageEvent('message', { data: { type: 'navigate-to-route', path: p.path } }),
-    );
-    schedule();
+    if (!disposed) schedule();
   }
   function initials(title) {
     const words = title.match(/[\p{L}\p{N}]+/gu) || ['Chat'];

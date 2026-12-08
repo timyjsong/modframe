@@ -2,7 +2,7 @@
 
 ## Native sidebar toggle
 
-**Implemented and installed with 0.17.10; everyday relaunch acceptance pending.** Originally deferred on December 3. The native sidebar and its toggle now work in both states, with the host's own rows, search and routing. See the release record for validation and rollback.
+**Accepted in everyday use on December 8 with 0.17.10.** The user confirmed the dashboard appearance, native sidebar toggle and Back/Forward meet the bar to proceed. Originally deferred on December 3. See the release record for validation and rollback.
 
 The original limitation: ChatGPT hid the wider sidebar and its toggle on global plugin pages, including Mod Manager. Returning Home restored the user's sidebar preference. The same limitation reproduced with a minimal global plugin on Windows package `26.1123.13983.0`.
 
@@ -11,6 +11,10 @@ The development implementation uses a separately qualified native page adapter. 
 Acceptance means preserving expanded/collapsed state, native toggles, independent mod operation and a usable fallback after adapter removal. `npm run test:native:navigation` now checks both sidebar states, native history and cleanup. It must continue failing on regressions.
 
 Evidence: [navigation investigation](native-navigation.md) and [minimal host reproduction](host-sidebar-reproduction.md).
+
+## Dashboard preference refinements
+
+The user deferred minor dashboard preferences on December 8. Specific refinements have not been listed; do not infer new requirements or let these block Rail Pins work.
 
 ## Mod startup deadline
 

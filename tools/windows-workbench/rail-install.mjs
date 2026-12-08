@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openManagerGuest } from './manager-guest.mjs';
-import { verifyPinNavigation, verifySessionPin } from './session-pin.mjs';
+import { verifyPinNavigation, verifySessionPin, verifyPinHomeDestination } from './session-pin.mjs';
 
 const title = 'Rail Pins panel example';
 const control = 'Rail Pins navigation control';
@@ -371,6 +371,10 @@ export async function verifyInstall(
       });
     else await verifySessionPin(page);
     if (platform) {
+      await verifyPinHomeDestination(page, pin, {
+        targetId: id,
+        hostId: 'local',
+      });
       const hide = page.getByRole('button', {
         name: 'Hide sidebar',
         exact: true,

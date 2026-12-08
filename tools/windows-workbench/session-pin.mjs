@@ -143,3 +143,113 @@ export async function verifyPinNavigation(
   }
   console.log("Both rail clicks opened the expected chat on its owning host.");
 }
+
+export async function verifyPinHomeDestination(
+  page,
+  pin,
+  { targetId, hostId },
+) {
+  const rail = page.locator("[data-app-navigation-rail]");
+  const home = rail.locator('[data-sidebar-destination="builtin:home"]');
+  const sidebar = page.getByRole("button", { name: /^(Show|Hide) sidebar$/ });
+  const expanded =
+    (await sidebar.getAttribute("aria-label")) === "Hide sidebar";
+  try {
+    for (const collapsed of [false, true]) {
+      const label = collapsed ? "Show sidebar" : "Hide sidebar";
+      if ((await sidebar.getAttribute("aria-label")) !== label)
+        await sidebar.click();
+      await page.getByRole("button", { name: label, exact: true }).waitFor();
+      for (const destination of ["builtin:customize", "builtin:space"]) {
+        const button = rail.locator(
+          `[data-sidebar-destination="${destination}"]`,
+        );
+        await button.click();
+        await page.waitForFunction(
+          (destination) =>
+            document.querySelector(
+              `[data-sidebar-destination="${destination}"][aria-current="page"]`,
+            ),
+          destination,
+        );
+        await pin.click();
+        await page.waitForFunction(
+          () =>
+            document.querySelector(
+              '[data-sidebar-destination="builtin:home"][aria-current="page"]',
+            ),
+          null,
+          { timeout: 5000 },
+        );
+        assert.notEqual(await button.getAttribute("aria-current"), "page");
+        await page.waitForFunction(
+          ({ targetId, hostId }) =>
+            [
+              ...document.querySelectorAll(
+                '[data-app-action-sidebar-thread-active="true"]',
+              ),
+            ].some(
+              (row) =>
+                row.dataset.appActionSidebarThreadId === targetId &&
+                row.dataset.appActionSidebarThreadHostId === hostId,
+            ),
+          { targetId, hostId },
+        );
+        assert.equal(
+          await sidebar.getAttribute("aria-label"),
+          label,
+          "Opening a pin must preserve the sidebar preference.",
+        );
+        await button.click();
+        assert.notEqual(await home.getAttribute("aria-current"), "page");
+        if (destination === "builtin:customize" && !collapsed)
+          await page
+            .getByRole("button", { name: "Search installed plugins" })
+            .waitFor();
+        await pin.click();
+        await page.waitForFunction(() =>
+          document.querySelector(
+            '[data-sidebar-destination="builtin:home"][aria-current="page"]',
+          ),
+        );
+      }
+    }
+    await rail.getByRole("button", { name: /^(Explore|Your stuff)$/ }).click();
+    await page
+      .locator("[data-explore-row]")
+      .getByText("Mod Manager", { exact: true })
+      .click();
+    const manager = page.locator('webview[title="Mod Manager"]');
+    await manager.waitFor({ state: "visible" });
+    await pin.click();
+    await manager.waitFor({ state: "hidden" });
+    await page.waitForFunction(() =>
+      document.querySelector(
+        '[data-sidebar-destination="builtin:home"][aria-current="page"]',
+      ),
+    );
+
+    // The Home history must remain native, including its Back/Forward controls.
+    await home.click();
+    await page.waitForFunction(
+      () => !document.querySelector('[data-rail-pin][aria-current="page"]'),
+    );
+    await pin.click();
+    await pin.and(page.locator('[aria-current="page"]')).waitFor();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await page.waitForFunction(
+      () => !document.querySelector('[data-rail-pin][aria-current="page"]'),
+    );
+    assert.equal(await home.getAttribute("aria-current"), "page");
+    await page.getByRole("button", { name: "Forward", exact: true }).click();
+    await pin.and(page.locator('[aria-current="page"]')).waitFor();
+    assert.equal(await home.getAttribute("aria-current"), "page");
+  } finally {
+    const label = expanded ? "Hide sidebar" : "Show sidebar";
+    if ((await sidebar.getAttribute("aria-label")) !== label)
+      await sidebar.click();
+  }
+  console.log(
+    "Pins opened under Home from Plugins, Space and Mod Manager; sidebar preferences and Home Back/Forward passed.",
+  );
+}

@@ -2,6 +2,8 @@
 
 ## 0.17.10 — bounded worker startup, 2026-12-07
 
+- Everyday acceptance, December 8: the user confirmed the dashboard appearance, native sidebar toggle and Back/Forward work and meet the bar to proceed. Minor dashboard preferences are deferred in the backlog. Subsequent Rail Pins changes have their own [mod release record](../mods/rail-pins/CHANGELOG.md).
+
 - Reproduced the timeout in diagnostic build 0.17.9 without changing the original deadline: both the background counter and Rail Pins exhausted three seconds before their workers became ready. A delayed-worker regression test also failed against the old implementation. Worker loading was incorrectly charged to mod execution; the three-second outer limit also contradicted native mounting's five-second request.
 - Added a readiness handshake before importing mod code. Worker bootstrap has a 15-second limit, followed by the existing three-second execution allowance plus five seconds for mods requiring native UI. Native mounting and cleanup remain bounded. The live-operation transport deadline now accommodates those limits. No automatic retry, launcher, native-adapter or Windows activation change was introduced.
 - Startup failure terminates an unready worker without waiting for mod cleanup. Cancellation settles readiness, and late success/progress cannot replace a timeout result. Live snapshots include bounded phase timings without chat data or saved-preference changes. Cold-start acceptance now checks every enabled mod; the rail regression test no longer retries its background fixture.
