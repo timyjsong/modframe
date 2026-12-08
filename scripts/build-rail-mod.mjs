@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, copyFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -8,7 +8,11 @@ const source = path.join(root, "mods/rail-pins/platform");
 const output = path.join(root, "dist/mods/rail-pins");
 await mkdir(output, { recursive: true });
 for (const file of ["mod.json", "index.mjs"])
-  await copyFile(path.join(source, file), path.join(output, file));
+  // Package identity must not depend on a contributor's Git line-ending setting.
+  await writeFile(
+    path.join(output, file),
+    (await readFile(path.join(source, file), "utf8")).replace(/\r\n/g, "\n"),
+  );
 await build({
   absWorkingDir: root,
   entryPoints: [path.join(source, "renderer.js")],

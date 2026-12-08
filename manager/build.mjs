@@ -29,19 +29,23 @@ if (
       "Rebuild the native adapter for the current qualified-build.json before packaging.",
     );
   await mkdir(native, { recursive: true });
-  for (const file of [
-    "adapter.dll",
-    "attach.exe",
-    "hidden-start.exe",
-    "qualified-build.json",
-  ])
+  for (const file of ["adapter.dll", "attach.exe", "hidden-start.exe"])
     await copyFile(
       path.join(root, "work/native-attach", file),
       path.join(native, file),
     );
-  await copyFile(
-    path.join(root, "manager/native/THIRD-PARTY-NOTICES.txt"),
+  await writeFile(
+    path.join(native, "qualified-build.json"),
+    recipe.replace(/\r\n/g, "\n"),
+  );
+  await writeFile(
     path.join(native, "THIRD-PARTY-NOTICES.txt"),
+    (
+      await readFile(
+        path.join(root, "manager/native/THIRD-PARTY-NOTICES.txt"),
+        "utf8",
+      )
+    ).replace(/\r\n/g, "\n"),
   );
   await build({
     absWorkingDir: root,
@@ -132,6 +136,17 @@ await Promise.all([
     target: "node22",
     format: "cjs",
     loader: { ".html": "text" },
+    plugins: [
+      {
+        name: "normalize-html-line-endings",
+        setup(builder) {
+          builder.onLoad({ filter: /\.html$/ }, async ({ path: file }) => ({
+            contents: (await readFile(file, "utf8")).replace(/\r\n/g, "\n"),
+            loader: "text",
+          }));
+        },
+      },
+    ],
     supported: { "dynamic-import": true },
   }),
 ]);
