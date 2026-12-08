@@ -4,9 +4,12 @@ import path from "node:path";
 import { childPath, readPackage, publishPackage } from "./files.mjs";
 
 export function importPackage(source, dataRoot) {
+  return importPreparedPackage(readPackage(path.resolve(source)), dataRoot);
+}
+
+export function importPreparedPackage(pkg, dataRoot) {
   if (!path.isAbsolute(dataRoot))
     throw Error("An absolute profile data directory is required.");
-  const pkg = readPackage(path.resolve(source));
   const library = childPath(dataRoot, "library");
   const incoming = publishPackage(library, "import-" + randomUUID(), pkg);
   const target = childPath(library, pkg.manifest.id);

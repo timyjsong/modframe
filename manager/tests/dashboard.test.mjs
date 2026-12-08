@@ -9,6 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { createManager } from "../runtime.mjs";
 import { importPackage } from "../cli.mjs";
 import { readJson } from "../files.mjs";
+import { checkPackageLifecycle } from "../test-support/package-lifecycle.mjs";
 
 test(
   "dashboard installs two mods, edits generic settings, isolates toggles and reports diagnostics",
@@ -44,6 +45,11 @@ test(
       list_mods: () => manager.snapshot(),
       refresh_library: () => manager.refresh(),
       install_mod: ({ id }) => manager.install(id),
+      rollback_mod: ({ id }) => manager.rollback(id),
+      begin_mod_import: ({ files }) => manager.beginImport(files),
+      write_mod_import: (chunk) => manager.writeImport(chunk),
+      finish_mod_import: ({ token }) => manager.finishImport(token),
+      cancel_mod_import: ({ token }) => manager.cancelImport(token),
       uninstall_mod: ({ id }) => manager.uninstall(id),
       set_mod_enabled: ({ id, enabled }) => manager.setEnabled(id, enabled),
       set_mod_settings: ({ id, settings }) => manager.setSettings(id, settings),
@@ -84,6 +90,23 @@ test(
     await done();
     await page.getByRole("button", { name: "Installed", exact: true }).click();
     assert.equal(await page.locator("#mods li").count(), 2);
+    await checkPackageLifecycle({
+      ui: {
+        inspect: (callback) => page.evaluate(callback),
+        text: (selector) => page.locator(selector).textContent(),
+        click: (selector) => page.locator(selector).click(),
+        setInputFiles: (selector, files) =>
+          page.locator(selector).setInputFiles(files[0]),
+        screenshot: () => page.screenshot(),
+      },
+      library: () => page.locator("#library").click(),
+      dataRoot: root,
+      output: path.join(root, "evidence"),
+    });
+    assert.equal(
+      readJson(path.join(root, "data/activation-counter.json")).activations,
+      1,
+    );
     await open("Background Pulse");
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page

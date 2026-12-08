@@ -29,10 +29,17 @@ app
   .connect()
   .then(async () => {
     theme(app.getHostContext());
-    const page = dashboard(call);
+    const page = dashboard(call, { openLink: (url) => app.openLink({ url }) });
     await page.load();
     const disconnect = connectNativeNavigation(page);
-    addEventListener("pagehide", disconnect, { once: true });
+    addEventListener(
+      "pagehide",
+      () => {
+        disconnect();
+        page.dispose();
+      },
+      { once: true },
+    );
   })
   .catch(() => {
     document.getElementById("dashboard-status").textContent =

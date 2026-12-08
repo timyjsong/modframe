@@ -1,4 +1,4 @@
-export function dashboard(call) {
+export function dashboard(call, { openLink } = {}) {
   let nativeNavigate = null,
     applyingNavigation = false,
     detailsOpen = false;
@@ -22,7 +22,9 @@ export function dashboard(call) {
     configuring = false,
     opener = ".entry",
     busy = false,
-    stale = false;
+    stale = false,
+    importToken,
+    importCancelled = false;
   function restoreFocus() {
     const row = [
       ...byId(opener === ".installed-mod" ? "installed-mods" : "mods").children,
@@ -93,12 +95,51 @@ export function dashboard(call) {
       `Version ${mod.version} · ${statuses[mod.status]}`;
     byId("description").textContent = mod.details ?? mod.description;
     byId("description").hidden = configuring;
+    const metadata = byId("package-metadata");
+    metadata.hidden = configuring;
+    metadata.replaceChildren();
+    function provenance(label, author, source) {
+      const line = document.createElement("span");
+      line.append(`${label}${author ? `By ${author}` : "Author not provided"}`);
+      if (source) {
+        const link = document.createElement("a");
+        link.textContent = "Source";
+        link.href = source;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        if (openLink)
+          link.onclick = (event) => {
+            event.preventDefault();
+            Promise.resolve(openLink(source)).catch(() => {
+              byId("dialog-status").textContent =
+                "Could not open the source link.";
+            });
+          };
+        line.append(" · ", link);
+      }
+      metadata.append(line, document.createElement("br"));
+    }
+    provenance("", mod.author, mod.source);
+    if (mod.updateAvailable)
+      provenance(
+        `Available ${mod.availableVersion}: `,
+        mod.availableAuthor,
+        mod.availableSource,
+      );
+    const notes = mod.updateAvailable
+      ? mod.availableReleaseNotes
+      : mod.releaseNotes;
+    byId("release-notes-section").hidden = configuring || !notes;
+    byId("release-notes-title").textContent = mod.updateAvailable
+      ? `What's new in ${mod.availableVersion}`
+      : "Release notes";
+    byId("release-notes").textContent = notes ?? "";
     const hostBlocked =
       mod.status === "blocked" &&
       state.hostHealth?.affectedMods.includes(mod.id);
     byId("mod-warning").textContent = hostBlocked
       ? `${state.hostHealth.detail} ${state.hostHealth.nextAction}`
-      : mod.error || mod.unavailable || "";
+      : mod.error || mod.unavailable || mod.rollbackError || "";
     byId("preferences").hidden = !configuring;
     byId("enabled").checked = mod.enabled;
     byId("enabled").setAttribute("aria-label", "Enable " + mod.name);
@@ -117,13 +158,17 @@ export function dashboard(call) {
     byId("update").hidden = configuring || !mod.updateAvailable;
     byId("update").textContent =
       "Update to " + (mod.availableVersion ?? "latest");
+    byId("rollback").hidden = configuring || !mod.rollbackVersion;
+    byId("rollback").textContent =
+      "Roll back to " + (mod.rollbackVersion ?? "previous version");
     byId("retry").hidden =
       !mod.installed ||
       !mod.enabled ||
       !["error", "blocked"].includes(mod.status) ||
       hostBlocked;
     byId("retained-data").hidden = !mod.installed || configuring;
-    byId("trust-note").hidden = mod.installed || configuring;
+    byId("trust-note").hidden =
+      (mod.installed && !mod.updateAvailable) || configuring;
   }
   function open(id, settings = false, source = ".entry") {
     if (nativeNavigate && !applyingNavigation)
@@ -201,6 +246,8 @@ export function dashboard(call) {
     byId("search").closest("label").hidden = byId("catalog").hidden;
     byId("doctor").hidden = tab !== "diagnostics";
     byId("manager-settings-panel").hidden = tab !== "manager-settings";
+    byId("manager-version").textContent = `Mod Manager ${state.version}`;
+    byId("import-mod").hidden = !["library", "installed"].includes(tab);
     byId("remove-manager").disabled = !state.canUninstallManager;
     byId("uninstall-unavailable").hidden = !!state.canUninstallManager;
     byId("heading").textContent =
@@ -457,6 +504,96 @@ export function dashboard(call) {
   byId("close").onclick = () => closeDetails();
 
   byId("settings").onclick = () => open(selected, true);
+  byId("import-mod").onclick = () => byId("import-folder").click();
+  byId("cancel-import").onclick = () => {
+    importCancelled = true;
+  };
+  byId("import-folder").onchange = async () => {
+    if (busy) return;
+    const files = [...byId("import-folder").files];
+    byId("import-folder").value = "";
+    if (!files.length) return;
+    busy = true;
+    importCancelled = false;
+    const output = byId("dashboard-status");
+    const controls = [...document.querySelectorAll("button,input,select")];
+    const disabled = controls.map((control) => control.disabled);
+    controls.forEach((control) => {
+      control.disabled = true;
+    });
+    byId("cancel-import").hidden = false;
+    byId("cancel-import").disabled = false;
+    let importedId;
+    try {
+      if (
+        files.length > 256 ||
+        files.reduce((sum, file) => sum + file.size, 0) > 16 * 1024 * 1024
+      )
+        throw Error(
+          "Choose a bundled mod folder with at most 256 files and 16 MiB.",
+        );
+      const paths = files.map((file) =>
+        file.webkitRelativePath.split("/").slice(1).join("/"),
+      );
+      if (!paths.includes("mod.json"))
+        throw Error("Choose the folder containing mod.json.");
+      output.textContent = "Importing mod…";
+      const transfer = await call("begin_mod_import", {
+        files: files.map((file, index) => ({
+          path: paths[index],
+          size: file.size,
+        })),
+      });
+      importToken = transfer.token;
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        for (
+          let offset = 0;
+          offset < file.size;
+          offset += transfer.chunkBytes
+        ) {
+          if (importCancelled)
+            throw Error("Import canceled. No package was installed.");
+          const bytes = new Uint8Array(
+            await file
+              .slice(offset, offset + transfer.chunkBytes)
+              .arrayBuffer(),
+          );
+          let binary = "";
+          for (let i = 0; i < bytes.length; i += 8192)
+            binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+          await call("write_mod_import", {
+            token: importToken,
+            path: paths[index],
+            offset,
+            data: btoa(binary),
+          });
+        }
+        output.textContent = `Importing mod… ${index + 1} of ${files.length} files`;
+      }
+      if (importCancelled)
+        throw Error("Import canceled. No package was installed.");
+      state = await call("finish_mod_import", { token: importToken });
+      importToken = undefined;
+      importedId = state.importedId;
+      stale = false;
+      render();
+      output.textContent =
+        "Imported to Library. Review the mod before installing.";
+    } catch (error) {
+      output.textContent = error.message;
+    } finally {
+      if (importToken)
+        await call("cancel_mod_import", { token: importToken }).catch(() => {});
+      importToken = undefined;
+      busy = false;
+      controls.forEach((control, index) => {
+        control.disabled = disabled[index];
+      });
+      byId("cancel-import").hidden = true;
+    }
+    if (importedId) open(importedId);
+  };
   byId("refresh").onclick = () =>
     tab === "diagnostics"
       ? change("list_mods", {}, "Status refreshed.")
@@ -473,6 +610,12 @@ export function dashboard(call) {
   };
   byId("update").onclick = () =>
     change("install_mod", { id: selected }, "Mod package updated.");
+  byId("rollback").onclick = () =>
+    change(
+      "rollback_mod",
+      { id: selected },
+      "Previous package restored. Current data retained.",
+    );
   byId("retry").onclick = () =>
     change(
       "set_mod_enabled",
@@ -505,6 +648,11 @@ export function dashboard(call) {
     );
   };
   return {
+    dispose() {
+      importCancelled = true;
+      if (importToken)
+        void call("cancel_mod_import", { token: importToken }).catch(() => {});
+    },
     model: () => ({
       installed: (state?.mods ?? [])
         .filter((mod) => mod.installed)

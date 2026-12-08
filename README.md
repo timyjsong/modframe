@@ -22,6 +22,12 @@ To remove the installation, choose **Mod Manager → Manager settings → Uninst
 
 See the [installation and recovery guide](docs/windows-installation.md) for the exact storage locations and verification limits.
 
+## Install and update mods
+
+Rail Pins is included in the local Library. Open its details and select **Install**. For another trusted mod, download and extract the author's bundled package, choose **Import mod**, and select the folder containing `mod.json`. Review the author, source, version and release notes, then select **Install**. Importing alone never executes mod code.
+
+To update a mod, import its new package and choose **Update** in its details. Only that mod restarts. If an enabled mod fails during update activation, Mod Manager selects and reactivates its previous package. **Roll back** switches to the previous verified code while retaining current saved data and compatible settings. It does not undo data migrations or external changes a mod has made. See [package management](docs/package-management.md) for the limits and author guidance.
+
 ## Build and test
 
 Use Node.js 22 or later:

@@ -126,6 +126,44 @@ async function main() {
     { executesMods: true },
   );
   tool("refresh_library", {}, () => manager.refresh());
+  tool(
+    "begin_mod_import",
+    {
+      files: z
+        .array(
+          z.object({
+            path: z.string().max(240),
+            size: z
+              .number()
+              .int()
+              .min(0)
+              .max(16 * 1024 * 1024),
+          }),
+        )
+        .min(1)
+        .max(256),
+    },
+    ({ files }) => manager.beginImport(files),
+  );
+  tool(
+    "write_mod_import",
+    {
+      token: z.string().uuid(),
+      path: z.string().max(240),
+      offset: z.number().int().min(0),
+      data: z.string().max(349528),
+    },
+    (chunk) => manager.writeImport(chunk),
+  );
+  tool("finish_mod_import", { token: z.string().uuid() }, ({ token }) =>
+    manager.finishImport(token),
+  );
+  tool("cancel_mod_import", { token: z.string().uuid() }, ({ token }) =>
+    manager.cancelImport(token),
+  );
+  tool("rollback_mod", { id: z.string() }, ({ id }) => manager.rollback(id), {
+    executesMods: true,
+  });
   tool("install_mod", { id: z.string() }, ({ id }) => manager.install(id), {
     executesMods: true,
   });

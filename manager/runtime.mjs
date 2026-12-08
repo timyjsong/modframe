@@ -4,6 +4,8 @@ import path from "node:path";
 import { runMod } from "./worker-host.mjs";
 import metadata from "./plugin.json" with { type: "json" };
 import { MOD_ACTIVATION_TIMEOUT_MS } from "./timeouts.mjs";
+import { packageTransfer } from "./package-transfer.mjs";
+import { importPreparedPackage } from "./package-library.mjs";
 import {
   API_VERSION,
   modId,
@@ -73,6 +75,9 @@ export async function createManager({
     closed = false,
     queue = Promise.resolve();
   const instances = new Map();
+  const transfer = packageTransfer();
+  const validDigest = (value) =>
+    typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
   try {
     state = readJson(stateFile, { schema: 1, mods: {} });
     if (
@@ -88,13 +93,40 @@ export async function createManager({
         !value ||
         typeof value.installed !== "boolean" ||
         typeof value.enabled !== "boolean" ||
-        (value.installed && !/^[a-f0-9]{64}$/.test(value.digest))
+        (value.installed && !validDigest(value.digest)) ||
+        (value.rollbackDigest !== undefined &&
+          !validDigest(value.rollbackDigest)) ||
+        (value.pendingUpdate !== undefined &&
+          (!value.installed ||
+            !value.pendingUpdate ||
+            !validDigest(value.pendingUpdate.digest) ||
+            (value.pendingUpdate.rollbackDigest !== undefined &&
+              !validDigest(value.pendingUpdate.rollbackDigest))))
       )
         throw Error("Invalid saved mod state.");
     }
     catalog = discover(library);
-    for (const [id, value] of Object.entries(state.mods))
+    for (const [id, value] of Object.entries(state.mods)) {
+      if (value.pendingUpdate) {
+        try {
+          verifiedPackage(id, value.pendingUpdate.digest);
+          commit(id, {
+            ...value,
+            digest: value.pendingUpdate.digest,
+            rollbackDigest: value.pendingUpdate.rollbackDigest,
+            pendingUpdate: undefined,
+          });
+        } catch (error) {
+          instances.set(id, {
+            status: "error",
+            error:
+              "Interrupted update could not be recovered: " + message(error),
+          });
+          continue;
+        }
+      }
       if (value.installed && value.enabled) await start(id);
+    }
   } catch (error) {
     release();
     throw error;
@@ -103,9 +135,12 @@ export async function createManager({
   function installedPackage(id) {
     const saved = state.mods[id];
     if (!saved?.installed) throw Error("Install this mod first.");
-    const folder = childPath(packageRoot, id, saved.digest);
+    return verifiedPackage(id, saved.digest);
+  }
+  function verifiedPackage(id, digest) {
+    const folder = childPath(packageRoot, id, digest);
     const pkg = readPackage(folder);
-    if (pkg.manifest.id !== id || pkg.digest !== saved.digest)
+    if (pkg.manifest.id !== id || pkg.digest !== digest)
       throw Error("Installed mod verification failed.");
     return { ...pkg, folder };
   }
@@ -172,6 +207,7 @@ export async function createManager({
       try {
         await stop(id);
       } catch (cleanupError) {
+        instance.cleanupFailed = true;
         detail += " " + message(cleanupError);
       }
       instance.status = "error";
@@ -212,6 +248,16 @@ export async function createManager({
       } catch (failure) {
         error = message(failure);
       }
+      let rollbackVersion, rollbackError;
+      if (saved?.installed && saved.rollbackDigest) {
+        try {
+          rollbackVersion = verifiedPackage(id, saved.rollbackDigest).manifest
+            .version;
+        } catch {
+          rollbackError =
+            "The previous package failed verification. Rollback is unavailable.";
+        }
+      }
       return {
         ...metadata,
         settingsSchema: metadata.settings,
@@ -230,6 +276,11 @@ export async function createManager({
           saved.digest !== candidate.digest
         ),
         availableVersion: candidate?.manifest.version,
+        availableReleaseNotes: candidate?.manifest.releaseNotes,
+        availableAuthor: candidate?.manifest.author,
+        availableSource: candidate?.manifest.source,
+        rollbackVersion,
+        rollbackError,
       };
     });
     return {
@@ -240,22 +291,90 @@ export async function createManager({
       issues: catalog.issues,
     };
   }
-  const mutate = (operation) => {
+  const serialize = (operation) => {
     const next = queue.then(async () => {
       if (closed) throw Error("Mod Manager is shutting down.");
-      await operation();
-      return snapshot();
+      return operation();
     });
     queue = next.catch(() => {});
     return next;
   };
-  const commit = (id, value) => {
+  const mutate = (operation) =>
+    serialize(async () => {
+      await operation();
+      return snapshot();
+    });
+  function commit(id, value) {
     const next = { schema: 1, mods: { ...state.mods, [id]: value } };
     writeJson(stateFile, next);
     state = next;
-  };
+  }
+  async function replacePackage(id, pkg) {
+    const previous = state.mods[id];
+    const updating = previous?.installed && previous.digest !== pkg.digest;
+    if (updating && missing(pkg.manifest)) throw Error(missing(pkg.manifest));
+    const settings = {
+      ...previous?.settings,
+      ...settingsFor(pkg.manifest, previous?.settings),
+    };
+    publishPackage(childPath(packageRoot, id), pkg.digest, pkg);
+    // Stop only this mod, and only after validation and the verified copy succeed.
+    await stop(id);
+    const next = {
+      installed: true,
+      enabled: previous?.installed ? previous.enabled : true,
+      digest: pkg.digest,
+      settings,
+      rollbackDigest: updating
+        ? previous.digest
+        : previous?.installed
+          ? previous.rollbackDigest
+          : undefined,
+      pendingUpdate: updating
+        ? { digest: previous.digest, rollbackDigest: previous.rollbackDigest }
+        : undefined,
+    };
+    try {
+      commit(id, next);
+      if (next.enabled) await start(id);
+      if (updating && next.enabled && instances.get(id)?.status !== "active")
+        throw Error(
+          instances.get(id)?.error || "The updated mod did not activate.",
+        );
+      if (updating) commit(id, { ...next, pendingUpdate: undefined });
+    } catch (error) {
+      if (!previous?.installed) throw error;
+      const cleanupFailed = instances.get(id)?.cleanupFailed;
+      await stop(id);
+      commit(id, { ...previous, settings });
+      if (previous.enabled && !cleanupFailed) await start(id);
+      const recovered =
+        !previous.enabled || instances.get(id)?.status === "active";
+      if (!recovered && !instances.has(id))
+        instances.set(id, {
+          status: "error",
+          error:
+            "Previous package selected. Cleanup failed; quit and reopen ChatGPT before retrying.",
+        });
+      throw Error(
+        `${message(error)} ${recovered ? "Previous package restored." : "Previous package selected but could not activate. Check this mod's status."}`,
+      );
+    }
+  }
   return {
     snapshot,
+    beginImport: (files) => serialize(() => transfer.begin(files)),
+    writeImport: (chunk) => serialize(() => transfer.write(chunk)),
+    cancelImport: (token) => serialize(() => transfer.cancel(token)),
+    finishImport: (token) =>
+      serialize(() => {
+        const imported = importPreparedPackage(
+          transfer.finish(token),
+          dataRoot,
+        );
+        catalog = discover(library);
+        return { ...snapshot(), importedId: imported.id };
+      }),
     refresh: () =>
       mutate(() => {
         catalog = discover(library);
@@ -267,17 +386,15 @@ export async function createManager({
         const pkg = catalog.packages.get(id);
         if (!pkg)
           throw Error("This mod is not available in the local library.");
-        const previous = state.mods[id];
-        const settings = settingsFor(pkg.manifest, previous?.settings);
-        publishPackage(childPath(packageRoot, id), pkg.digest, pkg);
-        commit(id, {
-          installed: true,
-          enabled: previous?.installed ? previous.enabled : true,
-          digest: pkg.digest,
-          settings,
-        });
-        await stop(id);
-        if (state.mods[id].enabled) await start(id);
+        await replacePackage(id, pkg);
+      }),
+    rollback: (id) =>
+      mutate(async () => {
+        modId(id);
+        const saved = state.mods[id];
+        if (!saved?.installed || !saved.rollbackDigest)
+          throw Error("No previous package is available.");
+        await replacePackage(id, verifiedPackage(id, saved.rollbackDigest));
       }),
     setEnabled: (id, enabled) =>
       mutate(async () => {
@@ -294,7 +411,10 @@ export async function createManager({
         const pkg = installedPackage(id);
         commit(id, {
           ...state.mods[id],
-          settings: settingsChange(pkg.manifest, values),
+          settings: {
+            ...state.mods[id].settings,
+            ...settingsChange(pkg.manifest, values),
+          },
         });
         await stop(id);
         if (state.mods[id].enabled) await start(id);
@@ -304,14 +424,19 @@ export async function createManager({
         modId(id);
         if (!state.mods[id]?.installed)
           throw Error("This mod is not installed.");
-        commit(id, { ...state.mods[id], installed: false, enabled: false });
         await stop(id);
+        commit(id, {
+          installed: false,
+          enabled: false,
+          settings: state.mods[id].settings,
+        });
         rmSync(childPath(packageRoot, id), { recursive: true, force: true });
       }),
     close: async () => {
       await queue;
       if (closed) return;
       closed = true;
+      transfer.clear();
       try {
         for (const id of [...instances.keys()]) {
           try {

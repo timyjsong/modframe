@@ -81,6 +81,17 @@ export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
           const element = (selector) => 'document.querySelector(' + JSON.stringify(selector) + ')';
           return {
             inspect: (callback) => evaluate(context, '(' + callback.toString() + ')()'),
+            setInputFiles: async (selector, files) => {
+              const { result, exceptionDetails } = await call('Runtime.evaluate', {
+                contextId: context[1], expression: element(selector), returnByValue: false,
+              }, context[0]);
+              assert.ok(!exceptionDetails && result.objectId, 'Development file input is missing.');
+              try {
+                await call('DOM.setFileInputFiles', { objectId: result.objectId, files }, context[0]);
+              } finally {
+                await call('Runtime.releaseObject', { objectId: result.objectId }, context[0]);
+              }
+            },
             screenshot: async () => {
               // A guest click can finish before Electron paints its new page.
               await evaluate(

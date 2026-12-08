@@ -110,7 +110,20 @@ export function manifest(value) {
     normalized.default = settingValue(normalized, field.default);
     settings[key] = normalized;
   }
+  const metadata = {};
+  for (const [key, limit] of [
+    ["author", 80],
+    ["releaseNotes", 4000],
+  ])
+    if (value[key] !== undefined) metadata[key] = text(value[key], key, limit);
+  if (value.source !== undefined) {
+    const source = new URL(text(value.source, "source URL", 2048));
+    if (source.protocol !== "https:" || source.username || source.password)
+      throw Error("The source must be an HTTPS URL without credentials.");
+    metadata.source = source.href;
+  }
   return {
+    ...metadata,
     id,
     apiVersion: value.apiVersion,
     version: value.version,

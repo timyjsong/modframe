@@ -37,6 +37,8 @@ Rail Pins 0.1.6 adds current ChatGPT row support and repairs unread/title discov
 
 ## Additional ideas to revisit
 
+Package lifecycle item 4 is implemented in 0.18.0: dashboard folder import, package metadata, explicit updates, automatic recovery from failed update activation and manual code rollback retaining current data. All 41 platform checks, the installed native dashboard lifecycle, cold startup, Rail Pins regression and Windows install/restore/removal checks passed. Remote installation and artwork remain deferred. The [package contract](package-management.md) describes the trusted-code boundary, disabled-mod behavior and data migration limits. See [public alpha readiness](public-alpha.md) before publishing.
+
 - Per-mod reset/export/import of settings and data, with a clear distinction from code rollback.
 - A recovery mode that temporarily suspends selected mods without deleting their preferences; it must not promise to contain arbitrary trusted renderer code after it has already executed.
 - Version and repair history, including which app build each release was tested against.

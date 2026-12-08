@@ -15,6 +15,7 @@ import { verifyAdditionalPins } from "../tools/windows-workbench/rail-acceptance
 import { connectService } from "./service-client.mjs";
 import { createChatFixture } from "./test-support/chat-fixture.mjs";
 import { auditDashboard } from "./test-support/dashboard-audit.mjs";
+import { checkPackageLifecycle } from "./test-support/package-lifecycle.mjs";
 
 if (process.platform !== "win32") throw Error("This check requires Windows.");
 const visible = process.argv.includes("--visible");
@@ -35,6 +36,9 @@ const navigation = process.argv.includes("--navigation") || sidebarControl;
 const railAcceptance = process.argv.includes("--rail-acceptance");
 const railTest = process.argv.includes("--rail") || railAcceptance;
 const dashboardAudit = process.argv.includes("--dashboard-audit");
+const packageLifecycle = process.argv.includes("--package-lifecycle");
+if (packageLifecycle && !dashboardAudit)
+  throw Error("--package-lifecycle requires --dashboard-audit.");
 if (
   dashboardAudit &&
   (visible ||
@@ -415,6 +419,36 @@ try {
           () => openManagerGuest(endpoint, child.pid),
           path.join(root, "diagnostics/dashboard-audit"),
         );
+        if (packageLifecycle) {
+          await page.setViewportSize({ width: 1280, height: 860 });
+          guest = await openManagerGuest(endpoint, child.pid);
+          const bounds = await page
+            .locator('webview[title="Mod Manager"]')
+            .boundingBox();
+          await guest.viewport(
+            Math.floor(bounds.width),
+            Math.floor(bounds.height),
+          );
+          const result = await checkPackageLifecycle({
+            ui: guest,
+            dataRoot,
+            output: path.join(root, "diagnostics/package-lifecycle"),
+            library: async () => {
+              await page
+                .locator("[data-mod-manager-navigation]")
+                .getByText("Library", { exact: true })
+                .click();
+              await until(
+                () =>
+                  guest.inspect(
+                    () => document.querySelector("#details").hidden,
+                  ),
+                "library page",
+              );
+            },
+          });
+          console.log("Native package lifecycle: " + JSON.stringify(result));
+        }
       } else if (railTest) {
         const mode = page.getByRole("button", {
           name: "Switch mode, current mode: ChatGPT",

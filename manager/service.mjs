@@ -45,6 +45,11 @@ async function main() {
     "snapshot",
     "refresh",
     "install",
+    "rollback",
+    "beginImport",
+    "writeImport",
+    "finishImport",
+    "cancelImport",
     "setEnabled",
     "setSettings",
     "uninstall",
@@ -58,7 +63,7 @@ async function main() {
     let buffer = "";
     socket.on("data", (chunk) => {
       buffer += chunk;
-      if (buffer.length > 65536) {
+      if (buffer.length > 1024 * 1024) {
         socket.destroy();
         return;
       }

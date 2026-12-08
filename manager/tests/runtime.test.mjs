@@ -15,7 +15,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { createManager } from "../runtime.mjs";
 import { importPackage } from "../cli.mjs";
 import { diagnose } from "../doctor.mjs";
-import { writeJson, readJson } from "../files.mjs";
+import { writeJson, readJson, readPackage, publishPackage } from "../files.mjs";
 
 const fixtures = fileURLToPath(new URL("../fixtures/", import.meta.url));
 function environment(t) {
@@ -55,6 +55,147 @@ function environment(t) {
 }
 const entry = (manager, id) =>
   manager.snapshot().mods.find((mod) => mod.id === id);
+
+test("failed updates restore prior code and retain current data without restarting another mod", async (t) => {
+  const env = environment(t);
+  env.add("activation-counter");
+  const stable = "export function activate() {}";
+  env.custom("updatable", stable);
+  const manager = await env.open();
+  await manager.install("activation-counter");
+  await manager.install("updatable");
+  const dataFile = path.join(env.root, "data/updatable.json");
+  writeJson(dataFile, { pins: ["synthetic-chat"] });
+  env.custom(
+    "updatable",
+    "export function activate() { throw Error('candidate failed'); }",
+    { version: "2.0.0" },
+  );
+  await assert.rejects(
+    manager.install("updatable"),
+    /candidate failed.*Previous package restored/,
+  );
+  assert.equal(entry(manager, "updatable").version, "1.0.0");
+  assert.equal(entry(manager, "updatable").status, "active");
+  assert.equal(entry(manager, "updatable").updateAvailable, true);
+  assert.deepEqual(readJson(dataFile), { pins: ["synthetic-chat"] });
+  assert.equal(env.data("activation-counter").activations, 1);
+  assert.equal(
+    readJson(path.join(env.root, "state.json")).mods.updatable.pendingUpdate,
+    undefined,
+  );
+});
+
+test("rollback verifies prior code, keeps current data and survives manager restart", async (t) => {
+  const env = environment(t);
+  env.custom("updatable", "export function activate() {}", {
+    author: "Example Author",
+    source: "https://example.com/mod",
+    releaseNotes: "First release",
+  });
+  let manager = await env.open();
+  await manager.install("updatable");
+  env.custom("updatable", "export function activate() {}", {
+    version: "2.0.0",
+    releaseNotes: "Second release",
+  });
+  await manager.install("updatable");
+  assert.equal(entry(manager, "updatable").rollbackVersion, "1.0.0");
+  const dataFile = path.join(env.root, "data/updatable.json");
+  writeJson(dataFile, { pins: ["added-after-update"] });
+  await manager.close();
+  manager = await env.open();
+  await manager.rollback("updatable");
+  assert.equal(entry(manager, "updatable").version, "1.0.0");
+  assert.equal(entry(manager, "updatable").status, "active");
+  assert.equal(entry(manager, "updatable").rollbackVersion, "2.0.0");
+  assert.deepEqual(readJson(dataFile), { pins: ["added-after-update"] });
+  const saved = readJson(path.join(env.root, "state.json")).mods.updatable;
+  writeFileSync(
+    path.join(
+      env.root,
+      "packages/updatable",
+      saved.rollbackDigest,
+      "index.mjs",
+    ),
+    "throw Error('tampered');",
+  );
+  assert.equal(entry(manager, "updatable").rollbackVersion, undefined);
+  await assert.rejects(manager.rollback("updatable"), /verification failed/);
+  assert.equal(entry(manager, "updatable").status, "active");
+});
+
+test("updates validate compatibility before stopping code and retain removed settings for rollback", async (t) => {
+  const env = environment(t);
+  const schema = {
+    label: { type: "string", label: "Label", default: "Default" },
+  };
+  env.custom("updatable", "export function activate() {}", {
+    settings: schema,
+  });
+  const manager = await env.open();
+  await manager.install("updatable");
+  await manager.setSettings("updatable", { label: "My setting" });
+  env.custom("updatable", "throw Error('must not run');", {
+    version: "2.0.0",
+    capabilities: ["unsupported"],
+  });
+  await assert.rejects(
+    manager.install("updatable"),
+    /Unavailable capabilities/,
+  );
+  assert.equal(entry(manager, "updatable").status, "active");
+  env.custom("updatable", "export function activate() {}", {
+    version: "2.0.0",
+    settings: { label: { type: "number", label: "Label", default: 1 } },
+  });
+  await assert.rejects(manager.install("updatable"), /Invalid value/);
+  await manager.setEnabled("updatable", false);
+  env.custom("updatable", "throw Error('disabled mod must not run');", {
+    version: "2.0.0",
+  });
+  await manager.install("updatable");
+  assert.equal(entry(manager, "updatable").status, "disabled");
+  await manager.setSettings("updatable", {});
+  await manager.rollback("updatable");
+  assert.equal(entry(manager, "updatable").settings.label, "My setting");
+  assert.equal(entry(manager, "updatable").status, "disabled");
+});
+
+test("interrupted update selects verified prior code before startup activation", async (t) => {
+  const env = environment(t);
+  env.custom("updatable", "export function activate() {}");
+  let manager = await env.open();
+  await manager.install("updatable");
+  await manager.close();
+  const stateFile = path.join(env.root, "state.json"),
+    state = readJson(stateFile);
+  const prior = state.mods.updatable.digest;
+  const candidate = readPackage(
+    env.custom(
+      "updatable",
+      "throw Error('interrupted candidate must not execute');",
+      { version: "2.0.0" },
+    ),
+  );
+  publishPackage(
+    path.join(env.root, "packages/updatable"),
+    candidate.digest,
+    candidate,
+  );
+  state.mods.updatable = {
+    ...state.mods.updatable,
+    digest: candidate.digest,
+    rollbackDigest: prior,
+    pendingUpdate: { digest: prior },
+  };
+  writeJson(stateFile, state);
+  manager = await env.open();
+  assert.equal(entry(manager, "updatable").version, "1.0.0");
+  assert.equal(entry(manager, "updatable").status, "active");
+  assert.equal(readJson(stateFile).mods.updatable.pendingUpdate, undefined);
+  assert.equal(readJson(stateFile).mods.updatable.rollbackDigest, undefined);
+});
 
 test("independent activation, live settings, disable, uninstall and reinstall preserve data", async (t) => {
   const env = environment(t);

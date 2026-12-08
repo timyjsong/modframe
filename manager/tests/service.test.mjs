@@ -90,6 +90,50 @@ test(
       "Disconnecting the dashboard stopped the mod.",
     );
     assert.equal((await client.snapshot()).mods[0].status, "active");
+    const files = new Map([
+      [
+        "mod.json",
+        Buffer.from(
+          JSON.stringify({
+            id: "transfer-check",
+            name: "Transfer Check",
+            version: "1.0.0",
+            apiVersion: 1,
+            description: "Synthetic transport fixture.",
+          }),
+        ),
+      ],
+      ["index.mjs", Buffer.from("export function activate() {}")],
+      ["asset.bin", Buffer.alloc(300000, 4)],
+    ]);
+    const transfer = await client.beginImport(
+      [...files].map(([path, bytes]) => ({ path, size: bytes.length })),
+    );
+    for (const [path, bytes] of files)
+      for (let offset = 0; offset < bytes.length; offset += transfer.chunkBytes)
+        await client.writeImport({
+          token: transfer.token,
+          path,
+          offset,
+          data: bytes
+            .subarray(offset, offset + transfer.chunkBytes)
+            .toString("base64"),
+        });
+    const imported = await client.finishImport(transfer.token);
+    assert.equal(imported.importedId, "transfer-check");
+    assert.equal(
+      imported.mods.find((mod) => mod.id === "transfer-check").installed,
+      false,
+    );
+    await client.install("transfer-check");
+    assert.equal(
+      (await client.snapshot()).mods.find((mod) => mod.id === "pulse").status,
+      "active",
+    );
+    await assert.rejects(
+      client.rollback("transfer-check"),
+      /No previous package/,
+    );
     owner.destroy();
     assert.equal(await exited, 0);
     await assert.rejects(readFile(path.join(root, "runtime.lock")), {

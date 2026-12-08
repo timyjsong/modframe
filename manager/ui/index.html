@@ -602,6 +602,16 @@
       #details h2 {
         font-size: 24px;
       }
+      #package-metadata,
+      #release-notes {
+        overflow-wrap: anywhere;
+      }
+      #release-notes {
+        white-space: pre-wrap;
+      }
+      #package-metadata a {
+        color: inherit;
+      }
     </style>
   </head>
   <body>
@@ -676,6 +686,21 @@
             </p>
           </div>
           <div class="toolbar" role="group" aria-label="Mod tools">
+            <button
+              class="action"
+              id="import-mod"
+              title="Import a bundled mod folder"
+            >
+              Import mod
+            </button>
+            <input
+              id="import-folder"
+              type="file"
+              webkitdirectory
+              multiple
+              hidden
+              aria-label="Mod folder"
+            />
             <label class="search"
               ><svg
                 width="14"
@@ -777,7 +802,15 @@
           <p>Diagnostics stay on this device. Nothing is uploaded.</p>
         </section>
         <p role="status" id="dashboard-status"></p>
+        <button class="action" id="cancel-import" hidden>Cancel import</button>
         <section id="manager-settings-panel" hidden>
+          <h3>Manager updates</h3>
+          <p id="manager-version"></p>
+          <p>
+            To update Mod Manager, run the installer from a new release, then
+            quit and reopen ChatGPT. Individual mods update here without
+            restarting ChatGPT. ChatGPT manages its own app updates.
+          </p>
           <h3>Remove this installation</h3>
           <p>
             Remove Mod Manager, every mod installed through it, and their
@@ -877,13 +910,20 @@
           </div>
           <small id="version"></small>
           <p id="description"></p>
+          <p id="package-metadata"></p>
+          <section id="release-notes-section" hidden>
+            <h3 id="release-notes-title">Release notes</h3>
+            <p id="release-notes"></p>
+          </section>
           <p id="mod-warning" role="status"></p>
           <p id="trust-note">
             Only install mods from authors you trust. Local mods run code with
             your user permissions.
           </p>
           <p id="retained-data" hidden>
-            Uninstalling retains this mod’s settings and saved data.
+            Uninstalling retains this mod’s settings and saved data. Rollback
+            changes code only and keeps current data; it cannot undo changes a
+            mod has made to that data.
           </p>
           <div id="preferences" hidden>
             <label
@@ -903,6 +943,7 @@
             <button class="action" id="settings">Settings</button
             ><button class="action" id="install">Install</button>
             <button class="action" id="update" hidden>Update</button>
+            <button class="action" id="rollback" hidden>Roll back</button>
             <button class="action" id="retry" hidden>Retry</button>
           </div>
           <p role="status" id="dialog-status"></p>

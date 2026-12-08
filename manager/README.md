@@ -35,7 +35,9 @@ The native UI test uses a debugging connection only as its test driver. The cold
 
 ## Add a local package
 
-A package is a folder containing `mod.json`, its `.mjs` entry, and any bundled code or assets. After the installed Mod Manager has started once:
+A package is a folder containing `mod.json`, its `.mjs` entry, and any bundled code or assets. Choose **Import mod** in the dashboard and select that folder, then review its details and select **Install**. A package can contain up to 256 files and 16 MiB. Import does not execute code or change the installed version. Package authors should distribute bundled folders without hidden files, links or `node_modules`.
+
+The command-line helper remains available for development:
 
 ```powershell
 node manager/cli.mjs import C:\path\to\example-mod --development
@@ -43,7 +45,11 @@ node manager/cli.mjs import C:\path\to\example-mod --development
 
 Open Mod Manager, select **Refresh**, then open the mod's details and select **Install**. Omit `--development` to discover the installation under the current `CODEX_HOME` or default Codex home. `--data DIRECTORY` explicitly selects another plugin data directory. The helper only imports a package into the library; it does not execute it.
 
+Optional manifest fields `author` (80 characters), `source` (an HTTPS URL without credentials, up to 2048 characters), and `releaseNotes` (4000 characters of plain text) appear in mod details. These are publisher-supplied metadata, not verified identity. Source links open only on user request. No remote registry or download is involved.
+
 The library may also contain mod folders directly, with each directory named after its mod ID. Discovery occurs on backend startup and on Refresh. Installed code is copied into a content-addressed package directory and checked before activation. Editing a library copy does not silently replace running code. An explicit Update applies changed library content and restarts only that mod.
+
+Updates retain a verified previous-package reference. Failed activation during an enabled mod's update restores its prior package; an interrupted update is recovered before startup activation. Disabled mods remain disabled when updated. Their code is first executed when enabled, so activation failure then requires an explicit rollback. Manual rollback exchanges the installed and previous package references. Other mods keep running. Rollback retains current data and settings, including settings absent from the older schema, and rejects incompatible current setting values before stopping healthy code. Authors must keep stored data backward-compatible if they want older code to read it. See [the package lifecycle contract](../docs/package-management.md).
 
 ## Mod API 1
 

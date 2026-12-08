@@ -52,6 +52,22 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
     ["Mod Manager"],
   );
   assert.ok(tools.every((tool) => !tool.name.includes("rail")));
+  for (const name of [
+    "begin_mod_import",
+    "write_mod_import",
+    "finish_mod_import",
+    "cancel_mod_import",
+    "rollback_mod",
+  ])
+    assert.deepEqual(
+      tools.find((tool) => tool.name === name)._meta.ui.visibility,
+      ["app"],
+    );
+  assert.equal(
+    tools.find((tool) => tool.name === "rollback_mod").annotations
+      .openWorldHint,
+    true,
+  );
   const installTool = tools.find((tool) => tool.name === "install_mod");
   assert.equal(
     installTool.annotations.destructiveHint,
@@ -82,6 +98,16 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
   });
   assert.equal(disabled.structuredContent.mods[0].status, "disabled");
   assert.equal(disabled.structuredContent.hostHealth.code, "not-included");
+  const begun = await client.callTool({
+    name: "begin_mod_import",
+    arguments: { files: [{ path: "mod.json", size: 1 }] },
+  });
+  assert.ok(begun.structuredContent.token);
+  const canceled = await client.callTool({
+    name: "cancel_mod_import",
+    arguments: { token: begun.structuredContent.token },
+  });
+  assert.equal(canceled.isError, undefined);
   const resource = await client.readResource({
     uri: entries[0]._meta.ui.resourceUri,
   });
