@@ -244,6 +244,7 @@ export async function verifyPinHomeDestination(
     await page.getByRole("button", { name: "Forward", exact: true }).click();
     await pin.and(page.locator('[aria-current="page"]')).waitFor();
     assert.equal(await home.getAttribute("aria-current"), "page");
+    await verifyExploreAfterPins(page, pin);
   } finally {
     const label = expanded ? "Hide sidebar" : "Show sidebar";
     if ((await sidebar.getAttribute("aria-label")) !== label)
@@ -251,5 +252,46 @@ export async function verifyPinHomeDestination(
   }
   console.log(
     "Pins opened under Home from Plugins, Space and Mod Manager; sidebar preferences and Home Back/Forward passed.",
+  );
+}
+
+// Check the requested page itself on the first click. A selected rail icon can
+// disagree with the destination's saved history after route-only navigation.
+export async function verifyExploreAfterPins(page, pin) {
+  const rail = page.locator("[data-app-navigation-rail]");
+  const home = rail.locator('[data-sidebar-destination="builtin:home"]');
+  const plugins = rail.locator(
+    '[data-sidebar-destination="builtin:customize"]',
+  );
+  await home.click();
+  const show = page.getByRole("button", { name: "Show sidebar", exact: true });
+  if (await show.isVisible()) await show.click();
+  for (let cycle = 0; cycle < 3; cycle++) {
+    await rail.getByRole("button", { name: /^(Explore|Your stuff)$/ }).click();
+    await page
+      .locator("[data-explore-row]")
+      .getByText("Mod Manager", { exact: true })
+      .click();
+    await page
+      .locator('webview[title="Mod Manager"]')
+      .waitFor({ state: "visible" });
+    for (let click = 0; click < 3; click++) {
+      await pin.click();
+      await pin.and(page.locator('[aria-current="page"]')).waitFor();
+    }
+    await plugins.click();
+    await page
+      .getByRole("button", { name: "Search installed plugins" })
+      .waitFor({ timeout: 5000 });
+    assert.notEqual(
+      await pin.getAttribute("aria-current"),
+      "page",
+      "The first Plugins click must display Plugins, not a retained chat.",
+    );
+  }
+  await pin.click();
+  await pin.and(page.locator('[aria-current="page"]')).waitFor();
+  console.log(
+    "First-click Plugins navigation passed after repeated pins and Mod Manager visits.",
   );
 }
