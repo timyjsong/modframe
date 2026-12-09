@@ -51,7 +51,7 @@ try {
         managerServerInitialized = $started
         publishedFreshEndpoint = $publishedEndpoint
     } | ConvertTo-Json
-    if (!$started) { throw 'No fresh Mod Manager initialization marker.' }
+    if (!$started) { throw 'No fresh Modframe initialization marker.' }
     if ($publishedEndpoint) { throw 'A debugging endpoint appeared during the native startup check.' }
 } finally {
     if (!$child.HasExited) {

@@ -164,7 +164,7 @@ test(
       .click();
     await page
       .getByRole("button", {
-        name: "Uninstall Mod Manager and all mods",
+        name: "Uninstall Modframe and all mods",
         exact: true,
       })
       .click();
@@ -172,7 +172,7 @@ test(
     assert.equal(removalRequests, 0);
     await page
       .getByRole("button", {
-        name: "Uninstall Mod Manager and all mods",
+        name: "Uninstall Modframe and all mods",
         exact: true,
       })
       .click();

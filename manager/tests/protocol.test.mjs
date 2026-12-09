@@ -9,7 +9,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { importPackage } from "../cli.mjs";
 import { iconSvg, managerIcon } from "../ui/icons.mjs";
 
-test("official MCP transport exposes only Mod Manager globally and generic lifecycle tools", async (t) => {
+test("official MCP transport exposes only Modframe globally and generic lifecycle tools", async (t) => {
   const dataRoot = mkdtempSync(path.join(os.tmpdir(), "mod-manager-protocol-"));
   const built = fileURLToPath(
     new URL("../../dist/mod-manager/plugins/mod-manager/", import.meta.url),
@@ -42,6 +42,7 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
     dataRoot,
   );
   await client.connect(transport);
+  assert.equal(client.getServerVersion().name, "mod-manager");
   const icons = client.getServerVersion().icons;
   assert.equal(icons.length, 1);
   assert.equal(icons[0].mimeType, "image/svg+xml");
@@ -62,7 +63,12 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
   );
   assert.deepEqual(
     entries.map((tool) => tool.title),
-    ["Mod Manager"],
+    ["Modframe"],
+  );
+  assert.equal(entries[0].name, "open_mod_manager");
+  assert.equal(
+    entries[0]._meta.ui.resourceUri,
+    "ui://mod-manager/dashboard.html",
   );
   assert.ok(tools.every((tool) => !tool.name.includes("rail")));
   for (const name of [
@@ -124,6 +130,6 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
   const resource = await client.readResource({
     uri: entries[0]._meta.ui.resourceUri,
   });
-  assert.match(resource.contents[0].text, /<title>Mod Manager<\/title>/);
+  assert.match(resource.contents[0].text, /<title>Modframe<\/title>/);
   assert.doesNotMatch(resource.contents[0].text, /Rail Pins/);
 });

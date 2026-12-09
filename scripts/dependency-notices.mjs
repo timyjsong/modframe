@@ -99,7 +99,7 @@ export async function writeDependencyNotices(root, destination, metafiles) {
   const sections = [
     "Third-party JavaScript notices",
     "Generated from the dependencies contributing bytes to this build. Do not edit by hand.",
-    "These licenses apply to the named dependencies, not to Mod Manager's own code.",
+    "These licenses apply to the named dependencies, not to Modframe's own code.",
   ];
   for (const dependency of dependencies) {
     sections.push(

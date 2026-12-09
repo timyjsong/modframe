@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible Mod Manager or mod problem.
+description: Report a reproducible Modframe or mod problem.
 body:
   - type: markdown
     attributes:
@@ -9,7 +9,7 @@ body:
     id: versions
     attributes:
       label: Versions and environment
-      description: Mod Manager, affected mod, ChatGPT Windows package and Windows versions. Do not include account identifiers or personal paths.
+      description: Modframe, affected mod, ChatGPT Windows package and Windows versions. Do not include account identifiers or personal paths.
     validations:
       required: true
   - type: textarea

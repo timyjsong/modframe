@@ -18,5 +18,5 @@ $test = Join-Path $PSScriptRoot '../native-test.mjs'
 if ($LASTEXITCODE) { throw 'Active native removal failed.' }
 if (Get-ManagerActivationTask $receipt) { throw 'Removal left its activation task.' }
 & node.exe $test --expect-absent
-if ($LASTEXITCODE) { throw 'The next native launch still contains Mod Manager.' }
+if ($LASTEXITCODE) { throw 'The next native launch still contains Modframe.' }
 Write-Output 'Active native removal passed; no activation task or Explore entry remains.'

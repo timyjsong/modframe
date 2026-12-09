@@ -40,7 +40,7 @@ export async function readActivationPolicy(native) {
     );
   try {
     await access(path.join(receipt.installRoot, "uninstall-request.json"));
-    throw Error("Mod Manager removal is pending.");
+    throw Error("Modframe removal is pending.");
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }

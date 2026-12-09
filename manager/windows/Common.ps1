@@ -11,7 +11,7 @@ function Get-NodeLicensePath([string]$NodePath) {
 function Get-ChatGptTools {
     param([switch]$CliOnly)
     $package = Get-AppxPackage -Name OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1
-    if (!$package) { throw 'Install the ChatGPT Windows desktop app before installing Mod Manager.' }
+    if (!$package) { throw 'Install the ChatGPT Windows desktop app before installing Modframe.' }
     $resources = Join-Path $package.InstallLocation 'app/resources'
     $cli = Join-Path $resources 'codex.exe'
     $node = Join-Path $resources 'cua_node/bin/node.exe'
@@ -23,7 +23,7 @@ function Get-ChatGptTools {
         $node = $command.Source
     }
     $major = & $node -p 'parseInt(process.versions.node)'
-    if ($LASTEXITCODE -ne 0 -or [int]$major -lt 22) { throw 'Mod Manager requires Node.js 22 or later.' }
+    if ($LASTEXITCODE -ne 0 -or [int]$major -lt 22) { throw 'Modframe requires Node.js 22 or later.' }
     [pscustomobject]@{ cli=$cli; node=$node; nodeLicense=(Get-NodeLicensePath $node); packageVersion=[string]$package.Version }
 }
 
@@ -35,7 +35,7 @@ function Read-ManagerReceipt([string]$ReceiptPath) {
         $receipt.pluginId -ne 'mod-manager@desktop-mods' -or
         $root -ne (Join-Path $homePath 'mod-manager') -or
         [IO.Path]::GetFullPath($ReceiptPath) -ne (Join-Path $root 'install.json')) {
-        throw 'Invalid Mod Manager installation receipt. No files were removed.'
+        throw 'Invalid Modframe installation receipt. No files were removed.'
     }
     if ((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The installation directory cannot be a link.' }
     $receipt

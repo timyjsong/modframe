@@ -34,19 +34,19 @@ function acquire(root) {
       break;
     } catch (error) {
       if (error.code !== "EEXIST" || attempt)
-        throw Error("Mod Manager is already running for this profile.");
+        throw Error("Modframe is already running for this profile.");
       const prior = readFileSync(file, "utf8");
       const record = JSON.parse(prior);
       if (!Number.isInteger(record.pid) || record.pid <= 0)
         throw Error("Invalid runtime lock. Run Doctor.");
       try {
         process.kill(record.pid, 0);
-        throw Error("Mod Manager is already running for this profile.");
+        throw Error("Modframe is already running for this profile.");
       } catch (error) {
         if (error.code !== "ESRCH") throw error;
       }
       if (readFileSync(file, "utf8") !== prior)
-        throw Error("Mod Manager is starting in another process.");
+        throw Error("Modframe is starting in another process.");
       rmSync(file);
     }
   }
@@ -293,7 +293,7 @@ export async function createManager({
   }
   const serialize = (operation) => {
     const next = queue.then(async () => {
-      if (closed) throw Error("Mod Manager is shutting down.");
+      if (closed) throw Error("Modframe is shutting down.");
       return operation();
     });
     queue = next.catch(() => {});

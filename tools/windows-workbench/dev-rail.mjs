@@ -22,7 +22,7 @@ async function managerDirectory(home) {
     if (owner === 'mod-manager-v1') matches.push(folder);
   }
   if (matches.length > 1)
-    throw Error('Multiple Mod Manager installations in the development profile.');
+    throw Error('Multiple Modframe installations in the development profile.');
   return matches[0];
 }
 

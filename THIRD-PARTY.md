@@ -1,6 +1,6 @@
 # Third-party components and provenance
 
-These notices identify third-party material used to build or run Mod Manager. They do not license Mod Manager's own code. The project license remains a maintainer decision before public release.
+These notices identify third-party material used to build or run Modframe. They do not license Modframe's own code. The project license remains a maintainer decision before public release.
 
 ## Bundled JavaScript
 
@@ -41,6 +41,6 @@ The archive does not contain Node.js. Installation selects an existing compatibl
 
 Version 0.18.2 replaces embedded host SVG copies with nine controls from [Lucide revision c7977adf07596b573bb01ff83e9c29501d1e341b](https://github.com/lucide-icons/lucide/tree/c7977adf07596b573bb01ff83e9c29501d1e341b/icons): `refresh-cw`, `settings`, `plus`, `ellipsis`, `search`, `chevron-down`, `chevron-left`, `activity` and `grid-2x2`. Their geometry is retained in `manager/ui/control-icons.mjs`; shared rendering supplies size, color, accessibility attributes and the original 24-unit canvas/2-unit rounded strokes. The complete upstream ISC license and inherited Feather MIT attribution are stored in `licenses/LUCIDE-LICENSE.txt` and included in every plugin build as `ICON-NOTICES.txt`. No icon package or additional runtime dependency is installed.
 
-The Modules, Dock and Link artwork in `manager/ui/icons.mjs` and the Modules variations in `design/icon-catalog/modules.mjs` are original Mod Manager artwork, not traced or copied host assets. The local catalog uses these same vectors and control geometry. The maintainer selected the Open slot Modules variation for development build 0.18.4, retaining Original, Twin slots and Separated as saved alternatives. The project license remains undecided.
+The Modules, Dock and Link artwork in `manager/ui/icons.mjs` and the Modules variations in `design/icon-catalog/modules.mjs` are original Modframe artwork, not traced or copied host assets. The local catalog uses these same vectors and control geometry. The maintainer selected the Open slot Modules variation for development build 0.18.4, retaining Original, Twin slots and Separated as saved alternatives. The project license remains undecided.
 
 The native adapter still uses controls and styles supplied by the user's installed app at runtime; those components are not redistributed. The OpenAI/ChatGPT names identify the host application; the project is unofficial and does not claim endorsement. Selecting the project license and public branding does not override third-party terms.

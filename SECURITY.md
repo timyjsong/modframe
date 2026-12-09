@@ -1,6 +1,6 @@
 # Security policy
 
-Mod Manager is an unofficial local extension platform in private alpha preparation. There is no supported public release yet. Security fixes target the current maintained version and qualified Windows build; older experimental versions are not maintained release lines.
+Modframe is an unofficial local extension platform in private alpha preparation. There is no supported public release yet. Security fixes target the current maintained version and qualified Windows build; older experimental versions are not maintained release lines.
 
 ## Reporting privately
 

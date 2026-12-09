@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 function Get-ManagerActivationName($Receipt) {
+    # Keep the installed task identity stable across the Modframe display rename.
     $id = [guid]::Parse($Receipt.id).ToString('N')
     'ModManager-Activation-' + $id
 }
@@ -26,7 +27,7 @@ function Assert-ManagerActivationOwner($Task, $Receipt) {
 function Register-ManagerActivation($Receipt, [string]$DevelopmentProfile) {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     if ((New-Object Security.Principal.WindowsPrincipal $identity).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        throw 'Run Mod Manager installation as your ordinary Windows user, not as administrator.'
+        throw 'Run Modframe installation as your ordinary Windows user, not as administrator.'
     }
     $log = Get-WinEvent -ListLog 'Microsoft-Windows-AppModel-Runtime/Admin'
     if (!$log.IsEnabled) { throw 'Windows app activation events are unavailable. No startup registration was installed.' }
@@ -77,5 +78,5 @@ function Remove-ManagerActivation($Receipt) {
     $task.Enabled = $false
     $task.Stop(0)
     (Get-ManagerScheduler).DeleteTask((Get-ManagerActivationName $Receipt), 0)
-    if (Get-ManagerActivationTask $Receipt) { throw 'The Mod Manager activation task was not removed.' }
+    if (Get-ManagerActivationTask $Receipt) { throw 'The Modframe activation task was not removed.' }
 }

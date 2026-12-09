@@ -1,6 +1,6 @@
-# Mod Manager platform
+# Modframe platform
 
-Mod Manager is a local ChatGPT desktop plugin. Its single Explore entry opens a dashboard for Library, Installed mods, details, settings and diagnostics. Mods run in the manager runtime and continue working after leaving the Mod Manager page. Installation, settings changes and enable/disable take effect in the same app session.
+Modframe is a local ChatGPT desktop plugin. Its single Explore entry opens a dashboard for Library, Installed mods, details, settings and diagnostics. Mods run in the manager runtime and continue working after leaving the Modframe page. Installation, settings changes and enable/disable take effect in the same app session.
 
 The platform supports trusted local JavaScript packages. A mod declaring an unavailable host capability is installed but blocked, with an explanation. The [native adapter](native/README.md) adds `app.ui` and an app-scoped runtime on qualified Windows app versions. Native archives include Rail Pins as an available library package. A hosted marketplace and third-party sandboxing remain future work.
 
@@ -43,7 +43,7 @@ The command-line helper remains available for development:
 node manager/cli.mjs import C:\path\to\example-mod --development
 ```
 
-Open Mod Manager, select **Refresh**, then open the mod's details and select **Install**. Omit `--development` to discover the installation under the current `CODEX_HOME` or default Codex home. `--data DIRECTORY` explicitly selects another plugin data directory. The helper only imports a package into the library; it does not execute it.
+Open Modframe, select **Refresh**, then open the mod's details and select **Install**. Omit `--development` to discover the installation under the current `CODEX_HOME` or default Codex home. `--data DIRECTORY` explicitly selects another plugin data directory. The helper only imports a package into the library; it does not execute it.
 
 Optional manifest fields `author` (80 characters), `source` (an HTTPS URL without credentials, up to 2048 characters), and `releaseNotes` (4000 characters of plain text) appear in mod details. These are publisher-supplied metadata, not verified identity. Source links open only on user request. No remote registry or download is involved.
 
@@ -117,4 +117,4 @@ See the [Windows guide](../docs/windows-installation.md). The production install
 
 `npm run test:windows-install` verifies registration through the installed ChatGPT plugin loader, complete self-removal and preservation of an unrelated plugin. `node manager/native-failure-test.mjs` temporarily corrupts only synthetic mod state in the dedicated development profile, verifies that the manager fails while ChatGPT navigation works, and restores the exact state bytes. `node manager/native-test.mjs --uninstall` exercises the confirmation button; `--expect-absent` checks the following development launch.
 
-Ordinary mod uninstall retains its settings and saved data. **Uninstall Mod Manager and all mods** permanently removes the entire installation and its data after confirmation. The manager stops its workers, acknowledges a one-shot hidden cleanup process and exits. The cleanup process uses the app's current plugin CLI, removes only receipt-owned paths and then removes its temporary scripts. It is not a startup service or app launcher.
+Ordinary mod uninstall retains its settings and saved data. **Uninstall Modframe and all mods** permanently removes the entire installation and its data after confirmation. The manager stops its workers, acknowledges a one-shot hidden cleanup process and exits. The cleanup process uses the app's current plugin CLI, removes only receipt-owned paths and then removes its temporary scripts. It is not a startup service or app launcher.

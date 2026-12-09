@@ -36,7 +36,7 @@ test("native failure reports only affected enabled mods without leaking helper d
   const report = hostHealth(snapshot, { nativeIncluded: true, failure });
   assert.equal(report.code, "incompatible");
   assert.deepEqual(report.affectedMods, ["interface"]);
-  assert.match(report.nextAction, /compatible Mod Manager release/);
+  assert.match(report.nextAction, /compatible Modframe release/);
   assert.ok(report.testedAppVersion);
   assert.doesNotMatch(JSON.stringify(report), /private-command|secret-token/);
   assert.deepEqual(snapshot, before);

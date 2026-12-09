@@ -1,15 +1,15 @@
-# Contributing to Mod Manager
+# Contributing to Modframe
 
-Mod Manager is preparing for a Windows alpha. The repository remains private and its project license is not selected yet. Until a root `LICENSE` is added, this document does not grant redistribution rights or invite contributions under an unspecified license. Third-party components retain their own licenses.
+Modframe is preparing for a Windows alpha. The repository remains private and its project license is not selected yet. Until a root `LICENSE` is added, this document does not grant redistribution rights or invite contributions under an unspecified license. Third-party components retain their own licenses.
 
 ## Start with a reproducible change
 
-For a bug, describe the action, expected result and observed result. Include the Mod Manager/mod versions, ChatGPT Windows package version and whether the problem also happens with the affected mod disabled. Use synthetic chats and redact diagnostics. Do not attach account profiles, authentication files, chat exports, saved pin lists or screenshots containing private chats. Use [private security reporting](SECURITY.md) for vulnerabilities.
+For a bug, describe the action, expected result and observed result. Include the Modframe/mod versions, ChatGPT Windows package version and whether the problem also happens with the affected mod disabled. Use synthetic chats and redact diagnostics. Do not attach account profiles, authentication files, chat exports, saved pin lists or screenshots containing private chats. Use [private security reporting](SECURITY.md) for vulnerabilities.
 
 Discuss changes to the public mod API, installation, native attachment, data formats or update behavior before a large implementation. Small bug fixes can come with a focused pull request. The [requirements](docs/requirements.md), [architecture](README.md#architecture) and [roadmap](docs/roadmap.md) describe the intended boundaries:
 
 - ChatGPT owns launch, updates, navigation and chats.
-- Mod Manager owns packages, independent mod lifetimes, settings and diagnostics.
+- Modframe owns packages, independent mod lifetimes, settings and diagnostics.
 - The qualified native adapter owns private host integration.
 - Each mod owns its behavior and data. Do not add a manager-only path for a single mod.
 

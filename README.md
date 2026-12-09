@@ -1,12 +1,12 @@
-# Mod Manager
+# Modframe
 
-Private alpha preparation: no public release or project license has been selected yet. See [release readiness](docs/public-alpha.md) for the remaining gates.
+Private alpha. See [release readiness](docs/public-alpha.md) for the remaining gates before publication.
 
-Mod Manager is an unofficial platform for local mods in the ChatGPT desktop app. Its official plugin entry opens a dashboard with a local Library, Installed mods, per-mod settings and diagnostics. Mods have independent activation, cleanup and saved data. Installation and toggles take effect during the running session.
+Modframe is an unofficial platform for local mods in the ChatGPT desktop app. Its official plugin entry opens a dashboard with a local Library, Installed mods, per-mod settings and diagnostics. Mods have independent activation, cleanup and saved data. Installation and toggles take effect during the running session.
 
 The Windows native build includes Rail Pins as an installable mod. A separately qualified adapter supplies native UI access on the tested ChatGPT build; the plugin-only build supports background mods and reports unavailable capabilities explicitly.
 
-On qualified builds, Mod Manager uses the native contextual sidebar and toggle, preserves expanded/collapsed state, and has no floating chat. Mod details and settings are full pages with breadcrumbs and native Back/Forward history. The [page adapter](docs/host-page-controls.md) owns these private host contracts separately from mod lifecycle; embedded dashboard navigation remains available without it.
+On qualified builds, Modframe uses the native contextual sidebar and toggle, preserves expanded/collapsed state, and has no floating chat. Mod details and settings are full pages with breadcrumbs and native Back/Forward history. The [page adapter](docs/host-page-controls.md) owns these private host contracts separately from mod lifecycle; embedded dashboard navigation remains available without it.
 
 ## Install on Windows
 
@@ -16,11 +16,11 @@ Extract the Windows release archive, open PowerShell in that folder, and run:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
 ```
 
-Quit and reopen ChatGPT using your usual Start entry or taskbar icon. Choose **Explore → Mod Manager**. There is no replacement app launcher, administrator prompt, persistent Windows helper or change to ChatGPT's updater. Installation uses the app's plugin command and copies an available Node runtime into the plugin's own files.
+Quit and reopen ChatGPT using your usual Start entry or taskbar icon. Choose **Explore → Modframe**. There is no replacement app launcher, administrator prompt, persistent Windows helper or change to ChatGPT's updater. Installation uses the app's plugin command and copies an available Node runtime into the plugin's own files.
 
 The release archive is already built. For a Git checkout, follow the [native build instructions](docs/windows-installation.md#building-from-source); `npm run build` alone produces a plugin-only package. `npm run package:windows` creates the native archive under `outputs/` after the qualified adapter has been compiled.
 
-To remove the installation, choose **Mod Manager → Manager settings → Uninstall Mod Manager and all mods**, then confirm. Quit and reopen ChatGPT normally afterward. This removes this manager's mods, local library, settings and saved mod data. Other plugins and chats remain. If the manager page cannot open, run `Uninstall.ps1` from the extracted archive instead.
+To remove the installation, choose **Modframe → Manager settings → Uninstall Modframe and all mods**, then confirm. Quit and reopen ChatGPT normally afterward. This removes this manager's mods, local library, settings and saved mod data. Other plugins and chats remain. If the manager page cannot open, run `Uninstall.ps1` from the extracted archive instead.
 
 See the [installation and recovery guide](docs/windows-installation.md) for the exact storage locations and verification limits.
 
@@ -28,7 +28,7 @@ See the [installation and recovery guide](docs/windows-installation.md) for the 
 
 Rail Pins is included in the local Library. Open its details and select **Install**. For another trusted mod, download and extract the author's bundled package, choose **Import mod**, and select the folder containing `mod.json`. Review the author, source, version and release notes, then select **Install**. Importing alone never executes mod code.
 
-To update a mod, import its new package and choose **Update** in its details. Only that mod restarts. If an enabled mod fails during update activation, Mod Manager selects and reactivates its previous package. **Roll back** switches to the previous verified code while retaining current saved data and compatible settings. It does not undo data migrations or external changes a mod has made. See [package management](docs/package-management.md) for the limits and author guidance.
+To update a mod, import its new package and choose **Update** in its details. Only that mod restarts. If an enabled mod fails during update activation, Modframe selects and reactivates its previous package. **Roll back** switches to the previous verified code while retaining current saved data and compatible settings. It does not undo data migrations or external changes a mod has made. See [package management](docs/package-management.md) for the limits and author guidance.
 
 ## Build and test
 

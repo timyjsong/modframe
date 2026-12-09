@@ -28,7 +28,7 @@ try {
     $marketplace = Join-Path $root 'marketplace'
     $replaceSource = $source.Count -and [IO.Path]::GetFullPath($source[0].root) -ne $marketplace
     if ($replaceSource -and !$existing.Count) { throw 'A different marketplace already uses desktop-mods. Installation stopped without replacing it.' }
-    if ((Test-Path -LiteralPath $root) -and !(Test-Path -LiteralPath $receiptPath)) { throw 'The target directory already exists without a Mod Manager receipt.' }
+    if ((Test-Path -LiteralPath $root) -and !(Test-Path -LiteralPath $receiptPath)) { throw 'The target directory already exists without a Modframe receipt.' }
     $prior = if (Test-Path -LiteralPath $receiptPath) { Read-ManagerReceipt $receiptPath }
     if ($prior -and [version]$metadata.version -lt [version]$prior.version -and !$AllowCodeRollback) { throw 'This installer will not downgrade an installed version. Use Restore.ps1 with a verified rollback snapshot.' }
     [void][IO.Directory]::CreateDirectory($root)
@@ -88,11 +88,11 @@ try {
     if ($hasNative) {
         $installedPlugin = Split-Path (Split-Path $receipt.nodePath -Parent) -Parent
         & $receipt.nodePath (Join-Path $installedPlugin 'dist/install-entry.cjs') $receiptPath $tools.cli (Join-Path $installedPlugin 'library')
-        if ($LASTEXITCODE) { throw 'Mod Manager could not initialize its bundled library.' }
+        if ($LASTEXITCODE) { throw 'Modframe could not initialize its bundled library.' }
         $receipt = Read-ManagerReceipt $receiptPath
         $taskName = Register-ManagerActivation $receipt $DevelopmentProfile
         $receipt | Add-Member activation ([pscustomobject]@{taskName=$taskName;mode=$(if ($DevelopmentProfile) {'development'} else {'everyday'});profile=$DevelopmentProfile}) -Force
         Write-ManagerJson $receiptPath $receipt
     } elseif ($prior) { Remove-ManagerActivation $prior }
-    Write-Output "Installed Mod Manager $($metadata.version). Quit and reopen ChatGPT normally, then choose Explore > Mod Manager. No shortcut or app package was changed."
+    Write-Output "Installed Modframe $($metadata.version). Quit and reopen ChatGPT normally, then choose Explore > Modframe. No shortcut or app package was changed."
 } finally { $env:CODEX_HOME = $previousHome }

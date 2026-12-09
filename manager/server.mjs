@@ -119,7 +119,7 @@ async function main() {
   server.registerTool(
     "open_mod_manager",
     {
-      title: "Mod Manager",
+      title: "Modframe",
       annotations: { readOnlyHint: true, openWorldHint: false },
       _meta: {
         ui: { resourceUri: uri, visibility: ["app"] },

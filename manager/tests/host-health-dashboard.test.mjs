@@ -102,7 +102,7 @@ test(
     );
     assert.match(
       await page.locator("#host-action").textContent(),
-      /compatible Mod Manager release/,
+      /compatible Modframe release/,
     );
     assert.equal(await page.locator("#health-notice").isVisible(), false);
     await page.locator("#refresh").click();
@@ -119,7 +119,7 @@ test(
     assert.equal(await page.locator("#retry").isVisible(), false);
     assert.match(
       await page.locator("#mod-warning").textContent(),
-      /compatible Mod Manager release/,
+      /compatible Modframe release/,
     );
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page

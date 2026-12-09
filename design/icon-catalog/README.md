@@ -1,4 +1,4 @@
-# Mod Manager icon catalog
+# Modframe icon catalog
 
 Run `npm run preview:icons` and open the local address printed by the command. `node scripts/icon-catalog.mjs` also writes a self-contained, offline catalog to `outputs/icon-catalog/index.html`.
 

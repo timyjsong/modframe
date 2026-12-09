@@ -217,9 +217,9 @@ export async function verifyPinHomeDestination(
     await rail.getByRole("button", { name: /^(Explore|Your stuff)$/ }).click();
     await page
       .locator("[data-explore-row]")
-      .getByText("Mod Manager", { exact: true })
+      .getByText("Modframe", { exact: true })
       .click();
-    const manager = page.locator('webview[title="Mod Manager"]');
+    const manager = page.locator('webview[title="Modframe"]');
     await manager.waitFor({ state: "visible" });
     await pin.click();
     await manager.waitFor({ state: "hidden" });
@@ -251,7 +251,7 @@ export async function verifyPinHomeDestination(
       await sidebar.click();
   }
   console.log(
-    "Pins opened under Home from Plugins, Space and Mod Manager; sidebar preferences and Home Back/Forward passed.",
+    "Pins opened under Home from Plugins, Space and Modframe; sidebar preferences and Home Back/Forward passed.",
   );
 }
 
@@ -270,10 +270,10 @@ export async function verifyExploreAfterPins(page, pin) {
     await rail.getByRole("button", { name: /^(Explore|Your stuff)$/ }).click();
     await page
       .locator("[data-explore-row]")
-      .getByText("Mod Manager", { exact: true })
+      .getByText("Modframe", { exact: true })
       .click();
     await page
-      .locator('webview[title="Mod Manager"]')
+      .locator('webview[title="Modframe"]')
       .waitFor({ state: "visible" });
     for (let click = 0; click < 3; click++) {
       await pin.click();
@@ -292,6 +292,6 @@ export async function verifyExploreAfterPins(page, pin) {
   await pin.click();
   await pin.and(page.locator('[aria-current="page"]')).waitFor();
   console.log(
-    "First-click Plugins navigation passed after repeated pins and Mod Manager visits.",
+    "First-click Plugins navigation passed after repeated pins and Modframe visits.",
   );
 }

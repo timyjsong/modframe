@@ -9,7 +9,7 @@ async function main() {
   if (!receipt.dataRoot) {
     const host = await inspectPluginHost(cli, receipt.codexHome);
     if (!host?.serverInfo)
-      throw Error("The native plugin loader could not initialize Mod Manager.");
+      throw Error("The native plugin loader could not initialize Modframe.");
     receipt = JSON.parse(await readFile(receiptFile, "utf8"));
   }
   if (

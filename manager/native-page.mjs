@@ -229,7 +229,7 @@ export async function installManagerPage() {
         className: "flex min-h-0 flex-1 flex-col select-none",
         children: create(Scroll, {
           header: create(nativeHeader, {
-            title: "Mod Manager",
+            title: "Modframe",
             search: {
               id: "mod-manager-installed-search",
               label: "Search installed mods",
@@ -420,9 +420,7 @@ export async function installManagerPage() {
       }
     }
     const scan = () => {
-      for (const view of document.querySelectorAll(
-        'webview[title="Mod Manager"]',
-      ))
+      for (const view of document.querySelectorAll('webview[title="Modframe"]'))
         void connect(view);
       for (const [view, connection] of ports)
         if (!view.isConnected) {

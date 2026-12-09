@@ -1,6 +1,6 @@
 import { controlIcons } from "./control-icons.mjs";
 
-// Original Mod Manager artwork. Earlier directions remain available in the
+// Original Modframe artwork. Earlier directions remain available in the
 // design catalog; Open slot is the current user-selected Modules variation.
 export const brandIcons = [
   {

@@ -14,7 +14,7 @@ const built = JSON.parse(
   await readFile(path.join(plugin, "plugin.json"), "utf8"),
 );
 if (built.version !== metadata.version)
-  throw Error("Rebuild Mod Manager before packaging this version.");
+  throw Error("Rebuild Modframe before packaging this version.");
 const dependencies = JSON.parse(
   await readFile(path.join(plugin, "dependencies.json"), "utf8"),
 );
@@ -26,7 +26,7 @@ if (
   createHash("sha256").update(notices).digest("hex")
 )
   throw Error(
-    "Rebuild Mod Manager: bundled dependency notices do not match their inventory.",
+    "Rebuild Modframe: bundled dependency notices do not match their inventory.",
   );
 for (const file of ["THIRD-PARTY-NOTICES.txt", "MSVC-STL-LICENSE.txt"])
   if (!(await readFile(path.join(plugin, "native", file), "utf8")).trim())
@@ -60,7 +60,7 @@ try {
   await writeFile(
     path.join(staging, "README.txt"),
     [
-      `Mod Manager ${metadata.version} for the ChatGPT Windows desktop app`,
+      `Modframe ${metadata.version} for the ChatGPT Windows desktop app`,
       projectLicensed
         ? "Project license: see LICENSE."
         : "Private preparation build. Project license has not been selected; do not redistribute.",
@@ -69,10 +69,10 @@ try {
       "powershell -NoProfile -ExecutionPolicy Bypass -File .\\Install.ps1",
       "",
       "Quit and reopen ChatGPT using your usual Start entry or taskbar icon.",
-      "Choose Explore > Mod Manager. Installation requires no administrator access.",
+      "Choose Explore > Modframe. Installation requires no administrator access.",
       "Third-party license texts and the bundled dependency inventory are included; see THIRD-PARTY.md.",
       "",
-      "To remove: Mod Manager > Manager settings > Uninstall Mod Manager and all mods.",
+      "To remove: Modframe > Manager settings > Uninstall Modframe and all mods.",
       "Recovery if the page cannot open:",
       "powershell -NoProfile -ExecutionPolicy Bypass -File .\\Uninstall.ps1",
       "Offline diagnostics: powershell -NoProfile -ExecutionPolicy Bypass -File .\\Doctor.ps1",
@@ -82,10 +82,7 @@ try {
       "",
     ].join("\r\n"),
   );
-  const archive = path.join(
-    output,
-    `ModManager-${metadata.version}-windows.zip`,
-  );
+  const archive = path.join(output, `Modframe-${metadata.version}-windows.zip`);
   await promisify(execFile)(
     "powershell.exe",
     [

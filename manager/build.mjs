@@ -205,7 +205,7 @@ await writeFile(
     2,
   ) + "\n",
 );
-console.log(`Built Mod Manager ${metadata.version}.`);
+console.log(`Built Modframe ${metadata.version}.`);
 await copyFile(
   path.join(root, "licenses/LUCIDE-LICENSE.txt"),
   path.join(plugin, "ICON-NOTICES.txt"),

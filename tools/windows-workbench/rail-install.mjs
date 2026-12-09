@@ -169,7 +169,7 @@ export async function verifyInstall(
     '[data-app-action-sidebar-thread-row][data-app-action-sidebar-thread-host-id="local"]',
   );
   const row = (name) => rows.and(page.getByRole('group', { name, exact: true }));
-  const view = page.locator('webview[title="Mod Manager"]');
+  const view = page.locator('webview[title="Modframe"]');
   const detailsSelector = platform ? '[aria-label="View Rail Pins details"]' : '#mods .entry';
   async function openDetails(ui) {
     await ui.click(detailsSelector);
@@ -199,7 +199,7 @@ export async function verifyInstall(
       await rail
         .getByRole('button', { name: /^(Your stuff|Explore)$/i })
         .evaluate((el) => el.click());
-    const entry = entries.getByText('Mod Manager', { exact: true });
+    const entry = entries.getByText('Modframe', { exact: true });
     await entry.waitFor({ timeout: 25000 });
     assert.equal(await entry.count(), 1);
     assert.equal(await entries.getByText('Rail Pins', { exact: true }).count(), 0);

@@ -8,7 +8,7 @@ import { dashboard } from "./dashboard.mjs";
 import { version } from "../plugin.json";
 import { connectNativeNavigation } from "./native-navigation.mjs";
 
-const app = new App({ name: "Mod Manager", version });
+const app = new App({ name: "Modframe", version });
 function theme(context) {
   if (context?.theme) applyDocumentTheme(context.theme);
   if (context?.styles?.variables)
@@ -43,5 +43,5 @@ app
   })
   .catch(() => {
     document.getElementById("dashboard-status").textContent =
-      "Could not connect to Mod Manager. Reopen this page to retry.";
+      "Could not connect to Modframe. Reopen this page to retry.";
   });

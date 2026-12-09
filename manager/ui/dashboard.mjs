@@ -211,7 +211,7 @@ export function dashboard(call, { openLink } = {}) {
       library: "Browse and manage mods from your local library.",
       installed: "Manage the mods you've installed.",
       diagnostics: "Check the host connection and mod health.",
-      "manager-settings": "Manage this installation of Mod Manager.",
+      "manager-settings": "Manage this installation of Modframe.",
     }[tab];
     const installedQuery = byId("installed-search").value.trim().toLowerCase();
     byId("installed-mods").replaceChildren(
@@ -249,7 +249,7 @@ export function dashboard(call, { openLink } = {}) {
     byId("search").closest("label").hidden = byId("catalog").hidden;
     byId("doctor").hidden = tab !== "diagnostics";
     byId("manager-settings-panel").hidden = tab !== "manager-settings";
-    byId("manager-version").textContent = `Mod Manager ${state.version}`;
+    byId("manager-version").textContent = `Modframe ${state.version}`;
     byId("import-mod").hidden = !["library", "installed"].includes(tab);
     byId("remove-manager").disabled = !state.canUninstallManager;
     byId("uninstall-unavailable").hidden = !!state.canUninstallManager;
@@ -316,7 +316,7 @@ export function dashboard(call, { openLink } = {}) {
         : "Your local library is empty. Add a mod package, then refresh.";
     renderHealth();
     byId("doctor-summary").textContent =
-      `Mod Manager ${state.version} · Mod API ${state.apiVersion}`;
+      `Modframe ${state.version} · Mod API ${state.apiVersion}`;
     byId("capabilities").textContent = state.capabilities.length
       ? state.capabilities.join(", ")
       : "Plugin backend available. Main-app UI integration is not connected.";
@@ -493,7 +493,7 @@ export function dashboard(call, { openLink } = {}) {
       document.body.append(byId("removal-result"));
       byId("removal-result").hidden = false;
       byId("removal-result").textContent =
-        "Uninstall requested. Mod Manager is stopping. Quit and reopen ChatGPT normally to finish removal and refresh Explore.";
+        "Uninstall requested. Modframe is stopping. Quit and reopen ChatGPT normally to finish removal and refresh Explore.";
     } catch (error) {
       byId("removal-error").textContent = error.message;
       busy = false;

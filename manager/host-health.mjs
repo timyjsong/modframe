@@ -36,21 +36,21 @@ export function hostHealth(snapshot, { nativeIncluded = false, failure } = {}) {
       "not-included",
       "Native integration is not included",
       "This installation supports mods that do not change the ChatGPT interface.",
-      "To use interface mods, install a compatible Windows release of Mod Manager. Saved mod data is retained.",
+      "To use interface mods, install a compatible Windows release of Modframe. Saved mod data is retained.",
     );
   if (failure?.code === 12 || failure?.code === 15)
     return status(
       "incompatible",
       "ChatGPT compatibility update needed",
       "The app does not match this adapter's tested build. Native interface mods were not loaded; their saved data is retained.",
-      "Install a compatible Mod Manager release, then quit and reopen ChatGPT normally.",
+      "Install a compatible Modframe release, then quit and reopen ChatGPT normally.",
     );
   if (failure?.code === 14)
     return status(
       "profile-or-restart",
       "App connection needs attention",
       "The app was already open during installation, or this installation belongs to a different app profile.",
-      "Quit and reopen ChatGPT normally. If this persists, check that Mod Manager is installed in this app profile.",
+      "Quit and reopen ChatGPT normally. If this persists, check that Modframe is installed in this app profile.",
     );
   if (failure?.code === "NATIVE_START_TIMEOUT")
     return status(
@@ -62,7 +62,7 @@ export function hostHealth(snapshot, { nativeIncluded = false, failure } = {}) {
   return status(
     "unavailable",
     "ChatGPT integration is unavailable",
-    "Mod Manager cannot confirm a native interface connection. Mods that need it cannot start; saved mod data is retained.",
+    "Modframe cannot confirm a native interface connection. Mods that need it cannot start; saved mod data is retained.",
     "Run Doctor to check app compatibility and installation. A normal quit and reopen may be needed after an installation update.",
   );
 }

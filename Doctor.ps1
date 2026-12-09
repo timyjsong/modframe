@@ -24,7 +24,7 @@ $matchesVersion = $tools.packageVersion -eq $supportedVersion
 $matchesRuntime = if ($qualified -and $matchesVersion) { (Get-ManagerHash $tools.runtime) -eq $qualified.runtimeSha256 } else { $null }
 $report.activation = [ordered]@{registered=!!$activation;enabled=$(if ($activation) {$activation.Enabled} else {$false});supportedApp=($matchesVersion -and $matchesRuntime -ne $false);qualifiedAppVersion=$supportedVersion;runtimeMatches=$matchesRuntime}
 if (!$report.activation.supportedApp) {
-    $report.activation.issue = "ChatGPT changed beyond this adapter's verified build. Native mods stay inactive and saved data is retained. Install a compatible Mod Manager release."
+    $report.activation.issue = "ChatGPT changed beyond this adapter's verified build. Native mods stay inactive and saved data is retained. Install a compatible Modframe release."
 }
 if ($activation) { Assert-ManagerActivationOwner $activation $receipt; $report.activation.lastResult=$activation.LastTaskResult }
 if ($receipt.dataRoot) {

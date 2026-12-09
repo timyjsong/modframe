@@ -148,7 +148,7 @@ export async function auditDashboard(page, openGuest, output) {
   await rail.getByRole("button", { name: /^(Explore|Your stuff)$/i }).click();
   comparison.managerExplore = await page
     .locator("[data-explore-row]")
-    .filter({ hasText: "Mod Manager" })
+    .filter({ hasText: "Modframe" })
     .evaluate((row) => ({
       svg: row.querySelector("svg")?.outerHTML,
       source: row.querySelector("svg image")?.getAttribute("href"),
@@ -173,9 +173,9 @@ export async function auditDashboard(page, openGuest, output) {
   );
   await page
     .locator("[data-explore-row]")
-    .getByText("Mod Manager", { exact: true })
+    .getByText("Modframe", { exact: true })
     .click();
-  await page.locator('webview[title="Mod Manager"]').waitFor();
+  await page.locator('webview[title="Modframe"]').waitFor();
   const guest = await openGuest();
   try {
     const navigation = page.locator("[data-mod-manager-navigation]");
@@ -204,7 +204,7 @@ export async function auditDashboard(page, openGuest, output) {
     };
     await navigate("Library", "Mods");
     const viewport = await page
-      .locator('webview[title="Mod Manager"]')
+      .locator('webview[title="Modframe"]')
       .boundingBox();
     await guest.viewport(
       Math.floor(viewport.width),
@@ -212,7 +212,7 @@ export async function auditDashboard(page, openGuest, output) {
     );
     await page.screenshot({ path: path.join(output, "manager-full.png") });
     comparison.guestBounds = await page
-      .locator('webview[title="Mod Manager"]')
+      .locator('webview[title="Modframe"]')
       .boundingBox();
     const titleTop = await guest.inspect(
       () => document.querySelector("#page-title").getBoundingClientRect().top,
@@ -341,7 +341,7 @@ export async function auditDashboard(page, openGuest, output) {
     );
     assert.ok(
       (await guest.text("#doctor-summary")).startsWith(
-        `Mod Manager ${metadata.version} ·`,
+        `Modframe ${metadata.version} ·`,
       ),
       "The native guest must load the current build.",
     );
@@ -473,7 +473,7 @@ export async function auditDashboard(page, openGuest, output) {
     await navigate("Library", "Mods");
     await page.setViewportSize({ width: 620, height: 720 });
     const bounds = await page
-      .locator('webview[title="Mod Manager"]')
+      .locator('webview[title="Modframe"]')
       .boundingBox();
     // The guest is a separate CDP target: resizing the host target alone can
     // crop its surface without updating the guest's layout viewport.

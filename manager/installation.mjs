@@ -24,12 +24,12 @@ export function bindInstallation(
       path.resolve(receipt.codexHome, "plugins/data/agent-plugins")
   ) {
     throw Error(
-      "Invalid installation receipt. Run the installer to repair Mod Manager.",
+      "Invalid installation receipt. Run the installer to repair Modframe.",
     );
   }
   if (existsSync(childPath(root, "uninstall-request.json"))) {
     throw Error(
-      "Mod Manager removal is pending. Use Uninstall.ps1 to finish removal.",
+      "Modframe removal is pending. Use Uninstall.ps1 to finish removal.",
     );
   }
   const changed = receipt.dataRoot !== dataRoot;
@@ -48,7 +48,7 @@ export function bindInstallation(
 export async function requestRemoval(receipt, manager) {
   if (!receipt)
     throw Error(
-      "Use the Windows installer before removing Mod Manager from this page.",
+      "Use the Windows installer before removing Modframe from this page.",
     );
   const root = receipt.installRoot;
   const temporary = mkdtempSync(path.join(tmpdir(), "mod-manager-uninstall-"));

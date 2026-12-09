@@ -186,7 +186,9 @@ async function until(check, label, timeout = 45000) {
 try {
   const parent = path.join(codexHome, "plugins/data/agent-plugins");
   const dataRoot =
-    railTest || observeStartup || uninstall || dashboardAudit
+    // Navigation, like the dashboard audit, must also work when ChatGPT reuses
+    // cached plugin metadata and starts the backend only after opening its page.
+    railTest || observeStartup || uninstall || dashboardAudit || navigation
       ? JSON.parse(
           await readFile(
             path.join(codexHome, "mod-manager/install.json"),
@@ -348,7 +350,7 @@ try {
           }
           return null;
         },
-        "enabled UI mods to mount without opening Mod Manager",
+        "enabled UI mods to mount without opening Modframe",
         15000,
       );
       console.log(
@@ -390,7 +392,7 @@ try {
     );
     verified = true;
     if (visible) {
-      console.log("Mod Manager development profile ready.");
+      console.log("Modframe development profile ready.");
       await exited;
     } else {
       for (const id of dataRoot && !navigation && !dashboardAudit
@@ -423,7 +425,7 @@ try {
           await page.setViewportSize({ width: 1280, height: 860 });
           guest = await openManagerGuest(endpoint, child.pid);
           const bounds = await page
-            .locator('webview[title="Mod Manager"]')
+            .locator('webview[title="Modframe"]')
             .boundingBox();
           await guest.viewport(
             Math.floor(bounds.width),
@@ -533,10 +535,10 @@ try {
           "Rail Pins restarted an unrelated mod.",
         );
         console.log(
-          "Mod Manager Rail Pins passed without the development renderer injector.",
+          "Modframe Rail Pins passed without the development renderer injector.",
         );
       } else if (navigation) {
-        const title = sidebarControl ? "Sidebar control" : "Mod Manager";
+        const title = sidebarControl ? "Sidebar control" : "Modframe";
         const state = JSON.parse(
           (await readOptional(path.join(dataRoot, "state.json"))) ||
             '{"mods":{}}',
@@ -568,7 +570,7 @@ try {
         );
       } else {
         const rail = page.locator("[data-app-navigation-rail]");
-        const view = page.locator('webview[title="Mod Manager"]');
+        const view = page.locator('webview[title="Modframe"]');
         if (await view.isVisible())
           await rail
             .locator('button[data-sidebar-destination^="builtin:"]')
@@ -579,7 +581,7 @@ try {
           .click();
         const menuEntry = page
           .locator("[data-explore-row]")
-          .getByText("Mod Manager", { exact: true });
+          .getByText("Modframe", { exact: true });
         if (expectAbsent || expectFailure) {
           await page
             .locator("[data-explore-row]")
@@ -600,7 +602,7 @@ try {
           assert.equal(child.exitCode, null);
           console.log(
             expectAbsent
-              ? "Native relaunch passed: Mod Manager is absent from Explore; ChatGPT remains usable."
+              ? "Native relaunch passed: Modframe is absent from Explore; ChatGPT remains usable."
               : "Native failure isolation passed: ChatGPT opens and navigation works with broken manager state.",
           );
         } else {
@@ -608,7 +610,7 @@ try {
           assert.equal(
             await menuEntry.count(),
             1,
-            "There must be exactly one Mod Manager Explore entry.",
+            "There must be exactly one Modframe Explore entry.",
           );
           await menuEntry.click();
           await view.waitFor({ state: "visible", timeout: 30000 });
@@ -726,14 +728,14 @@ try {
             await delay(400);
             assert.ok(
               (await data("pulse")).count > before,
-              "Mods must run after leaving the Mod Manager page.",
+              "Mods must run after leaving the Modframe page.",
             );
             assert.equal(
               await page.locator("[data-rail-pins-owned]").count(),
               0,
             );
             console.log(
-              "Native plugin passed: one Explore entry; two installs; generic settings; independent live toggles; background work after leaving the Mod Manager page.",
+              "Native plugin passed: one Explore entry; two installs; generic settings; independent live toggles; background work after leaving the Modframe page.",
             );
           }
         }

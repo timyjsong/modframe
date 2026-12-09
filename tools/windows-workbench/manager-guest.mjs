@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 // Electron hosts the plugin in a separate guest. Playwright's main page does
 // not expose its content frame. Limit this test connection to the spawned app.
-export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
+export async function openManagerGuest(endpoint, pid, title = 'Modframe') {
   assert.equal(new URL(endpoint).hostname, '127.0.0.1');
   const socket = new WebSocket(endpoint);
   const requests = new Map();
@@ -44,7 +44,7 @@ export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
       { contextId, expression, returnByValue: true, awaitPromise: true },
       sessionId,
     );
-    if (exceptionDetails) throw new Error('Cannot read the Mod Manager guest control.');
+    if (exceptionDetails) throw new Error('Cannot read the Modframe guest control.');
     return result.value;
   }
   try {
@@ -128,7 +128,7 @@ export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
                 if (ready) return evaluate(context, element(selector) + '.click()');
                 await delay(50);
               }
-              throw Error('Mod Manager control was not ready: ' + selector);
+              throw Error('Modframe control was not ready: ' + selector);
             },
             text: (selector) => evaluate(context, element(selector) + '.textContent'),
             checked: (selector) => evaluate(context, element(selector) + '.checked'),
@@ -169,7 +169,7 @@ export async function openManagerGuest(endpoint, pid, title = 'Mod Manager') {
       }
       await delay(250);
     }
-    throw new Error('Mod Manager did not render its catalog in the development guest.');
+    throw new Error('Modframe did not render its catalog in the development guest.');
   } catch (error) {
     socket.close();
     throw error;

@@ -23,7 +23,7 @@ try {
         if ($owner) {
             if ($owner.Path -ne $receipt.nodePath) { throw 'Unexpected backend process. No files were removed.' }
             $owner.WaitForExit(30000) | Out-Null
-            if (!$owner.HasExited) { throw 'The Mod Manager backend has not stopped. Quit ChatGPT and retry uninstall.' }
+            if (!$owner.HasExited) { throw 'The Modframe backend has not stopped. Quit ChatGPT and retry uninstall.' }
         }
     }
     if ($WaitPid -gt 0 -and (!(Test-Path -LiteralPath $requestPath) -or (Get-Content -LiteralPath $requestPath -Raw | ConvertFrom-Json).requestId -ne $requestId)) { throw 'Removal was superseded by a newer installation.' }
@@ -55,7 +55,7 @@ try {
     }
     # The exact root was checked against CODEX_HOME/mod-manager before any removal.
     Remove-ManagerTree $root
-    Write-Output 'Mod Manager, its mods, settings and saved data have been removed. Restart ChatGPT normally to refresh Explore.'
+    Write-Output 'Modframe, its mods, settings and saved data have been removed. Restart ChatGPT normally to refresh Explore.'
 } catch {
     if ($receipt -and (Test-Path -LiteralPath $receipt.installRoot)) {
         Write-ManagerJson (Join-Path $receipt.installRoot 'uninstall-status.json') ([pscustomobject]@{requestId=$requestId;status='failed';message=$_.Exception.Message})

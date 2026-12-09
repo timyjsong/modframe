@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 export async function checkNativeNavigation(
   page,
   openGuest,
-  { title = "Mod Manager", probeDisplayModes = false } = {},
+  { title = "Modframe", probeDisplayModes = false } = {},
 ) {
   const rail = page.locator("[data-app-navigation-rail]");
   const view = page.locator("webview[title=" + JSON.stringify(title) + "]");
@@ -32,7 +32,7 @@ export async function checkNativeNavigation(
     assert.equal(
       await page.locator("[data-mod-manager-page-style]").count(),
       0,
-      "Leaving Mod Manager must remove its page spacing rules.",
+      "Leaving Modframe must remove its page spacing rules.",
     );
   }
   async function setSidebar(expanded) {
@@ -72,7 +72,7 @@ export async function checkNativeNavigation(
     await view.waitFor({ state: "visible" });
     const guest = await openGuest();
     try {
-      if (title === "Mod Manager")
+      if (title === "Modframe")
         await until(
           () =>
             guest.inspect(() =>
@@ -174,7 +174,7 @@ export async function checkNativeNavigation(
       failures.push(
         `Leaving ${title} changed the collapsed sidebar preference.`,
       );
-    if (title === "Mod Manager") {
+    if (title === "Modframe") {
       await setSidebar(true);
       await openView();
       const guest = await openGuest();

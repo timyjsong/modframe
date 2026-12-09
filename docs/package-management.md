@@ -1,23 +1,23 @@
 # Local package management
 
-Mod Manager owns package validation, installation, activation and code recovery. Individual mods own their behavior and data. ChatGPT owns its launch path, updater and navigation. This milestone adds no download service, repository watcher or per-mod updater.
+Modframe owns package validation, installation, activation and code recovery. Individual mods own their behavior and data. ChatGPT owns its launch path, updater and navigation. This milestone adds no download service, repository watcher or per-mod updater.
 
 ## User flow
 
-1. Download a bundled mod from an author you trust and extract it. In Mod Manager's Library, choose **Import mod**, then the folder containing `mod.json`.
+1. Download a bundled mod from an author you trust and extract it. In Modframe's Library, choose **Import mod**, then the folder containing `mod.json`.
 2. Review its author, source, version and release notes. Import adds exact validated bytes to the Library without running them. Select **Install** to run the package with your user permissions.
 3. Import a replacement package with the same mod ID. Details show the installed version and the available package. **Update** changes only that mod; ChatGPT does not restart.
 4. **Roll back to …** selects the previous verified package. Current settings and mod data are retained. Removing a single mod also retains data for reinstall; removing the entire manager deletes that installation's data after confirmation.
 
 Author and source are self-reported. A matching mod ID is not proof of authorship. Review the source of each replacement, including a replacement carrying the same version string. Library changes are explicit local imports, not remote update notifications. Imported source links are never fetched automatically.
 
-Mod Manager updates are separate: run the installer from a new manager release and quit/reopen ChatGPT normally. ChatGPT's own updater remains independent.
+Modframe updates are separate: run the installer from a new manager release and quit/reopen ChatGPT normally. ChatGPT's own updater remains independent.
 
 ## Recovery contract
 
 Candidates are validated and copied into an immutable, content-addressed directory before the running version stops. Package bytes are checked again before activation. Compatibility and current settings are checked before replacing an installed package.
 
-An enabled mod's update writes a recovery marker before trying the candidate. Success clears the marker and retains the previous code reference. Failed activation restores the previous selection and attempts to reactivate it. If cleanup or the prior activation also fails, that mod reports an error; Mod Manager does not claim it recovered. On startup, an interrupted update selects the verified prior package before executing code. A damaged recovery package prevents that mod from starting.
+An enabled mod's update writes a recovery marker before trying the candidate. Success clears the marker and retains the previous code reference. Failed activation restores the previous selection and attempts to reactivate it. If cleanup or the prior activation also fails, that mod reports an error; Modframe does not claim it recovered. On startup, an interrupted update selects the verified prior package before executing code. A damaged recovery package prevents that mod from starting.
 
 Disabled mods remain disabled when updated. Since no activation occurs then, a failure on later enablement requires an explicit rollback. Failures after a successful activation are reported as mod errors; they do not automatically change code versions.
 

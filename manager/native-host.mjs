@@ -11,9 +11,9 @@ const run = promisify(execFile);
 
 export function explainAttachmentFailure(error) {
   const messages = {
-    12: `This Mod Manager adapter supports ChatGPT ${qualified.packageVersion}. The app package changed; install a compatible Mod Manager release. Saved mod data is preserved.`,
-    14: "This app process does not match the installation profile or was open during installation. Quit and reopen ChatGPT normally to load Mod Manager.",
-    15: "The ChatGPT runtime differs from the verified build. Native mods were not loaded. Install a compatible Mod Manager release; saved mod data is preserved.",
+    12: `This Modframe adapter supports ChatGPT ${qualified.packageVersion}. The app package changed; install a compatible Modframe release. Saved mod data is preserved.`,
+    14: "This app process does not match the installation profile or was open during installation. Quit and reopen ChatGPT normally to load Modframe.",
+    15: "The ChatGPT runtime differs from the verified build. Native mods were not loaded. Install a compatible Modframe release; saved mod data is preserved.",
     18: `A compatible ChatGPT owner could not be found. This adapter supports ${qualified.packageVersion}. Check Doctor for app compatibility, or quit and reopen ChatGPT after installing an update.`,
   };
   return messages[error.code]

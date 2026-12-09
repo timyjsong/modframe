@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Mod Manager</title>
+    <title>Modframe</title>
     <style>
       :root {
         color-scheme: light dark;
@@ -616,9 +616,9 @@
   </head>
   <body>
     <div class="workspace" id="workspace">
-      <aside class="sidebar" aria-label="Mod Manager navigation">
+      <aside class="sidebar" aria-label="Modframe navigation">
         <div class="sidebar-header">
-          <div class="sidebar-title">Mod Manager</div>
+          <div class="sidebar-title">Modframe</div>
           <button
             id="installed-search-toggle"
             aria-label="Search installed mods"
@@ -632,7 +632,7 @@
               aria-expanded="false"
               aria-controls="sidebar-content"
             >
-              <span>Mod Manager</span
+              <span>Modframe</span
               ><span
                 data-icon="chevron-down"
                 data-icon-size="16"
@@ -769,18 +769,17 @@
           <h3>Manager updates</h3>
           <p id="manager-version"></p>
           <p>
-            To update Mod Manager, run the installer from a new release, then
-            quit and reopen ChatGPT. Individual mods update here without
-            restarting ChatGPT. ChatGPT manages its own app updates.
+            To update Modframe, run the installer from a new release, then quit
+            and reopen ChatGPT. Individual mods update here without restarting
+            ChatGPT. ChatGPT manages its own app updates.
           </p>
           <h3>Remove this installation</h3>
           <p>
-            Remove Mod Manager, every mod installed through it, and their
-            settings and saved data. Other ChatGPT plugins and chats are
-            unaffected.
+            Remove Modframe, every mod installed through it, and their settings
+            and saved data. Other ChatGPT plugins and chats are unaffected.
           </p>
           <button class="action" id="remove-manager">
-            Uninstall Mod Manager and all mods
+            Uninstall Modframe and all mods
           </button>
           <p id="uninstall-unavailable" hidden>
             This development build was not installed with the Windows installer.
@@ -789,7 +788,7 @@
         </section>
         <p role="status" id="removal-result" hidden></p>
         <dialog id="confirm-removal" aria-labelledby="removal-title">
-          <h2 id="removal-title">Uninstall Mod Manager and all mods?</h2>
+          <h2 id="removal-title">Uninstall Modframe and all mods?</h2>
           <p>
             This permanently deletes the installed mods, local library, settings
             and saved mod data for this profile. Restart ChatGPT afterward to

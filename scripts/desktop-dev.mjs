@@ -161,7 +161,7 @@ try {
     const page = await findMain(true, 150000);
     const shutdown = new AbortController();
     exited.then(() => shutdown.abort());
-    console.log('Mod Manager development profile ready.');
+    console.log('Modframe development profile ready.');
     const worker = runDevRail(page, path.join(root, 'codex'), shutdown.signal);
     try {
       if (checkInstall || checkSessionPin) {
@@ -217,7 +217,7 @@ try {
 
 async function verifyNativeEntry(page) {
   const rail = page.locator('[data-app-navigation-rail]');
-  const view = page.locator('webview[title="Mod Manager"]');
+  const view = page.locator('webview[title="Modframe"]');
   if (await view.isVisible()) {
     await rail
       .locator('button[data-sidebar-destination^="builtin:"]')
@@ -225,11 +225,11 @@ async function verifyNativeEntry(page) {
       .click({ timeout: 15000 });
     await view.waitFor({ state: 'hidden', timeout: 15000 });
   }
-  let entry = rail.getByRole('button', { name: 'Mod Manager', exact: true });
+  let entry = rail.getByRole('button', { name: 'Modframe', exact: true });
   let location = 'pinned rail';
   if (!(await entry.isVisible())) {
     await rail.getByRole('button', { name: /^(Explore|Your stuff)$/i }).click({ timeout: 15000 });
-    entry = page.locator('[data-explore-row]').getByText('Mod Manager', { exact: true });
+    entry = page.locator('[data-explore-row]').getByText('Modframe', { exact: true });
     location = 'Explore menu';
   }
   await entry.click({ timeout: 45000 });

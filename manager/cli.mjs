@@ -18,7 +18,7 @@ export function locateDataRoot(codexHome) {
   );
   if (matches.length !== 1)
     throw Error(
-      "Open the installed Mod Manager once, or use --data to select its data directory.",
+      "Open the installed Modframe once, or use --data to select its data directory.",
     );
   return path.join(parent, matches[0].name);
 }

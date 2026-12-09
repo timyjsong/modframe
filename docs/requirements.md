@@ -1,6 +1,6 @@
 # Product requirements
 
-Codex Desktop Mods is a Windows framework for independently managed mods in the native ChatGPT desktop app. The everyday installation uses the official plugin surface. Rail Pins development can proceed on a separately qualified host adapter before Mod Manager v1 reaches full Plugins-page parity.
+Modframe is a Windows framework for independently managed mods in the native ChatGPT desktop app. Version 0.18.6 adopts the selected name in place of Mod Manager. Installed identifiers and storage paths remain stable across the rename. The everyday installation uses the official plugin surface. Rail Pins development can proceed on a separately qualified host adapter before the platform reaches full Plugins-page parity.
 
 The user rejected an always-running watcher on December 3. No Mod Manager process should remain solely to detect the next ChatGPT launch. The native installer uses a per-user Windows Task Scheduler event task: a short-lived helper runs only when Windows activates the app. Registration and removal require no administrator access, leave native launchers and updater settings unchanged, and refuse app processes that were already open during installation. A normal restart is the final everyday activation check.
 
