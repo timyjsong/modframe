@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { manifest, modId } from "./manifest.mjs";
+import { isWindowsDeviceName } from "./windows-names.mjs";
 
 export const PACKAGE_MAX_FILES = 256;
 export const PACKAGE_MAX_BYTES = 16 * 1024 * 1024;
@@ -28,7 +29,7 @@ export function packagePath(name) {
           part === "node_modules" ||
           /[\\<>:"|?*\x00-\x1f]/.test(part) ||
           /[. ]$/.test(part) ||
-          /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part),
+          isWindowsDeviceName(part),
       )
   )
     throw Error("Invalid mod package path.");
@@ -141,6 +142,7 @@ export function readPackage(directory) {
           "Mods must be bundled without hidden files or node_modules.",
         );
       const relative = prefix + name;
+      packagePath(relative);
       const file = childPath(directory, relative);
       const stat = lstatSync(file);
       if (stat.isSymbolicLink())

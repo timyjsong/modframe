@@ -14,6 +14,14 @@ The repository remains private at `timyjsong/modframe`. The selected product nam
 
 ## Current evidence and remaining work
 
+The [December 9 security review](security-review-2026-12-09.md) found and fixed an
+outdated experiment dependency, incomplete Windows device-name validation and
+stale generated-output inclusion. Version 0.18.7 is a development candidate;
+the everyday installation remains 0.18.6. Maintaining the copied Node runtime,
+adopting final license/contributor terms and selecting the private reporting route
+remain publication gates. GitHub's private reporting feature cannot be enabled
+while the repository itself remains private.
+
 The existing release records cover the native dashboard, bounded startup, everyday original-launch acceptance and Rail Pins interactions. Version 0.18 adds local package lifecycle recovery. Its native dashboard lifecycle, cold startup, Rail Pins regression and Windows install/restore/removal checks passed. It is staged for an everyday restart; user acceptance of this version remains pending.
 
 The December 8 readiness pass exported the source to a fresh directory, installed locked dependencies, compiled the native adapter from source with verified headers, built the package and passed all 41 platform tests. It found and corrected Git line-ending differences in copied package metadata and embedded HTML; those differences would otherwise change mod digests across checkouts. All 17 non-PE payload files from the corrected fresh build match the staged release byte-for-byte. Native executable compilation succeeded; bit-for-bit PE reproducibility is not claimed.

@@ -1,11 +1,13 @@
 import { build } from "esbuild";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const source = path.join(root, "mods/rail-pins/platform");
 const output = path.join(root, "dist/mods/rail-pins");
+// This directory is copied into the manager archive; never retain stale files.
+await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 for (const file of ["mod.json", "index.mjs"])
   // Package identity must not depend on a contributor's Git line-ending setting.

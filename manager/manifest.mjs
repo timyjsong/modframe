@@ -1,3 +1,5 @@
+import { isWindowsDeviceName } from "./windows-names.mjs";
+
 export const API_VERSION = 1;
 const identifier = /^[a-z][a-z0-9-]{0,63}$/;
 const settingKey = /^[a-z][a-zA-Z0-9]{0,63}$/;
@@ -6,7 +8,11 @@ const object = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
 export function modId(value) {
-  if (typeof value !== "string" || !identifier.test(value))
+  if (
+    typeof value !== "string" ||
+    !identifier.test(value) ||
+    isWindowsDeviceName(value)
+  )
     throw Error("Invalid mod ID.");
   return value;
 }

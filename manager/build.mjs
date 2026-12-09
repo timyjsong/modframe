@@ -14,9 +14,9 @@ async function build(options) {
 const destination = path.join(root, "dist/mod-manager");
 const plugin = path.join(destination, "plugins/mod-manager");
 const native = path.join(plugin, "native");
-// Remove a previous experimental payload from ordinary distribution builds.
-await rm(native, { recursive: true, force: true });
-await rm(path.join(plugin, "dist/event-start.cjs"), { force: true });
+// Recreate the generated package so stale captures, installed runtime files or
+// an earlier native payload cannot silently enter the next release archive.
+await rm(destination, { recursive: true, force: true });
 if (
   process.argv.includes("--native") ||
   process.argv.includes("--native-dev")
@@ -86,7 +86,7 @@ if (
     path.join(plugin, "library/rail-pins"),
     { recursive: true },
   );
-} else await rm(path.join(plugin, "library"), { recursive: true, force: true });
+}
 await mkdir(path.join(destination, ".agents/plugins"), { recursive: true });
 await mkdir(path.join(plugin, "dist"), { recursive: true });
 const metadata = JSON.parse(

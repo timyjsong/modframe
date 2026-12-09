@@ -1,5 +1,13 @@
 # Modframe changes
 
+## 0.18.7 — security review candidate, 2026-12-09
+
+- Reject Windows console/device aliases, including superscript COM/LPT names, in mod package paths and reserved mod IDs. Validate package paths before reading files; malformed folder imports cannot defer validation until after file access.
+- Recreate generated package output on every build so stale files cannot enter a later release archive. A synthetic stale-file reproduction failed before the change and passes afterward.
+- Update the historical native-rail experiment's transitive `cross-spawn` from 7.0.6 to 7.1.2. CI now audits both lockfiles at every severity and scans complete Git history with checksum-pinned, redacted Gitleaks. Add malformed/unauthenticated IPC regression checks.
+- Passed 46 platform, 14 Rail Pins, two build-cleanliness and three historical experiment checks. Disposable-profile Windows installation, code restore, Doctor and complete removal/recovery passed, preserving unrelated plugin/data. The candidate archive passed separate privacy/secret scans.
+- Development candidate only; not installed in the everyday app. The existing 0.18.6 installation and its verified 0.18.4 rollback remain unchanged. Runtime maintenance and final legal/reporting decisions remain public-release gates. See the [security review](../docs/security-review-2026-12-09.md) for evidence and limits.
+
 ## 0.18.6 — Modframe name, 2026-12-09
 
 - Adopted Modframe in Explore, the native and embedded dashboard, settings/removal flows, diagnostics, installer messages, release archive and current user guides. Retained the selected Open slot artwork and Rail Pins 0.1.6.

@@ -77,6 +77,55 @@ test(
       await delay(50);
     }
     assert.ok(client, "The app runtime did not start.");
+    const descriptor = JSON.parse(
+      await readFile(path.join(root, "service.json"), "utf8"),
+    );
+    async function rejectsRequest(payload) {
+      await new Promise((resolve, reject) => {
+        const socket = net.connect(descriptor.endpoint);
+        let response = "";
+        const deadline = setTimeout(() => {
+          socket.destroy();
+          reject(Error("The runtime did not reject an invalid IPC request."));
+        }, 3000);
+        socket.setEncoding("utf8");
+        socket.on("error", (error) => {
+          if (!["ECONNRESET", "EPIPE"].includes(error.code)) reject(error);
+        });
+        socket.on("data", (chunk) => {
+          response += chunk;
+        });
+        socket.once("connect", () => socket.write(payload));
+        socket.once("close", () => {
+          clearTimeout(deadline);
+          try {
+            assert.equal(
+              response,
+              "",
+              "Invalid IPC requests must not disclose a snapshot.",
+            );
+            resolve();
+          } catch (error) {
+            reject(error);
+          }
+        });
+      });
+    }
+    for (const request of [
+      { id: 1, token: "incorrect", operation: "install", args: ["pulse"] },
+      { id: 2, operation: "snapshot", args: [] },
+      { id: 3, token: descriptor.token, operation: "constructor", args: [] },
+      { id: 4, token: descriptor.token, operation: "install", args: {} },
+      null,
+    ])
+      await rejectsRequest(JSON.stringify(request) + "\n");
+    await rejectsRequest("{malformed}\n");
+    await rejectsRequest("x".repeat(1024 * 1024 + 1));
+    assert.equal((await client.snapshot()).mods[0].installed, false);
+    await assert.rejects(
+      connectService(root, process.pid + 1),
+      /another app process/,
+    );
     await client.install("pulse");
     await client.setSettings("pulse", { interval: 100 });
     const data = async () =>

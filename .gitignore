@@ -6,6 +6,14 @@ pins.json
 pins.json.tmp
 *.pfx
 *.p12
+*.pem
+*.key
+*.dmp
+*.pdb
+*.sqlite
+*.sqlite3
+*.db
+auth.json
 /work/
 /outputs/
 /dist/

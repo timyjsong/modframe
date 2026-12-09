@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
 import { packageTransfer, IMPORT_CHUNK_BYTES } from "../package-transfer.mjs";
-import { packageFromFiles } from "../files.mjs";
+import { packageFromFiles, packagePath } from "../files.mjs";
+import { modId } from "../manifest.mjs";
 
 const metadata = {
   id: "example",
@@ -116,4 +117,38 @@ test("cancel and idle expiry release a transfer without publishing", () => {
   now += 300001;
   assert.throws(() => transfer.finish(token), /expired/);
   assert.ok(transfer.begin(description).token);
+});
+
+test("Windows device aliases are rejected before importing files or using a mod ID", () => {
+  for (const name of [
+    "COM\u00b9.txt",
+    "lpt\u00b2.log",
+    "COM\u00b3",
+    "LPT\u00b3.asset",
+    "CONIN$",
+    "CONOUT$",
+    "con .txt",
+    "COM1 .txt",
+  ]) {
+    assert.throws(
+      () => packageTransfer().begin([{ path: name, size: 0 }]),
+      /path/,
+    );
+    assert.throws(
+      () =>
+        packageFromFiles(
+          new Map([
+            ["mod.json", Buffer.from(JSON.stringify(metadata))],
+            ["index.mjs", Buffer.from("export function activate() {}")],
+            ["assets/" + name, Buffer.alloc(0)],
+          ]),
+        ),
+      /path/,
+    );
+  }
+  for (const id of ["con", "prn", "aux", "nul", "com1", "lpt9"])
+    assert.throws(() => modId(id), /Invalid mod ID/);
+  for (const id of ["console", "auxiliary", "com10", "lpt10", "rail-pins"])
+    assert.equal(modId(id), id);
+  assert.equal(packagePath("assets/console.txt"), "assets/console.txt");
 });
