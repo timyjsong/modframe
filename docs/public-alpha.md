@@ -22,7 +22,9 @@ The dependency check found Windows spawning advisories in transitive `cross-spaw
 
 A pattern-based review of tracked source and historical Git blobs found no credential-shaped tokens, private user paths or private IP addresses. Historical author/committer emails use GitHub noreply addresses. The 30-entry archive excludes profiles, installed state, fixtures and captures. These checks supplement manual review; they are not proof that every possible sensitive value or distribution obligation has been identified.
 
-The December 9 preparation adds [contributor guidance](../CONTRIBUTING.md), [security policy](../SECURITY.md), issue/PR templates and a Windows CI matrix for Node 22/24. The workflow passed actionlint 1.7.12. Its commands passed locally on Node 24.15.0 and from a fresh source copy on Node 22.24.0: 45 platform tests and 14 Rail Pins tests on each. A fresh npm audit reported zero known vulnerabilities. This is local evidence; the GitHub-hosted jobs have not run because no push was authorized.
+The December 9 preparation adds [contributor guidance](../CONTRIBUTING.md), [security policy](../SECURITY.md), issue/PR templates and a Windows CI matrix for Node 22/24. The workflow passed actionlint 1.7.12. Its commands passed locally on Node 24.15.0 and from a fresh source copy on Node 22.24.0: 45 platform tests and 14 Rail Pins tests on each. A fresh npm audit reported zero known vulnerabilities.
+
+After the authorized private push and [PR #1](https://github.com/timyjsong/codex-desktop-mods/pull/1), the [first hosted CI run](https://github.com/timyjsong/codex-desktop-mods/actions/runs/48318222819) passed on Windows 2025 with Node 22.23.5 and 24.22.3 at commit `98c7e99`. Each job passed all 45 platform and 14 Rail Pins tests with no skipped tests and zero known vulnerabilities reported by npm audit. No CI fixes or retries were needed. This establishes the hosted synthetic checks, not signed-in native compatibility. The repository remains private and the PR is unmerged.
 
 Version 0.18.1 generates complete upstream JavaScript license/NOTICE texts and a hashed inventory from the actual bundle inputs. Nine packages contribute code. The native archive also carries V8 and Microsoft STL notices. The installer now requires and verifies the selected Node runtime's license. See [third-party provenance](../THIRD-PARTY.md), including ext-apps' licensing transition and the distinction between STL and Microsoft runtime terms.
 
@@ -33,6 +35,6 @@ Before making the repository public:
 - Choose the project license/copyright identity and public name.
 - Replace embedded host SVG copies with original or explicitly licensed equivalents, or establish permission. Native components obtained at runtime are a separate case.
 - Enable and test GitHub private vulnerability reporting at publication, or document a chosen private contact.
-- Push the reviewed branch only with authorization, then verify hosted CI. Confirm the installed release in everyday use and recheck the final candidate against the installed ChatGPT build.
+- Confirm the installed release in everyday use and recheck the final candidate against the installed ChatGPT build. Require passing CI on the final PR revision before merging, and explicit authorization before publication.
 
 See [release verification](releasing.md) for the repeatable gates. Keep this as an evidence-based readiness list rather than treating the passage of a fixed number of days as a release gate.

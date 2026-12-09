@@ -14,7 +14,7 @@ npm audit --audit-level=high
 npm run test:ci
 ```
 
-This builds a plugin-only distribution, checks notices and runs synthetic platform/UI/Rail Pins logic tests. A GitHub-hosted job has not passed merely because these commands passed locally. The first hosted run is still required after an authorized private pull request or push to `main`. A feature-branch push alone does not trigger this workflow. Hosted private-repository runs consume the owner's Actions allowance; there is no schedule that runs periodically while nobody is working.
+This builds a plugin-only distribution, checks notices and runs synthetic platform/UI/Rail Pins logic tests. A GitHub-hosted job has not passed merely because these commands passed locally. Verify both matrix jobs on the final pull request revision or release commit; the first successful hosted run is recorded in [public-alpha readiness](public-alpha.md). A feature-branch push alone does not trigger this workflow unless it updates an open pull request. Hosted private-repository runs consume the owner's Actions allowance; there is no schedule that runs periodically while nobody is working.
 
 Native tests need the exact qualified Windows app, verified V8 headers, C++ tools and a dedicated signed-in development profile. They remain local and are not faked in hosted CI. With the development instance stopped:
 

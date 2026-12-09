@@ -5,7 +5,7 @@
 - Added contributor and security guidance, issue/PR templates, and a Windows CI matrix for Node 22/24. Actions use immutable revisions and read-only repository access; CI does not publish or use a signed-in app profile.
 - Builds now generate complete license/NOTICE texts and a hashed inventory from dependencies that contribute to emitted JavaScript. Native archives include V8 and Microsoft STL notices. Packaging verifies the notice inventory, includes provenance documentation and writes a SHA-256 sidecar. Installation requires and verifies the selected Node runtime's own license before plugin registration changes.
 - Prepared in source only; not installed into the development or everyday profile. No ChatGPT restart is required for this preparation. No runtime behavior, Rail Pins data or confirmed master changed. The previously installed 0.18.0 and its verified rollback checkpoint remain available.
-- Project license/copyright identity, public branding, private vulnerability reporting and embedded host-icon provenance remain publication gates. The repository stays private. Validation results are recorded in the public-alpha readiness document; hosted CI requires an authorized push before it can be verified.
+- Project license/copyright identity, public branding, private vulnerability reporting and embedded host-icon provenance remain publication gates. The repository stays private. Validation results are recorded in the public-alpha readiness document. After the authorized private PR, both hosted Windows/Node 22 and 24 jobs passed all 59 tests with no skips, no retries and zero known vulnerabilities reported by npm audit.
 
 ## 0.18.0 — local package installation and recovery, 2026-12-08
 
