@@ -1,8 +1,21 @@
-import { brandIcons, iconSvg } from "../../manager/ui/icons.mjs";
-import { moduleVariants, studyIconSvg } from "./modules.mjs";
+import { brandIcons, iconSvg, managerIcon } from "../../manager/ui/icons.mjs";
+import { moduleVariants, savedModuleIds, studyIconSvg } from "./modules.mjs";
 
-let candidates = moduleVariants,
-  chosen = candidates[0],
+const studies = {
+  saved: {
+    title: "Your saved options",
+    icons: moduleVariants.filter((icon) => savedModuleIds.includes(icon.id)),
+  },
+  modules: { title: "All six variations", icons: moduleVariants },
+  original: {
+    title: "The original directions",
+    icons: brandIcons
+      .filter((icon) => ["modules", "dock", "link"].includes(icon.id))
+      .map((icon, index) => ({ ...icon, number: index + 1 })),
+  },
+};
+let candidates = studies.saved.icons,
+  chosen = candidates.find((icon) => icon.id === managerIcon),
   size = 20,
   downloadUrl;
 const byId = (id) => document.getElementById(id);
@@ -20,8 +33,8 @@ const controlLabels = {
 function renderCandidates() {
   byId("candidates").innerHTML = candidates
     .map(
-      (icon, index) =>
-        `<article class="candidate" data-candidate="${icon.id}"><button class="choice" data-choice="${icon.id}" aria-pressed="false"><span class="choice-top"><span class="choice-meta"><span class="eyebrow">0${index + 1}</span><span class="candidate-name">${icon.name}</span></span><span class="check" aria-hidden="true"></span></span><span class="hero-icon">${studyIconSvg(icon, 64)}</span><span class="candidate-description">${icon.caption}</span></button><div class="miniatures">${["dark", "light"].map((theme) => `<div class="mini ${theme}">${[16, 20, 24].map((size) => `<div class="sample">${studyIconSvg(icon, size)}<small>${size}</small></div>`).join("")}</div>`).join("")}</div></article>`,
+      (icon) =>
+        `<article class="candidate" data-candidate="${icon.id}"><button class="choice" data-choice="${icon.id}" aria-pressed="false"><span class="choice-top"><span class="choice-meta"><span class="eyebrow">0${icon.number}</span><span class="candidate-name">${icon.name}</span></span><span class="check" aria-hidden="true"></span></span><span class="hero-icon">${studyIconSvg(icon, 64)}</span><span class="candidate-description">${icon.caption}${icon.id === managerIcon ? '<span class="current-choice">Current choice</span>' : ""}</span></button><div class="miniatures">${["dark", "light"].map((theme) => `<div class="mini ${theme}">${[16, 20, 24].map((size) => `<div class="sample">${studyIconSvg(icon, size)}<small>${size}</small></div>`).join("")}</div>`).join("")}</div></article>`,
     )
     .join("");
 }
@@ -49,8 +62,7 @@ function render() {
       String(Number(button.dataset.size) === size),
     );
   byId("rail-brand").innerHTML = studyIconSvg(chosen, size);
-  byId("direction-code").textContent =
-    `VARIANT 0${candidates.indexOf(chosen) + 1}`;
+  byId("direction-code").textContent = `VARIANT 0${chosen.number}`;
   for (const [id, value] of Object.entries({
     "direction-title": chosen.name,
     "direction-caption": chosen.caption,
@@ -71,16 +83,16 @@ byId("candidates").onclick = (event) => {
   chosen = candidates.find((icon) => icon.id === button.dataset.choice);
   render();
 };
-for (const button of document.querySelectorAll("[data-study]"))
+for (const button of document.querySelectorAll("button[data-study]"))
   button.onclick = () => {
-    const modules = button.dataset.study === "modules";
-    candidates = modules ? moduleVariants : brandIcons;
-    chosen = candidates[0];
-    for (const item of document.querySelectorAll("[data-study]"))
+    const study = studies[button.dataset.study];
+    candidates = study.icons;
+    chosen =
+      candidates.find((icon) => icon.id === managerIcon) ?? candidates[0];
+    for (const item of document.querySelectorAll("button[data-study]"))
       item.setAttribute("aria-pressed", String(item === button));
-    byId("study-title").textContent = modules
-      ? "One theme, six variations"
-      : "The original directions";
+    byId("study-title").textContent = study.title;
+    byId("candidates").dataset.study = button.dataset.study;
     renderCandidates();
     render();
   };

@@ -1,6 +1,14 @@
 import { brandIcons } from "../../manager/ui/icons.mjs";
 
-// Study-only variants: none is bundled into or selected by the installed app.
+// Retain study numbering so the user's saved choices remain unambiguous.
+// Promoted artwork comes from the app; alternatives stay in the design catalog.
+export const savedModuleIds = [
+  "modules",
+  "modules-open-slot",
+  "modules-twin-slots",
+  "modules-separated",
+];
+
 export const moduleVariants = [
   {
     ...brandIcons.find((icon) => icon.id === "modules"),
@@ -18,12 +26,7 @@ export const moduleVariants = [
     body: '<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M4 12h8v8M12 12V4"/><rect x="15" y="4" width="5" height="5" rx="1.25"/>',
   },
   {
-    id: "modules-open-slot",
-    name: "Open slot",
-    caption: "A wider opening and a more prominent tile.",
-    strength: "Emphasizes the slot and removable piece with fewer inner lines.",
-    tradeoff: "The upper-left area is open rather than a closed compartment.",
-    body: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M4 12h8v8"/><rect x="14" y="3" width="7" height="7" rx="1.75"/>',
+    ...brandIcons.find((icon) => icon.id === "modules-open-slot"),
   },
   {
     id: "modules-twin-slots",
@@ -49,7 +52,7 @@ export const moduleVariants = [
     tradeoff: "Reads more as an app grid and less as slots in a shared frame.",
     body: '<rect x="3" y="3" width="7" height="7" rx="1.75"/><rect x="3" y="14" width="7" height="7" rx="1.75"/><rect x="14" y="14" width="7" height="7" rx="1.75"/><rect x="15" y="2" width="7" height="7" rx="1.75"/>',
   },
-];
+].map((icon, index) => ({ ...icon, number: index + 1 }));
 
 // Match the shared brand renderer while keeping exploration out of app code.
 export function studyIconSvg(icon, size = 20) {

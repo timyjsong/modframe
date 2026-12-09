@@ -1,7 +1,7 @@
 import { controlIcons } from "./control-icons.mjs";
 
-// Original Mod Manager artwork. These three directions are review candidates;
-// Modules is the development default, not a confirmed product identity.
+// Original Mod Manager artwork. Earlier directions remain available in the
+// design catalog; Open slot is the current user-selected Modules variation.
 export const brandIcons = [
   {
     id: "modules",
@@ -10,6 +10,14 @@ export const brandIcons = [
     strength: "Quiet and clear beside native rail icons.",
     tradeoff: "Closest to a general app-library symbol.",
     body: '<path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M3 12h9v8M12 12V4"/><rect x="15" y="3" width="6" height="6" rx="1.5"/>',
+  },
+  {
+    id: "modules-open-slot",
+    name: "Open slot",
+    caption: "A wider opening and a more prominent tile.",
+    strength: "Emphasizes the slot and removable piece with fewer inner lines.",
+    tradeoff: "The upper-left area is open rather than a closed compartment.",
+    body: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M4 12h8v8"/><rect x="14" y="3" width="7" height="7" rx="1.75"/>',
   },
   {
     id: "dock",
@@ -29,7 +37,7 @@ export const brandIcons = [
   },
 ];
 
-export const managerIcon = "modules";
+export const managerIcon = "modules-open-slot";
 
 export function iconSvg(name, size = 16) {
   const brand = brandIcons.find((icon) => icon.id === name);

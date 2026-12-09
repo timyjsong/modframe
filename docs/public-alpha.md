@@ -33,7 +33,7 @@ The clean source copy compiled the qualified native adapter, produced the 34-ent
 Before making the repository public:
 
 - Choose the project license/copyright identity and public name.
-- Select and accept the new original manager identity. Development builds 0.18.2/0.18.3 replace the embedded host SVG copies with attributed Lucide controls and provide an original identity catalog; this artwork change has not been promoted to the everyday installation. Native components obtained at runtime remain a separate case.
+- Confirm the selected Open slot icon in everyday use. Development build 0.18.4 adopts that original artwork and retains the saved alternatives in the design catalog. Embedded host SVG copies have been replaced with attributed Lucide controls; the artwork change has not been promoted to the everyday installation. Native components obtained at runtime remain a separate case.
 - Enable and test GitHub private vulnerability reporting at publication, or document a chosen private contact.
 - Confirm the installed release in everyday use and recheck the final candidate against the installed ChatGPT build. Require passing CI on the final PR revision before merging, and explicit authorization before publication.
 

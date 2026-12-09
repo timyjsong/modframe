@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { importPackage } from "../cli.mjs";
+import { iconSvg, managerIcon } from "../ui/icons.mjs";
 
 test("official MCP transport exposes only Mod Manager globally and generic lifecycle tools", async (t) => {
   const dataRoot = mkdtempSync(path.join(os.tmpdir(), "mod-manager-protocol-"));
@@ -48,9 +49,10 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
   const icon = Buffer.from(icons[0].src.split(",")[1], "base64").toString(
     "utf8",
   );
-  assert.ok(
-    icon.includes('stroke="#000000"'),
-    "The native monochrome mask requires opaque black source geometry.",
+  assert.equal(
+    icon,
+    iconSvg(managerIcon, 24).replaceAll("currentColor", "#000000"),
+    "The selected artwork must be advertised with opaque source geometry.",
   );
   const { tools } = await client.listTools();
   const entries = tools.filter((tool) =>

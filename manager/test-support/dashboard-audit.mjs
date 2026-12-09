@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import assert from "node:assert/strict";
 import metadata from "../plugin.json" with { type: "json" };
+import { iconSvg, managerIcon } from "../ui/icons.mjs";
 
 // Capture only the owned, headless development app. Keep native screenshots
 // and host markup outside the repository because they can contain account data.
@@ -165,10 +166,10 @@ export async function auditDashboard(page, openGuest, output) {
     comparison.managerExplore.source.split(",")[1],
     "base64",
   ).toString("utf8");
-  assert.ok(
-    brandSource.includes('data-manager-icon="modules"') &&
-      brandSource.includes('stroke="#000000"'),
-    "Native recoloring must retain an opaque original manager mark.",
+  assert.equal(
+    brandSource,
+    iconSvg(managerIcon, 24).replaceAll("currentColor", "#000000"),
+    "Explore must display the selected mark with opaque native recoloring.",
   );
   await page
     .locator("[data-explore-row]")

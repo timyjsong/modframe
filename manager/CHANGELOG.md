@@ -1,5 +1,13 @@
 # Mod Manager changes
 
+## 0.18.4 — selected Open slot icon, 2026-12-09
+
+- Selected Modules variation 3, Open slot, through the existing native MCP icon metadata. Preserved its exact catalog geometry and native theme coloring. No launch, updater, adapter or Rail Pins behavior changed.
+- Saved variations 1 (Original), 3 (Open slot), 4 (Twin slots) and 6 (Separated) as the catalog's default shortlist, retaining study numbers, SVG downloads and the earlier full studies. Preview selections do not alter installed app preferences. Open slot has one shared source used by the app and catalog.
+- Development-only release. The everyday installation remains unchanged, and no everyday restart or master promotion is included.
+- Validation: all four protocol/notice checks passed. The installed headless dashboard audit on ChatGPT Windows `26.1201.5006.0` verified the exact selected SVG in Explore and passed the existing layout, sidebar and navigation checks; the native capture was visually reviewed. Catalog checks passed for shortlist numbers/default selection, all previous designs, both themes, 16/20/24px sizes, SVG download, keyboard selection and narrow layout.
+- Installed and hash-verified all 22 development candidate files. Independently verified the 26-file prior-code snapshot `0.18.3-20261209-113404`; code rollback retains current mod data. Removed the temporary development activation registration after testing. The everyday 0.18.0 receipt and existing app process/start time were unchanged.
+
 ## 0.18.3 — native icon contrast, 2026-12-09
 
 - The development audit confirmed that ChatGPT consumes the standard MCP server icon metadata for its Explore entry and pinned rail button. The native host recolors that asset through an inverted luminance mask. Use one opaque black vector so the native color remains fully visible, instead of supplying a white dark-theme image that becomes faint after masking. No new native hook or app-file change is needed.

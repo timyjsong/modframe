@@ -114,6 +114,9 @@
         border-radius: 7px;
         white-space: nowrap;
       }
+      .segmented[aria-label="Icon study"] {
+        flex-wrap: wrap;
+      }
       .segmented [aria-pressed="true"] {
         background: var(--hover);
         color: var(--text);
@@ -140,6 +143,15 @@
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
+      }
+      .candidates[data-study="saved"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .current-choice {
+        display: block;
+        font-size: 11px;
+        color: var(--text);
+        margin-top: 6px;
       }
       .candidate {
         display: flex;
@@ -468,7 +480,8 @@
           flex-direction: column;
           padding-top: 26px;
         }
-        .candidates {
+        .candidates,
+        .candidates[data-study="saved"] {
           grid-template-columns: 1fr;
         }
         .candidate-description {
@@ -506,7 +519,9 @@
       <div>
         <div class="eyebrow">MOD MANAGER / ICON STUDY 02</div>
         <h1>A place for every module.</h1>
-        <p>Exploring the slots, frames and removable pieces of Modules.</p>
+        <p>
+          Open slot is the current choice. Four options are saved for later.
+        </p>
       </div>
       <div class="segmented" aria-label="Catalog appearance">
         <button id="dark" aria-pressed="true">Dark</button
@@ -515,10 +530,11 @@
     </header>
     <main>
       <div class="section-title">
-        <h2 id="study-title">One theme, six variations</h2>
+        <h2 id="study-title">Your saved options</h2>
         <div class="segmented" aria-label="Icon study">
-          <button data-study="modules" aria-pressed="true">
-            Modules variations
+          <button data-study="saved" aria-pressed="true">Saved options</button>
+          <button data-study="modules" aria-pressed="false">
+            All variations
           </button>
           <button data-study="original" aria-pressed="false">
             First directions
@@ -528,6 +544,7 @@
       <section
         class="candidates"
         id="candidates"
+        data-study="saved"
         aria-label="Icon directions"
       ></section>
       <section class="live">
@@ -642,8 +659,8 @@
     </main>
     <footer>
       <span
-        >Design study · Modules is the chosen direction. Variations are for
-        comparison only.</span
+        >Current choice: 03 Open slot · Saved: 01, 03, 04, 06 · Preview
+        selections do not change the app.</span
       ><span>Light / dark · 16 / 20 / 24 px · Keyboard accessible</span>
     </footer>
     <script>
