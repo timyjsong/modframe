@@ -30,6 +30,8 @@ Version 0.18.1 generates complete upstream JavaScript license/NOTICE texts and a
 
 The clean source copy compiled the qualified native adapter, produced the 34-entry Windows archive and passed isolated installation, code restore, offline Doctor, complete removal and recovery checks. Unrelated plugin/data and junction targets were preserved. Archive review verified its checksum and notice files and found no private-path or credential-shaped patterns in UTF-8/UTF-16 scans of its payloads. Those scans supplement review rather than proving all sensitive data absent. This preparation does not change the development or everyday installation; no restart is needed. Native dashboard interaction tests were not repeated because their code did not change.
 
+Version 0.18.4 selects the original Open slot artwork and replaces embedded host SVG copies with attributed Lucide controls. The headless native dashboard audit passed with the selected SVG; the catalog retains the saved alternatives. Release preparation reran all 45 platform and 14 Rail Pins tests on Node 24.15.0, with no skips, and npm audit reported zero known vulnerabilities. Review of 189 tracked files, 592 historical blobs, outgoing commit metadata and the 35-entry archive found no private-data patterns. The archive includes the full icon notices and excludes the design catalog and profile data. Everyday rollout and hosted qualification of this revision remain pending.
+
 Before making the repository public:
 
 - Choose the project license/copyright identity and public name.

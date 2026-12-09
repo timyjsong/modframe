@@ -1,6 +1,6 @@
 # Release verification
 
-Keep the repository private until the maintainer authorizes publication. The project license/copyright identity, public name, private security-reporting route and embedded host-icon provenance must be resolved first. See [public-alpha readiness](public-alpha.md) and [third-party components](../THIRD-PARTY.md).
+Keep the repository private until the maintainer authorizes publication. The project license/copyright identity, public name and private security-reporting route must be resolved first. Artwork changes must retain their provenance and required notices. See [public-alpha readiness](public-alpha.md) and [third-party components](../THIRD-PARTY.md).
 
 ## CI and local gates
 
