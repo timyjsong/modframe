@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile, copyFile, rm, cp } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { writeDependencyNotices } from "../scripts/dependency-notices.mjs";
+import { bundleNodeRuntime } from "../scripts/node-runtime.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const metafiles = [];
@@ -89,6 +90,13 @@ if (
 }
 await mkdir(path.join(destination, ".agents/plugins"), { recursive: true });
 await mkdir(path.join(plugin, "dist"), { recursive: true });
+await copyFile(path.join(root, "LICENSE"), path.join(plugin, "LICENSE"));
+if (
+  process.argv.some((flag) =>
+    ["--native", "--native-dev", "--runtime"].includes(flag),
+  )
+)
+  await bundleNodeRuntime(root, plugin);
 const metadata = JSON.parse(
   await readFile(new URL("./plugin.json", import.meta.url), "utf8"),
 );

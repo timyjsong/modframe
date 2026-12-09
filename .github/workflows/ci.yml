@@ -47,7 +47,10 @@ jobs:
         if: matrix.node == 24
         run: ./scripts/check-secrets.ps1
       - name: Build and test platform, UI, notices and Rail Pins logic
-        run: npm run test:ci
+        run: |
+          npm run runtime:prepare
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:ci
 
       # No ChatGPT account, app installation, release upload or real profile is
       # available here. Native launch/attachment tests are a separate local gate.

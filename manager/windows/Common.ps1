@@ -1,11 +1,25 @@
 $ErrorActionPreference = 'Stop'
 
-function Get-NodeLicensePath([string]$NodePath) {
-    foreach ($name in @('LICENSE', 'LICENSE.txt')) {
-        $candidate = Join-Path ([IO.Path]::GetDirectoryName($NodePath)) $name
-        if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and (Get-Item -LiteralPath $candidate).Length -gt 0) { return $candidate }
+function Get-VerifiedNodeRuntime([string]$RuntimeRoot, [string]$ManifestPath = (Join-Path $PSScriptRoot 'node-runtime.json')) {
+    $expected = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
+    $manifestFile = Join-Path $RuntimeRoot 'runtime.json'
+    if (!(Test-Path -LiteralPath $manifestFile -PathType Leaf)) { throw 'Bundled Node runtime is missing. Use the complete Windows release archive or run npm run runtime:prepare and rebuild with --runtime.' }
+    $actual = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json
+    foreach ($field in @('version', 'platform', 'arch', 'archive', 'archiveSha256', 'executableSha256', 'licenseSha256')) {
+        if (!$expected.$field -or $actual.$field -cne $expected.$field) { throw 'Bundled Node manifest differs from the reviewed release.' }
     }
-    throw 'The selected Node.js runtime is missing its license text. Use a complete official Node.js distribution; installation has not started.'
+    if ($expected.platform -ne 'win32' -or $expected.arch -ne 'x64') { throw 'Unsupported bundled runtime platform.' }
+    $node = Join-Path $RuntimeRoot 'node.exe'
+    $license = Join-Path $RuntimeRoot 'LICENSE'
+    foreach ($check in @(@($node, $expected.executableSha256), @($license, $expected.licenseSha256))) {
+        if (!(Test-Path -LiteralPath $check[0] -PathType Leaf) -or (Get-ManagerHash $check[0]) -ne $check[1]) { throw 'Bundled Node executable or license failed checksum verification. Installation has not started.' }
+    }
+    # No unverified executable runs during preflight.
+    $identity = & $node -p 'JSON.stringify({version:process.versions.node,platform:process.platform,arch:process.arch})'
+    if ($LASTEXITCODE -ne 0) { throw 'Bundled Node could not start.' }
+    $identity = $identity | ConvertFrom-Json
+    if ($identity.version -ne $expected.version -or $identity.platform -ne $expected.platform -or $identity.arch -ne $expected.arch) { throw 'Bundled Node identity mismatch.' }
+    [pscustomobject]@{node=$node;version=$expected.version}
 }
 
 function Get-ChatGptTools {
@@ -14,17 +28,8 @@ function Get-ChatGptTools {
     if (!$package) { throw 'Install the ChatGPT Windows desktop app before installing Modframe.' }
     $resources = Join-Path $package.InstallLocation 'app/resources'
     $cli = Join-Path $resources 'codex.exe'
-    $node = Join-Path $resources 'cua_node/bin/node.exe'
     if (!(Test-Path -LiteralPath $cli -PathType Leaf)) { throw 'This ChatGPT installation does not expose the plugin command. No app files have been changed.' }
-    if ($CliOnly) { return [pscustomobject]@{cli=$cli;packageVersion=[string]$package.Version;runtime=(Join-Path $package.InstallLocation 'app/chrome.dll')} }
-    if (!(Test-Path -LiteralPath $node -PathType Leaf)) {
-        $command = Get-Command node.exe -ErrorAction SilentlyContinue
-        if (!$command) { throw 'A compatible Node.js runtime was not found. Install Node.js 22 or later, then run this installer again.' }
-        $node = $command.Source
-    }
-    $major = & $node -p 'parseInt(process.versions.node)'
-    if ($LASTEXITCODE -ne 0 -or [int]$major -lt 22) { throw 'Modframe requires Node.js 22 or later.' }
-    [pscustomobject]@{ cli=$cli; node=$node; nodeLicense=(Get-NodeLicensePath $node); packageVersion=[string]$package.Version }
+    [pscustomobject]@{cli=$cli;packageVersion=[string]$package.Version;runtime=(Join-Path $package.InstallLocation 'app/chrome.dll')}
 }
 
 function Read-ManagerReceipt([string]$ReceiptPath) {

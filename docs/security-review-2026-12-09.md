@@ -92,8 +92,38 @@ compatibility. No fuzzing of the vendor runtime, independent penetration test or
 new full vendor-update cycle was performed here. A passing scan or synthetic test
 suite is not evidence for those unperformed checks.
 
-Before publication: resolve the runtime finding, adopt the license/contributor
-terms, establish the reporting route, review private issue/PR history and
+Before publication: review private issue/PR history and
 attachments, and obtain explicit publication approval. Closed private-repository
 issues become visible when the repository becomes public. No visibility change,
 public advisory or automated disclosure is part of this work.
+
+## Follow-up: adopted terms and runtime candidate
+
+The maintainer approved Tim Song as licensor, Contributor Agreement 1.0, private
+repository issues for invited testers and a bundled official Node runtime.
+Candidate 0.18.8 implements these decisions. The adopted terms are source-available,
+not OSI-approved open source; external legal review of the custom commercial clause
+has not been performed. The private security template must be replaced and all
+confidential reports resolved before publication.
+
+Node 24.24.0 Windows x64 was obtained from nodejs.org. The archive matched the
+published SHA-256 checksum; its executable had a valid OpenJS Foundation signature.
+The release pins archive/executable/license hashes and keeps the full upstream
+license. Installer tests reject missing or altered payloads before profile mutation.
+Offline diagnostics verify the installed runtime; future Node security updates are
+delivered through Modframe releases, independently of the vendor updater. This
+resolves the candidate distribution approach, without changing the everyday
+installation's older runtime or claiming that npm audit covers Node itself.
+
+A fresh fetch confirmed all three remote branches were represented locally.
+The repeat history scan covered 57 commits and 671 reachable blobs, plus 24
+unreferenced local blobs. Gitleaks found no secrets in history, exported source or
+the candidate archive. Supplemental UTF-8/UTF-16 checks found no private account
+data. The new executable contains upstream addresses, identifiers and strings that
+match broad credential patterns; those bytes are identical to the checksum-verified
+official binary, not local user data. Author/committer metadata remains the public
+GitHub noreply identity. GitHub has one open preparation PR and no issue/review
+comments or vulnerability reports; repository visibility remains private.
+
+These are bounded audit results, not a guarantee that no vulnerability or sensitive
+value could exist. Recheck the outgoing commit and final archive after changes.

@@ -19,6 +19,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { importPackage } from "./cli.mjs";
 import { writeJson } from "./files.mjs";
 import { inspectPluginHost } from "./test-support/plugin-host.mjs";
+import { verifyNodeRuntime } from "../scripts/node-runtime.mjs";
+import nodeRuntime from "./windows/node-runtime.json" with { type: "json" };
 
 if (process.platform !== "win32")
   throw Error("This check requires an installed ChatGPT Windows app.");
@@ -98,9 +100,20 @@ try {
     receipt.version,
   );
   const data = receipt.dataRoot;
+  await verifyNodeRuntime(path.join(plugin, "runtime"));
+  const identity = await run(
+    receipt.nodePath,
+    ["-p", "process.versions.node"],
+    { windowsHide: true },
+  );
+  assert.equal(identity.stdout.trim(), nodeRuntime.version);
+  assert.equal(
+    await readFile(path.join(plugin, "LICENSE"), "utf8"),
+    await readFile(path.join(repo, "LICENSE"), "utf8"),
+  );
   assert.ok(
     (await readFile(path.join(plugin, "runtime/LICENSE"), "utf8")).trim(),
-    "The copied runtime must retain its license.",
+    "The bundled runtime must retain its complete license.",
   );
   assert.ok(
     (
@@ -162,6 +175,29 @@ try {
     home,
   ]);
   assert.equal(JSON.parse(diagnosis.stdout).runtime.mods.length, 2);
+  assert.equal(JSON.parse(diagnosis.stdout).node.verified, true);
+  assert.equal(JSON.parse(diagnosis.stdout).node.version, nodeRuntime.version);
+  const runtimeLicense = path.join(plugin, "runtime/LICENSE");
+  const licenseBytes = await readFile(runtimeLicense);
+  try {
+    await writeFile(runtimeLicense, "Synthetic integrity failure.");
+    const damaged = await ps([
+      "-File",
+      path.join(repo, "Doctor.ps1"),
+      "-CodexHome",
+      home,
+    ]);
+    const report = JSON.parse(damaged.stdout);
+    assert.equal(report.node.verified, false);
+    assert.equal(
+      report.runtime,
+      undefined,
+      "Doctor must not execute an unverified runtime.",
+    );
+    assert.match(report.issue, /unverified/);
+  } finally {
+    await writeFile(runtimeLicense, licenseBytes);
+  }
   if (nativeBuild)
     assert.ok(await exists(path.join(data, "library/rail-pins/mod.json")));
   assert.equal(JSON.parse(diagnosis.stdout).activation.registered, nativeBuild);

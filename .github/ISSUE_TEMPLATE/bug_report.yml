@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use synthetic chats and redact diagnostics. Do not upload profile folders, tokens, real pin lists or private chat screenshots. For vulnerabilities, follow SECURITY.md instead of opening an issue.
+        Use synthetic chats and redact diagnostics. Do not upload profile folders, tokens, real pin lists or private chat screenshots. For vulnerabilities, follow SECURITY.md and the private security-reporting route instead of this bug form.
   - type: textarea
     id: versions
     attributes:

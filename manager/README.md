@@ -10,6 +10,7 @@ Use Node.js 22 or later:
 
 ```powershell
 npm ci
+npm run runtime:prepare
 npm run build
 npm test
 ```

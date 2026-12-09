@@ -9,6 +9,10 @@ const output = path.join(root, "dist/mods/rail-pins");
 // This directory is copied into the manager archive; never retain stale files.
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
+await writeFile(
+  path.join(output, "LICENSE"),
+  (await readFile(path.join(root, "LICENSE"), "utf8")).replace(/\r\n/g, "\n"),
+);
 for (const file of ["mod.json", "index.mjs"])
   // Package identity must not depend on a contributor's Git line-ending setting.
   await writeFile(

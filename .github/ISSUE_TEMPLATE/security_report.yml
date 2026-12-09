@@ -1,0 +1,36 @@
+name: Security report (private preparation only)
+description: For invited collaborators while this repository is private.
+title: "Security report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Confirm the repository is marked **Private** before entering details.
+        All repository collaborators can read this issue. Closing it will not keep it private if the repository later becomes public.
+        If this repository is public, stop and follow SECURITY.md instead. Do not attach tokens, real chats or profile directories.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Private intake
+      options:
+        - label: I verified that this repository is private and understand who can read this issue.
+          required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Affected versions
+      description: Modframe, affected mod and ChatGPT Windows package versions.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction and impact
+      description: Use synthetic data. Describe the steps, observed behavior and boundary crossed.
+    validations:
+      required: true
+  - type: textarea
+    id: mitigation
+    attributes:
+      label: Known mitigation or proposed fix
+      description: Optional. Do not test against other people's accounts or data.

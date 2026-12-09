@@ -5,11 +5,13 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import metadata from "./plugin.json" with { type: "json" };
+import { verifyNodeRuntime } from "../scripts/node-runtime.mjs";
 
 if (process.platform !== "win32")
   throw Error("Build the Windows archive on Windows.");
 const root = fileURLToPath(new URL("../", import.meta.url));
 const plugin = path.join(root, "dist/mod-manager/plugins/mod-manager");
+await verifyNodeRuntime(path.join(plugin, "runtime"));
 const built = JSON.parse(
   await readFile(path.join(plugin, "plugin.json"), "utf8"),
 );
@@ -47,23 +49,20 @@ try {
     await cp(path.join(root, item), path.join(staging, item), {
       recursive: true,
     });
-  let projectLicensed = false;
-  try {
-    const license = await readFile(path.join(root, "LICENSE"));
-    if (!license.toString("utf8").trim())
-      throw Error("The project LICENSE is empty.");
-    await writeFile(path.join(staging, "LICENSE"), license);
-    projectLicensed = true;
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
+  const license = await readFile(path.join(root, "LICENSE"));
+  if (
+    !license.toString("utf8").trim() ||
+    !license.equals(await readFile(path.join(plugin, "LICENSE")))
+  )
+    throw Error(
+      "Missing or mismatched project license. Rebuild before packaging.",
+    );
+  await writeFile(path.join(staging, "LICENSE"), license);
   await writeFile(
     path.join(staging, "README.txt"),
     [
       `Modframe ${metadata.version} for the ChatGPT Windows desktop app`,
-      projectLicensed
-        ? "Project license: see LICENSE."
-        : "Private preparation build. Project license has not been selected; do not redistribute.",
+      "Project license: Modframe Community License 1.0; see LICENSE.",
       "",
       "Extract this archive. Open PowerShell in the extracted folder and run:",
       "powershell -NoProfile -ExecutionPolicy Bypass -File .\\Install.ps1",
@@ -71,6 +70,7 @@ try {
       "Quit and reopen ChatGPT using your usual Start entry or taskbar icon.",
       "Choose Explore > Modframe. Installation requires no administrator access.",
       "Third-party license texts and the bundled dependency inventory are included; see THIRD-PARTY.md.",
+      "Includes a verified Node.js runtime. No separate Node installation or runtime download is needed.",
       "",
       "To remove: Modframe > Manager settings > Uninstall Modframe and all mods.",
       "Recovery if the page cannot open:",

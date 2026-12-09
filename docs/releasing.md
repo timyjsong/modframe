@@ -1,6 +1,6 @@
 # Release verification
 
-Keep the repository private until the maintainer authorizes publication. The project license/copyright identity, public name and private security-reporting route must be resolved first. Artwork changes must retain their provenance and required notices. See [public-alpha readiness](public-alpha.md) and [third-party components](../THIRD-PARTY.md).
+Keep the repository private until the maintainer authorizes publication. Modframe Community License 1.0, Tim Song and Contributor Agreement 1.0 are adopted. The temporary private-issue intake must be replaced and confidential issue/PR history resolved before publication; see [SECURITY.md](../SECURITY.md). Artwork changes must retain their provenance and required notices. See [public-alpha readiness](public-alpha.md) and [third-party components](../THIRD-PARTY.md).
 
 ## CI and local gates
 
@@ -10,6 +10,7 @@ The same commands can be run locally:
 
 ```powershell
 npm ci --no-audit --no-fund
+npm run runtime:prepare
 npm audit --audit-level=low
 npm audit --prefix experiments/native-rail --audit-level=low
 powershell.exe -NoProfile -File scripts/check-secrets.ps1
@@ -35,8 +36,12 @@ Compile the adapter first when its source/qualification changes, following the [
 
 1. Review a clean source checkout and its history for secrets/private captures. Use synthetic diagnostics and review author/committer metadata. Run the applicable gates above.
 2. Increment the deployed version and retain a verified prior-code checkpoint. Record rollback and restart behavior. Do not promote a confirmed master without user acceptance.
-3. Run `npm run package:windows`. It rebuilds the generated plugin directory from scratch and produces a versioned ZIP and SHA-256 sidecar. Inspect entries, license texts, generated dependency inventory, Node-copy behavior and source/provenance notes. The archive must exclude installed state, real profiles, credentials and test captures. Scan the extracted archive as well as tracked source; a Git-history scan cannot check untracked build output or embedded binary strings.
+3. Run `npm run package:windows`. It verifies the pinned Node download, rebuilds the generated plugin directory from scratch and produces a versioned ZIP and SHA-256 sidecar. Inspect entries, project/dependency licenses, generated inventory, bundled runtime and source/provenance notes. The archive must exclude installed state, real profiles, credentials and test captures. Scan the extracted archive as well as tracked source; a Git-history scan cannot check untracked build output or embedded binary strings.
 4. Exercise installation/upgrade/restore/removal using the built package in an isolated profile. Confirm unrelated plugins/data survive. Keep an honest list of any untested acceptance cases.
 5. Obtain everyday acceptance, then publish only with explicit maintainer authorization. No workflow changes visibility, creates releases or pushes packages automatically.
 
-Keep required notices with the distributed code. Once the project `LICENSE` exists, include it in the archive. When renaming the repository, update package/documentation links and security-reporting links in the same reviewed change. Enable and test GitHub private vulnerability reporting at publication, or document the maintainer's chosen alternative private channel.
+Keep required notices with the distributed code, including the project `LICENSE` in the archive, installed manager and bundled Rail Pins package. Record outside contributors' explicit acceptance before merging. Do not edit accepted Contributor Agreement 1.0 in place when changing its terms; retain it and adopt a separately versioned agreement.
+
+Before each release, review Node's security announcements separately from npm audit. To update the runtime, review the official Windows x64 archive checksum and full license, update the archive/executable/license pins in `manager/windows/node-runtime.json`, then run the preparation, tamper-rejection, installer and native activation checks. Reject checksum failures; never fix them by accepting unreviewed local bytes. No download or update is performed by the installed runtime.
+
+Before publication, replace the private security issue form, review open and closed issue/PR bodies, comments and attachments, and resolve confidential material. Closing an issue is insufficient. Enable and test GitHub private vulnerability reporting at publication, or document the maintainer's chosen alternative private channel.

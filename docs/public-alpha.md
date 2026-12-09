@@ -2,7 +2,7 @@
 
 The initial public release should offer a useful Mod Manager and Rail Pins on an explicitly tested Windows app build. A marketplace, AI repair and universal compatibility with future ChatGPT updates are not release prerequisites.
 
-The repository remains private at `timyjsong/modframe`. The selected product name is **Modframe**; 0.18.6 applies it to the application. Finalizing the project license and contribution terms remains a prerequisite for publication.
+The repository remains private at `timyjsong/modframe`. The selected product name is **Modframe**. The maintainer adopted Modframe Community License 1.0 under Tim Song and Contributor Agreement 1.0 on December 9. This is a source-available release, not an OSI open-source release. Invited collaborators use private repository issues for security reports during preparation; publication requires a different private intake and a confidentiality review.
 
 ## Release gates
 
@@ -16,11 +16,24 @@ The repository remains private at `timyjsong/modframe`. The selected product nam
 
 The [December 9 security review](security-review-2026-12-09.md) found and fixed an
 outdated experiment dependency, incomplete Windows device-name validation and
-stale generated-output inclusion. Version 0.18.7 is a development candidate;
-the everyday installation remains 0.18.6. Maintaining the copied Node runtime,
-adopting final license/contributor terms and selecting the private reporting route
-remain publication gates. GitHub's private reporting feature cannot be enabled
-while the repository itself remains private.
+stale generated-output inclusion. Version 0.18.8 adds the adopted terms and a
+verified official Node 24.24.0 runtime with its full license. The installer rejects
+missing or changed runtime files before modifying installation state. Modframe
+releases maintain this runtime; the installed product downloads nothing to update
+it. The everyday installation remains 0.18.6. GitHub's private reporting feature
+cannot be enabled while the repository itself remains private; private issues
+are the temporary intake, visible to all invited repository collaborators.
+
+Candidate 0.18.8 passed 46 platform, 14 Rail Pins and two build-cleanliness checks,
+both dependency audits, runtime tamper rejection, disposable installation/restore/
+Doctor/removal, the native dashboard/package lifecycle, local/remote/ChatGPT rail
+interactions and cold packaged-alias activation with no debugging or plugin
+initialization. All 27 development payload files and the 26-file prior-code
+snapshot were verified; temporary development activation was removed. The first
+dashboard run timed out opening native Plugins and the unchanged rerun passed;
+the cause was not established. Everyday receipt and app process were preserved.
+Hosted checks must pass on the final submitted commit; these local results are
+not a substitute for that gate.
 
 The existing release records cover the native dashboard, bounded startup, everyday original-launch acceptance and Rail Pins interactions. Version 0.18 adds local package lifecycle recovery. Its native dashboard lifecycle, cold startup, Rail Pins regression and Windows install/restore/removal checks passed. It is staged for an everyday restart; user acceptance of this version remains pending.
 
@@ -48,9 +61,9 @@ Final installer/restore/diagnostics/removal checks passed with the native payloa
 
 Before making the repository public:
 
-- Finalize the project license, copyright identity and contribution terms.
+- Preserve the adopted license and contributor acceptance records. A legal review of the custom commercial/dependent-mod clause is recommended before broader distribution; no external legal review or universal enforceability is claimed.
 - Preserve the accepted Open slot artwork and saved alternatives. Native components obtained at runtime remain a separate case from redistributed artwork.
-- Enable and test GitHub private vulnerability reporting at publication, or document a chosen private contact.
+- Replace the private security issue template before publication, review all open/closed issues, PRs, comments and attachments for confidentiality, and enable/test GitHub private vulnerability reporting or a chosen private contact. Closing an issue is not a confidentiality measure.
 - Confirm the installed release in everyday use and recheck the final candidate against the installed ChatGPT build. Require passing CI on the final PR revision before merging, and explicit authorization before publication.
 
 See [release verification](releasing.md) for the repeatable gates. Keep this as an evidence-based readiness list rather than treating the passage of a fixed number of days as a release gate.

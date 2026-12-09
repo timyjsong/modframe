@@ -7,6 +7,7 @@ $root = Join-Path ([IO.Path]::GetFullPath($CodexHome)) 'mod-manager'
 $file = Join-Path $root 'install.json'
 if (!(Test-Path -LiteralPath $file)) { Write-Output '{"installed":false}'; exit 0 }
 $receipt = Read-ManagerReceipt $file
+$runtimeRoot = Split-Path $receipt.nodePath -Parent
 $tools = Get-ChatGptTools -CliOnly
 $report = [ordered]@{
     installed=$true;managerVersion=$receipt.version
@@ -14,6 +15,13 @@ $report = [ordered]@{
     removalPending=(Test-Path -LiteralPath (Join-Path $root 'uninstall-request.json'))
     hostIntegration='Not tested by offline diagnostics.'
 }
+$runtimeManifest = Join-Path $runtimeRoot 'runtime.json'
+if (Test-Path -LiteralPath $runtimeManifest) {
+    try {
+        $verified = Get-VerifiedNodeRuntime $runtimeRoot $runtimeManifest
+        $report.node = [ordered]@{version=$verified.version;verified=$true;maintenance='Bundled with Modframe. Update Modframe to receive a newer runtime.'}
+    } catch { $report.node = [ordered]@{verified=$false;issue='Runtime verification failed. Reinstall a verified Modframe release.'} }
+} else { $report.node = [ordered]@{verified=$false;issue='Legacy runtime has no release manifest. Upgrade Modframe.'} }
 $activation = Get-ManagerActivationTask $receipt
 $native = Join-Path (Split-Path (Split-Path $receipt.nodePath -Parent) -Parent) 'native'
 $buildFile = Join-Path $native 'qualified-build.json'
@@ -29,11 +37,12 @@ if (!$report.activation.supportedApp) {
 if ($activation) { Assert-ManagerActivationOwner $activation $receipt; $report.activation.lastResult=$activation.LastTaskResult }
 if ($receipt.dataRoot) {
     $entry = Join-Path $receipt.codexHome ('plugins/cache/desktop-mods/mod-manager/' + $receipt.version + '/dist/doctor.cjs')
-    if ((Test-Path -LiteralPath $receipt.nodePath) -and (Test-Path -LiteralPath $entry)) {
+    if ($report.node.verified -and (Test-Path -LiteralPath $entry)) {
         $diagnostics = & $receipt.nodePath $entry $receipt.dataRoot
         if ($LASTEXITCODE -ne 0) { throw 'Offline diagnostics could not read manager state.' }
         $report.runtime = $diagnostics | ConvertFrom-Json
-    } else { $report.issue = 'Installed diagnostic files are missing. Reinstall or use Uninstall.ps1.' }
+    } elseif (!$report.node.verified) { $report.issue = 'The installed runtime is unverified; manager state was not executed. Reinstall a verified release.' }
+    else { $report.issue = 'Installed diagnostic files are missing. Reinstall or use Uninstall.ps1.' }
 } else { $report.issue = 'The plugin has not initialized. Quit and reopen ChatGPT normally.' }
 $status = Join-Path $root 'uninstall-status.json'
 if (Test-Path -LiteralPath $status) { $report.removal = Get-Content -LiteralPath $status -Raw | ConvertFrom-Json }

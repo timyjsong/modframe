@@ -1,6 +1,6 @@
 # Contributing to Modframe
 
-Modframe is preparing for a Windows alpha. The repository remains private and its project license is not selected yet. Until a root `LICENSE` is added, this document does not grant redistribution rights or invite contributions under an unspecified license. Third-party components retain their own licenses.
+Modframe is preparing for a Windows alpha under the [Modframe Community License 1.0](LICENSE), with Tim Song as licensor. It is source-available, not OSI-approved open source. Third-party components retain their own licenses. Outside contributions require explicit acceptance of the [Modframe Contributor Agreement 1.0](CONTRIBUTOR-AGREEMENT.md): you keep ownership and grant the maintainer distribution and relicensing rights, including commercial licensing, without an automatic revenue share. Separately distributed mods and bug/security reports are not contributions covered by that agreement.
 
 ## Start with a reproducible change
 
@@ -19,8 +19,9 @@ The automated baseline is Windows x64 with Node.js 22 or 24 and Microsoft Edge i
 
 ```powershell
 npm ci
+npm run runtime:prepare
 npm run test:ci
-npm audit --audit-level=high
+npm audit --audit-level=low
 ```
 
 `test:ci` builds the plugin-only package, generates third-party notices, runs the platform and headless dashboard tests serially, then builds/runs the Rail Pins logic tests. Tests use temporary profiles and synthetic data. Match the surrounding formatting; avoid whole-file formatting changes unrelated to the fix. `git diff --check` should pass.
@@ -45,4 +46,4 @@ Do not copy code or artwork with unclear redistribution rights. Reuse documented
 
 Explain the concrete problem and resulting behavior. Include relevant test results and distinguish automated, headless native and everyday-user acceptance. State any restart requirement and migration/rollback limits. Add release notes for user-visible changes; deployed changes require a version increment and verified prior-code checkpoint. Restoring code must not overwrite current pins with historical data.
 
-Keep the diff focused and review every staged file before committing. No CLA or DCO workflow is imposed here; the maintainer must choose the project license and contribution terms before public contributions open. Security, privacy and compatibility concerns take precedence over a passing test count.
+Keep the diff focused and review every staged file before committing. Before merging outside code, documentation or artwork, obtain the agreement's exact acceptance statement as an authenticated PR comment from each rights holder or authorized representative. Record the comment URL, GitHub account, agreement version and accepted commit range in the PR. A checkbox or DCO sign-off is insufficient; do not infer acceptance retroactively or from a security report. Security, privacy and compatibility concerns take precedence over a passing test count.

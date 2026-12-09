@@ -4,8 +4,9 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'manager/windows/Activation.ps1')
 if (!$CodexHome) { $CodexHome = Join-Path $env:USERPROFILE '.codex' }
 $CodexHome = [IO.Path]::GetFullPath($CodexHome).TrimEnd('\','/')
-$tools = Get-ChatGptTools
 $payload = Join-Path $PSScriptRoot 'dist/mod-manager'
+$bundled = Get-VerifiedNodeRuntime (Join-Path $payload 'plugins/mod-manager/runtime')
+$tools = Get-ChatGptTools
 $metadataPath = Join-Path $payload 'plugins/mod-manager/plugin.json'
 if (!(Test-Path -LiteralPath $metadataPath)) { throw 'Use the Windows release archive, or run npm ci and npm run build in a source checkout first.' }
 $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
@@ -34,7 +35,7 @@ try {
     [void][IO.Directory]::CreateDirectory($root)
     $installationId = if ($prior) { $prior.id } else { [guid]::NewGuid().ToString() }
     if (!$prior) {
-        Write-ManagerJson $receiptPath ([ordered]@{schema=1;owner='mod-manager';id=$installationId;pluginId='mod-manager@desktop-mods';codexHome=$CodexHome;installRoot=$root;version=$metadata.version;nodePath=$tools.node;dataRoot=$null;status='installing'})
+        Write-ManagerJson $receiptPath ([ordered]@{schema=1;owner='mod-manager';id=$installationId;pluginId='mod-manager@desktop-mods';codexHome=$CodexHome;installRoot=$root;version=$metadata.version;nodePath=$bundled.node;dataRoot=$null;status='installing'})
     }
     if ($existing.Count) {
         $source = Join-Path $CodexHome ('plugins/cache/desktop-mods/mod-manager/' + $existing[0].version)
@@ -42,21 +43,12 @@ try {
         $files = Save-VerifiedTree $source $snapshot
         Write-ManagerJson (Join-Path $snapshot 'snapshot.json') ([pscustomobject]@{version=$existing[0].version;files=$files})
     }
-    $nodeHash = Get-ManagerHash $tools.node
     # The marketplace contains only receipt-owned copies, never mod data. Avoid
     # retaining a native payload when installing a plugin-only build later.
     if (Test-Path -LiteralPath $marketplace) {
         if ([IO.Path]::GetFullPath($marketplace) -ne (Join-Path $root 'marketplace')) { throw 'Unexpected marketplace path.' }
         Remove-ManagerTree $marketplace
     }
-    $runtime = Join-Path $marketplace 'plugins/mod-manager/runtime'
-    [void][IO.Directory]::CreateDirectory($runtime)
-    $nodePath = Join-Path $runtime 'node.exe'
-    Copy-Item -LiteralPath $tools.node -Destination $nodePath -Force
-    if ((Get-ManagerHash $nodePath) -ne $nodeHash) { throw 'Runtime copy verification failed.' }
-    $runtimeLicense = Join-Path $runtime 'LICENSE'
-    Copy-Item -LiteralPath $tools.nodeLicense -Destination $runtimeLicense -Force
-    if ((Get-ManagerHash $tools.nodeLicense) -ne (Get-ManagerHash $runtimeLicense)) { throw 'Runtime license copy verification failed.' }
     [void](Save-VerifiedTree $payload $marketplace)
     $mcpPath = Join-Path $marketplace 'plugins/mod-manager/mcp.json'
     $mcp = Get-Content -LiteralPath $mcpPath -Raw | ConvertFrom-Json
@@ -83,6 +75,7 @@ try {
     Invoke-PluginCli $tools.cli @('plugin','add','mod-manager@desktop-mods','--json') | Out-Null
     $installed = Invoke-PluginCli $tools.cli @('plugin','list','--json') | ConvertFrom-Json
     if (!@($installed.installed | Where-Object { $_.pluginId -eq 'mod-manager@desktop-mods' -and $_.enabled -and $_.version -eq $metadata.version }).Count) { throw 'Plugin installation could not be verified.' }
+    [void](Get-VerifiedNodeRuntime (Split-Path $receipt.nodePath -Parent))
     $pending = Join-Path $root 'uninstall-request.json'
     if (Test-Path -LiteralPath $pending) { Remove-Item -LiteralPath $pending }
     if ($hasNative) {

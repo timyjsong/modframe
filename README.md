@@ -16,7 +16,7 @@ Extract the Windows release archive, open PowerShell in that folder, and run:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
 ```
 
-Quit and reopen ChatGPT using your usual Start entry or taskbar icon. Choose **Explore → Modframe**. There is no replacement app launcher, administrator prompt, persistent Windows helper or change to ChatGPT's updater. Installation uses the app's plugin command and copies an available Node runtime into the plugin's own files.
+Quit and reopen ChatGPT using your usual Start entry or taskbar icon. Choose **Explore → Modframe**. There is no replacement app launcher, administrator prompt, persistent Windows helper or change to ChatGPT's updater. Installation uses the app's plugin command and the verified Node runtime included in the archive; no separate Node installation or runtime download is needed.
 
 The release archive is already built. For a Git checkout, follow the [native build instructions](docs/windows-installation.md#building-from-source); `npm run build` alone produces a plugin-only package. `npm run package:windows` creates the native archive under `outputs/` after the qualified adapter has been compiled.
 
@@ -36,6 +36,7 @@ Use Windows x64, Node.js 22 or 24, and Microsoft Edge for headless UI checks:
 
 ```powershell
 npm ci
+npm run runtime:prepare
 npm run test:ci
 ```
 
@@ -64,5 +65,7 @@ Local mods are trusted Node code, not sandboxed third-party applications. The cu
 See the [ordered roadmap](docs/roadmap.md) for current priorities, completion checks and ideas under consideration.
 
 Contributor resources: [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), [dependency notices and provenance](THIRD-PARTY.md), and [release verification](docs/releasing.md). CI runs the synthetic platform/UI checks; signed-in native qualification remains a separate local gate.
+
+Modframe uses the [Modframe Community License 1.0](LICENSE), copyright Tim Song. Personal use, internal business use and free mods are permitted; covered commercial distribution and paid dependent mods require a separate agreement. This is source-available software, not OSI-approved open source. Third-party components retain their own terms.
 
 See the [requirements](docs/requirements.md), [release notes](manager/CHANGELOG.md), and [native launch investigation](docs/windows-launch-and-updates.md). The current Rail Pins package lives under `mods/rail-pins/platform/`. Earlier prototype source and tests remain under `mods/`, `framework/` and `experiments/native-rail/`; `npm run test:rail-prototype` runs those historical checks separately.

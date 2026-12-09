@@ -1,15 +1,17 @@
 {
   "name": "modframe",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "build": "node manager/build.mjs",
-    "build:native": "node manager/build.mjs --native",
+    "runtime:prepare": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File scripts/prepare-node-runtime.ps1",
+    "build:native": "npm run runtime:prepare && node manager/build.mjs --native",
     "package:windows": "npm run build:native && node manager/package-windows.mjs",
-    "test:windows-install": "npm run build && node manager/windows-install-test.mjs",
+    "test:windows-install": "npm run runtime:prepare && npm run build -- --runtime && node manager/windows-install-test.mjs",
     "build:rail-prototype": "node scripts/build.mjs",
     "preview": "npm run build:rail-prototype && node scripts/preview.mjs",
     "preview:icons": "node scripts/icon-catalog.mjs --serve",

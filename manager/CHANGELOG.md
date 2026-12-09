@@ -1,5 +1,14 @@
 # Modframe changes
 
+## 0.18.8 — licensing and bundled runtime candidate, 2026-12-09
+
+- Adopt Modframe Community License 1.0 under Tim Song and Contributor Agreement 1.0. Contributors retain ownership and explicitly grant distribution/relicensing rights; outside contributions require recorded acceptance before merge. Preserve third-party terms and include the project license in installed manager and Rail Pins packages. Rail Pins 0.1.7 adds the license without changing its behavior.
+- Use private repository issues for invited testers' security reports, with an explicit confidentiality review and replacement intake required before publication. Closing an issue does not keep it private after a repository visibility change.
+- Bundle official Node 24.24.0 Windows x64 and its complete license. Pin the upstream archive, executable and license checksums, verify before installation mutations and after copying, and remove host/system-Node fallback. No runtime download, system installation, background updater or native app update change is introduced. Offline Doctor reports integrity/version against the installed release manifest.
+- Passed 46 platform, 14 Rail Pins and two build-cleanliness checks; both dependency audits report zero known vulnerabilities. Runtime regression checks reject missing/mismatched manifests and altered executable/license bytes before creating the target profile. Disposable-profile native loader, installation, restore, Doctor, complete removal and broken-state recovery passed while preserving unrelated plugin/data and junction targets.
+- Development dashboard and package lifecycle checks passed on the bundled runtime. The first dashboard attempt timed out opening the native Plugins page; the unchanged check passed on rerun, without extending deadlines. No cause was established. The everyday installation remains 0.18.6, uninterrupted; no restart is needed for this candidate work.
+- Native local/remote/ChatGPT Rail Pins acceptance and packaged-alias cold startup passed without debugging, plugin initialization, opening the manager page or activation retries. Independently verified all 27 candidate payload files and the 26-file development rollback `0.18.6-20261209-155938`; removed the temporary development activation task. Everyday receipt and existing app process/start time were unchanged. Restore retains current mod data and restores the prior runtime as well as code.
+
 ## 0.18.7 — security review candidate, 2026-12-09
 
 - Reject Windows console/device aliases, including superscript COM/LPT names, in mod package paths and reserved mod IDs. Validate package paths before reading files; malformed folder imports cannot defer validation until after file access.
