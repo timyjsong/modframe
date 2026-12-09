@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible Mod Manager or mod problem.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic chats and redact diagnostics. Do not upload profile folders, tokens, real pin lists or private chat screenshots. For vulnerabilities, follow SECURITY.md instead of opening an issue.
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions and environment
+      description: Mod Manager, affected mod, ChatGPT Windows package and Windows versions. Do not include account identifiers or personal paths.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps, expected result and observed result
+      description: Include the smallest reproduction and whether disabling the affected mod changes the result.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics
+      description: Optional relevant error/status text. Review it for private information first.

@@ -22,4 +22,17 @@ The dependency check found Windows spawning advisories in transitive `cross-spaw
 
 A pattern-based review of tracked source and historical Git blobs found no credential-shaped tokens, private user paths or private IP addresses. Historical author/committer emails use GitHub noreply addresses. The 30-entry archive excludes profiles, installed state, fixtures and captures. These checks supplement manual review; they are not proof that every possible sensitive value or distribution obligation has been identified.
 
-Before making the repository public, choose the license and public name, finish dependency-notice/legal provenance review, and establish contributor/security guidance and CI. Confirm the staged version in everyday use, then recheck the latest release against the installed ChatGPT build. Keep this as a readiness list rather than treating the passage of a fixed number of days as a release gate.
+The December 9 preparation adds [contributor guidance](../CONTRIBUTING.md), [security policy](../SECURITY.md), issue/PR templates and a Windows CI matrix for Node 22/24. The workflow passed actionlint 1.7.12. Its commands passed locally on Node 24.15.0 and from a fresh source copy on Node 22.24.0: 45 platform tests and 14 Rail Pins tests on each. A fresh npm audit reported zero known vulnerabilities. This is local evidence; the GitHub-hosted jobs have not run because no push was authorized.
+
+Version 0.18.1 generates complete upstream JavaScript license/NOTICE texts and a hashed inventory from the actual bundle inputs. Nine packages contribute code. The native archive also carries V8 and Microsoft STL notices. The installer now requires and verifies the selected Node runtime's license. See [third-party provenance](../THIRD-PARTY.md), including ext-apps' licensing transition and the distinction between STL and Microsoft runtime terms.
+
+The clean source copy compiled the qualified native adapter, produced the 34-entry Windows archive and passed isolated installation, code restore, offline Doctor, complete removal and recovery checks. Unrelated plugin/data and junction targets were preserved. Archive review verified its checksum and notice files and found no private-path or credential-shaped patterns in UTF-8/UTF-16 scans of its payloads. Those scans supplement review rather than proving all sensitive data absent. This preparation does not change the development or everyday installation; no restart is needed. Native dashboard interaction tests were not repeated because their code did not change.
+
+Before making the repository public:
+
+- Choose the project license/copyright identity and public name.
+- Replace embedded host SVG copies with original or explicitly licensed equivalents, or establish permission. Native components obtained at runtime are a separate case.
+- Enable and test GitHub private vulnerability reporting at publication, or document a chosen private contact.
+- Push the reviewed branch only with authorization, then verify hosted CI. Confirm the installed release in everyday use and recheck the final candidate against the installed ChatGPT build.
+
+See [release verification](releasing.md) for the repeatable gates. Keep this as an evidence-based readiness list rather than treating the passage of a fixed number of days as a release gate.

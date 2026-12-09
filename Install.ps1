@@ -54,8 +54,9 @@ try {
     $nodePath = Join-Path $runtime 'node.exe'
     Copy-Item -LiteralPath $tools.node -Destination $nodePath -Force
     if ((Get-ManagerHash $nodePath) -ne $nodeHash) { throw 'Runtime copy verification failed.' }
-    $license = Join-Path ([IO.Path]::GetDirectoryName($tools.node)) 'LICENSE'
-    if (Test-Path -LiteralPath $license) { Copy-Item -LiteralPath $license -Destination (Join-Path $runtime 'LICENSE') -Force }
+    $runtimeLicense = Join-Path $runtime 'LICENSE'
+    Copy-Item -LiteralPath $tools.nodeLicense -Destination $runtimeLicense -Force
+    if ((Get-ManagerHash $tools.nodeLicense) -ne (Get-ManagerHash $runtimeLicense)) { throw 'Runtime license copy verification failed.' }
     [void](Save-VerifiedTree $payload $marketplace)
     $mcpPath = Join-Path $marketplace 'plugins/mod-manager/mcp.json'
     $mcp = Get-Content -LiteralPath $mcpPath -Raw | ConvertFrom-Json

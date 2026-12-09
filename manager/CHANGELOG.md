@@ -1,5 +1,12 @@
 # Mod Manager changes
 
+## 0.18.1 — private alpha preparation, 2026-12-09
+
+- Added contributor and security guidance, issue/PR templates, and a Windows CI matrix for Node 22/24. Actions use immutable revisions and read-only repository access; CI does not publish or use a signed-in app profile.
+- Builds now generate complete license/NOTICE texts and a hashed inventory from dependencies that contribute to emitted JavaScript. Native archives include V8 and Microsoft STL notices. Packaging verifies the notice inventory, includes provenance documentation and writes a SHA-256 sidecar. Installation requires and verifies the selected Node runtime's own license before plugin registration changes.
+- Prepared in source only; not installed into the development or everyday profile. No ChatGPT restart is required for this preparation. No runtime behavior, Rail Pins data or confirmed master changed. The previously installed 0.18.0 and its verified rollback checkpoint remain available.
+- Project license/copyright identity, public branding, private vulnerability reporting and embedded host-icon provenance remain publication gates. The repository stays private. Validation results are recorded in the public-alpha readiness document; hosted CI requires an authorized push before it can be verified.
+
 ## 0.18.0 — local package installation and recovery, 2026-12-08
 
 - Added **Import mod** to the dashboard. Users choose an extracted, bundled folder and review author, source, version and plain-text release notes before installing. The app-only transfer is bounded to 256 files/16 MiB and validates paths, offsets, encoding and exact bytes in the backend. Import does not run code. Existing installed package digests remain compatible.

@@ -1,4 +1,5 @@
-import { cp, mkdir, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -8,6 +9,26 @@ import metadata from "./plugin.json" with { type: "json" };
 if (process.platform !== "win32")
   throw Error("Build the Windows archive on Windows.");
 const root = fileURLToPath(new URL("../", import.meta.url));
+const plugin = path.join(root, "dist/mod-manager/plugins/mod-manager");
+const built = JSON.parse(
+  await readFile(path.join(plugin, "plugin.json"), "utf8"),
+);
+if (built.version !== metadata.version)
+  throw Error("Rebuild Mod Manager before packaging this version.");
+const dependencies = JSON.parse(
+  await readFile(path.join(plugin, "dependencies.json"), "utf8"),
+);
+const notices = await readFile(path.join(plugin, "THIRD-PARTY-NOTICES.txt"));
+if (
+  dependencies.noticesSha256 !==
+  createHash("sha256").update(notices).digest("hex")
+)
+  throw Error(
+    "Rebuild Mod Manager: bundled dependency notices do not match their inventory.",
+  );
+for (const file of ["THIRD-PARTY-NOTICES.txt", "MSVC-STL-LICENSE.txt"])
+  if (!(await readFile(path.join(plugin, "native", file), "utf8")).trim())
+    throw Error(`Missing native dependency notice: ${file}`);
 const output = path.join(root, "outputs");
 await mkdir(output, { recursive: true });
 const staging = await mkdtemp(path.join(output, "package-"));
@@ -19,20 +40,35 @@ try {
     "Restore.ps1",
     "manager/windows",
     "dist/mod-manager",
+    "THIRD-PARTY.md",
   ])
     await cp(path.join(root, item), path.join(staging, item), {
       recursive: true,
     });
+  let projectLicensed = false;
+  try {
+    const license = await readFile(path.join(root, "LICENSE"));
+    if (!license.toString("utf8").trim())
+      throw Error("The project LICENSE is empty.");
+    await writeFile(path.join(staging, "LICENSE"), license);
+    projectLicensed = true;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
   await writeFile(
     path.join(staging, "README.txt"),
     [
       `Mod Manager ${metadata.version} for the ChatGPT Windows desktop app`,
+      projectLicensed
+        ? "Project license: see LICENSE."
+        : "Private preparation build. Project license has not been selected; do not redistribute.",
       "",
       "Extract this archive. Open PowerShell in the extracted folder and run:",
       "powershell -NoProfile -ExecutionPolicy Bypass -File .\\Install.ps1",
       "",
       "Quit and reopen ChatGPT using your usual Start entry or taskbar icon.",
       "Choose Explore > Mod Manager. Installation requires no administrator access.",
+      "Third-party license texts and the bundled dependency inventory are included; see THIRD-PARTY.md.",
       "",
       "To remove: Mod Manager > Manager settings > Uninstall Mod Manager and all mods.",
       "Recovery if the page cannot open:",
@@ -64,6 +100,13 @@ try {
         MOD_MANAGER_PACKAGE_OUTPUT: archive,
       },
     },
+  );
+  const checksum = createHash("sha256")
+    .update(await readFile(archive))
+    .digest("hex");
+  await writeFile(
+    archive + ".sha256",
+    `${checksum}  ${path.basename(archive)}\n`,
   );
   console.log(archive);
 } finally {

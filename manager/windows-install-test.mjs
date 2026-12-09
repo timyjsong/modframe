@@ -98,6 +98,15 @@ try {
     receipt.version,
   );
   const data = receipt.dataRoot;
+  assert.ok(
+    (await readFile(path.join(plugin, "runtime/LICENSE"), "utf8")).trim(),
+    "The copied runtime must retain its license.",
+  );
+  assert.ok(
+    (
+      await readFile(path.join(plugin, "THIRD-PARTY-NOTICES.txt"), "utf8")
+    ).includes("@modelcontextprotocol/sdk"),
+  );
   assert.equal(
     typeof data,
     "string",

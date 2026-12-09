@@ -1,9 +1,16 @@
-import { build } from "esbuild";
+import { build as esbuild } from "esbuild";
 import { mkdir, readFile, writeFile, copyFile, rm, cp } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { writeDependencyNotices } from "../scripts/dependency-notices.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const metafiles = [];
+async function build(options) {
+  const result = await esbuild({ ...options, metafile: true });
+  metafiles.push(result.metafile);
+  return result;
+}
 const destination = path.join(root, "dist/mod-manager");
 const plugin = path.join(destination, "plugins/mod-manager");
 const native = path.join(plugin, "native");
@@ -47,6 +54,10 @@ if (
       )
     ).replace(/\r\n/g, "\n"),
   );
+  await copyFile(
+    path.join(root, "licenses/MSVC-STL-LICENSE.txt"),
+    path.join(native, "MSVC-STL-LICENSE.txt"),
+  );
   await build({
     absWorkingDir: root,
     entryPoints: ["manager/native/bootstrap.mjs"],
@@ -66,7 +77,10 @@ if (
     target: "node22",
     format: "cjs",
   });
-  await import("../scripts/build-rail-mod.mjs");
+  const rail = await import("../scripts/build-rail-mod.mjs");
+  // Rail Pins currently has no npm runtime dependency. Its future imports still
+  // need to be represented in the distribution notices.
+  metafiles.push(rail.metafile);
   await cp(
     path.join(root, "dist/mods/rail-pins"),
     path.join(plugin, "library/rail-pins"),
@@ -192,3 +206,7 @@ await writeFile(
   ) + "\n",
 );
 console.log(`Built Mod Manager ${metadata.version}.`);
+const dependencies = await writeDependencyNotices(root, plugin, metafiles);
+console.log(
+  `Included notices for ${dependencies.length} bundled JavaScript dependencies.`,
+);

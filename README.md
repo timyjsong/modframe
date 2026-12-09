@@ -1,5 +1,7 @@
 # Mod Manager
 
+Private alpha preparation: no public release or project license has been selected yet. See [release readiness](docs/public-alpha.md) for the remaining gates.
+
 Mod Manager is an unofficial platform for local mods in the ChatGPT desktop app. Its official plugin entry opens a dashboard with a local Library, Installed mods, per-mod settings and diagnostics. Mods have independent activation, cleanup and saved data. Installation and toggles take effect during the running session.
 
 The Windows native build includes Rail Pins as an installable mod. A separately qualified adapter supplies native UI access on the tested ChatGPT build; the plugin-only build supports background mods and reports unavailable capabilities explicitly.
@@ -30,12 +32,11 @@ To update a mod, import its new package and choose **Update** in its details. On
 
 ## Build and test
 
-Use Node.js 22 or later:
+Use Windows x64, Node.js 22 or 24, and Microsoft Edge for headless UI checks:
 
 ```powershell
 npm ci
-npm run build
-npm test
+npm run test:ci
 ```
 
 The build outputs a local plugin marketplace under `dist/mod-manager`. Read the [platform guide](manager/README.md) for installation, local packages, the mod API and Doctor.
@@ -61,5 +62,7 @@ The installer snapshots the previous development build and preserves data. The n
 Local mods are trusted Node code, not sandboxed third-party applications. The current Library contains packages on the user's device. A hosted marketplace, community publishing and AI-assisted repairs are future milestones.
 
 See the [ordered roadmap](docs/roadmap.md) for current priorities, completion checks and ideas under consideration.
+
+Contributor resources: [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), [dependency notices and provenance](THIRD-PARTY.md), and [release verification](docs/releasing.md). CI runs the synthetic platform/UI checks; signed-in native qualification remains a separate local gate.
 
 See the [requirements](docs/requirements.md), [release notes](manager/CHANGELOG.md), and [native launch investigation](docs/windows-launch-and-updates.md). The current Rail Pins package lives under `mods/rail-pins/platform/`. Earlier prototype source and tests remain under `mods/`, `framework/` and `experiments/native-rail/`; `npm run test:rail-prototype` runs those historical checks separately.

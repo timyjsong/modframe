@@ -1,5 +1,13 @@
 $ErrorActionPreference = 'Stop'
 
+function Get-NodeLicensePath([string]$NodePath) {
+    foreach ($name in @('LICENSE', 'LICENSE.txt')) {
+        $candidate = Join-Path ([IO.Path]::GetDirectoryName($NodePath)) $name
+        if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and (Get-Item -LiteralPath $candidate).Length -gt 0) { return $candidate }
+    }
+    throw 'The selected Node.js runtime is missing its license text. Use a complete official Node.js distribution; installation has not started.'
+}
+
 function Get-ChatGptTools {
     param([switch]$CliOnly)
     $package = Get-AppxPackage -Name OpenAI.Codex | Sort-Object Version -Descending | Select-Object -First 1
@@ -16,7 +24,7 @@ function Get-ChatGptTools {
     }
     $major = & $node -p 'parseInt(process.versions.node)'
     if ($LASTEXITCODE -ne 0 -or [int]$major -lt 22) { throw 'Mod Manager requires Node.js 22 or later.' }
-    [pscustomobject]@{ cli=$cli; node=$node; packageVersion=[string]$package.Version }
+    [pscustomobject]@{ cli=$cli; node=$node; nodeLicense=(Get-NodeLicensePath $node); packageVersion=[string]$package.Version }
 }
 
 function Read-ManagerReceipt([string]$ReceiptPath) {
