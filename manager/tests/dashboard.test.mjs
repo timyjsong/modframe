@@ -10,6 +10,7 @@ import { createManager } from "../runtime.mjs";
 import { importPackage } from "../cli.mjs";
 import { readJson } from "../files.mjs";
 import { checkPackageLifecycle } from "../test-support/package-lifecycle.mjs";
+import { dashboardScript } from "../test-support/dashboard-script.mjs";
 
 test(
   "dashboard installs two mods, edits generic settings, isolates toggles and reports diagnostics",
@@ -66,10 +67,7 @@ test(
     await page.setContent(
       readFileSync(new URL("../ui/index.html", import.meta.url), "utf8"),
     );
-    const script = readFileSync(
-      new URL("../ui/dashboard.mjs", import.meta.url),
-      "utf8",
-    ).replace("export function dashboard", "function dashboard");
+    const script = await dashboardScript();
     await page.addScriptTag({
       content: script + "\ndashboard(window.managerRequest).load();",
     });

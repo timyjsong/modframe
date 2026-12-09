@@ -116,6 +116,14 @@ test("built plugin carries its runtime dependency notices and the upstream licen
     new URL("THIRD-PARTY-NOTICES.txt", directory),
     "utf8",
   );
+  const iconNotices = await readFile(
+    new URL("ICON-NOTICES.txt", directory),
+    "utf8",
+  );
+  assert.ok(
+    iconNotices.includes("ISC License") && iconNotices.includes("Cole Bemis"),
+    "Both Lucide and inherited Feather attribution must ship with the controls.",
+  );
   for (const name of [
     "@modelcontextprotocol/sdk",
     "@modelcontextprotocol/ext-apps",

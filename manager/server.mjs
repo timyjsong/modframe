@@ -10,6 +10,7 @@ import { bindInstallation, requestRemoval } from "./installation.mjs";
 import template from "./ui/index.html";
 import { attachNativeHost } from "./native-host.mjs";
 import { hostHealth } from "./host-health.mjs";
+import { iconSvg, managerIcon } from "./ui/icons.mjs";
 
 async function main() {
   // stdout belongs exclusively to the MCP transport, including during mod activation.
@@ -51,7 +52,24 @@ async function main() {
     pid: process.pid,
     installationId: installation?.id,
   });
-  const server = new McpServer({ name: "mod-manager", version: VERSION });
+  // The native host makes a luminance mask and supplies its own theme color.
+  // Opaque black geometry keeps that mask fully visible in either theme.
+  const icons = [
+    {
+      src:
+        "data:image/svg+xml;base64," +
+        Buffer.from(
+          iconSvg(managerIcon, 24).replaceAll("currentColor", "#000000"),
+        ).toString("base64"),
+      mimeType: "image/svg+xml",
+      sizes: ["any"],
+    },
+  ];
+  const server = new McpServer({
+    name: "mod-manager",
+    version: VERSION,
+    icons,
+  });
   const uri = "ui://mod-manager/dashboard.html";
   const mimeType = "text/html;profile=mcp-app";
   const appOnly = { ui: { visibility: ["app"] } };

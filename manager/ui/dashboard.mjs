@@ -1,4 +1,7 @@
+import { renderIcons } from "./icons.mjs";
+
 export function dashboard(call, { openLink } = {}) {
+  renderIcons(document);
   let nativeNavigate = null,
     applyingNavigation = false,
     detailsOpen = false;

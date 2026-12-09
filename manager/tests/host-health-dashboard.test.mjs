@@ -5,6 +5,7 @@ import path from "node:path";
 import { tmpdir } from "node:os";
 import { chromium } from "playwright-core";
 import { hostHealth } from "../host-health.mjs";
+import { dashboardScript } from "../test-support/dashboard-script.mjs";
 
 test(
   "dashboard explains blocked native mods, preserves independent controls and labels stale status",
@@ -73,9 +74,7 @@ test(
     await page.setContent(
       await readFile(new URL("../ui/index.html", import.meta.url), "utf8"),
     );
-    const script = (
-      await readFile(new URL("../ui/dashboard.mjs", import.meta.url), "utf8")
-    ).replace("export function dashboard", "function dashboard");
+    const script = await dashboardScript();
     await page.addScriptTag({
       content: script + "\ndashboard(window.managerRequest).load();",
     });
@@ -130,7 +129,9 @@ test(
       .locator("#dialog-status")
       .filter({ hasText: "Preference saved." })
       .waitFor();
-    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Back to mods", exact: true })
+      .click();
     assert.equal(await page.locator("#health-notice").isVisible(), false);
     assert.equal(state.mods[1].enabled, true);
     assert.equal(state.mods[1].status, "active");

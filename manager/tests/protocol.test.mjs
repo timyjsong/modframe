@@ -41,6 +41,17 @@ test("official MCP transport exposes only Mod Manager globally and generic lifec
     dataRoot,
   );
   await client.connect(transport);
+  const icons = client.getServerVersion().icons;
+  assert.equal(icons.length, 1);
+  assert.equal(icons[0].mimeType, "image/svg+xml");
+  assert.ok(icons[0].src.startsWith("data:image/svg+xml;base64,"));
+  const icon = Buffer.from(icons[0].src.split(",")[1], "base64").toString(
+    "utf8",
+  );
+  assert.ok(
+    icon.includes('stroke="#000000"'),
+    "The native monochrome mask requires opaque black source geometry.",
+  );
   const { tools } = await client.listTools();
   const entries = tools.filter((tool) =>
     tool._meta?.["openai/ui"]?.entrypoints?.some(

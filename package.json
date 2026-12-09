@@ -12,6 +12,7 @@
     "test:windows-install": "npm run build && node manager/windows-install-test.mjs",
     "build:rail-prototype": "node scripts/build.mjs",
     "preview": "npm run build:rail-prototype && node scripts/preview.mjs",
+    "preview:icons": "node scripts/icon-catalog.mjs --serve",
     "desktop:dev": "node manager/native-test.mjs --visible",
     "desktop:signin": "node scripts/desktop-dev.mjs --prepare-smoke",
     "test:native": "node manager/native-test.mjs",

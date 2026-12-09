@@ -145,6 +145,31 @@ export async function auditDashboard(page, openGuest, output) {
     path: path.join(output, "native-installed-details.png"),
   });
   await rail.getByRole("button", { name: /^(Explore|Your stuff)$/i }).click();
+  comparison.managerExplore = await page
+    .locator("[data-explore-row]")
+    .filter({ hasText: "Mod Manager" })
+    .evaluate((row) => ({
+      svg: row.querySelector("svg")?.outerHTML,
+      source: row.querySelector("svg image")?.getAttribute("href"),
+      images: [...row.querySelectorAll("img")].map((image) => ({
+        src: image.getAttribute("src"),
+        width: image.width,
+        height: image.height,
+      })),
+    }));
+  assert.ok(
+    comparison.managerExplore.source?.startsWith("data:image/svg+xml;base64,"),
+    "Explore should use the manager's advertised icon.",
+  );
+  const brandSource = Buffer.from(
+    comparison.managerExplore.source.split(",")[1],
+    "base64",
+  ).toString("utf8");
+  assert.ok(
+    brandSource.includes('data-manager-icon="modules"') &&
+      brandSource.includes('stroke="#000000"'),
+    "Native recoloring must retain an opaque original manager mark.",
+  );
   await page
     .locator("[data-explore-row]")
     .getByText("Mod Manager", { exact: true })

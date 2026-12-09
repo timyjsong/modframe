@@ -19,6 +19,8 @@ const dependencies = JSON.parse(
   await readFile(path.join(plugin, "dependencies.json"), "utf8"),
 );
 const notices = await readFile(path.join(plugin, "THIRD-PARTY-NOTICES.txt"));
+if (!(await readFile(path.join(plugin, "ICON-NOTICES.txt"), "utf8")).trim())
+  throw Error("Missing dashboard icon license notices.");
 if (
   dependencies.noticesSha256 !==
   createHash("sha256").update(notices).digest("hex")

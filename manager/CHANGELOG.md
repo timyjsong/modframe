@@ -1,5 +1,18 @@
 # Mod Manager changes
 
+## 0.18.3 — native icon contrast, 2026-12-09
+
+- The development audit confirmed that ChatGPT consumes the standard MCP server icon metadata for its Explore entry and pinned rail button. The native host recolors that asset through an inverted luminance mask. Use one opaque black vector so the native color remains fully visible, instead of supplying a white dark-theme image that becomes faint after masking. No new native hook or app-file change is needed.
+- Retains the original icon catalog and attributed controls from 0.18.2. Development-only candidate; identity selection and everyday deployment remain pending.
+- Validation: all 45 platform and 14 Rail Pins tests passed for the shared icon change; the four protocol/notice checks passed again after the contrast correction. The installed headless native dashboard audit passed on ChatGPT Windows `26.1201.5006.0`, including the advertised Explore artwork, navigation, sidebar, alignment and narrow layout. Catalog checks covered all three directions, both themes, 16/20/24px sizes, SVG download and narrow layout, with no page errors. Native and catalog captures were visually reviewed.
+- Development packaging: all 22 candidate files were hash-verified. Independently verified rollback snapshots are `0.18.0-20261209-104722` (22 files) and `0.18.2-20261209-105154` (26 files); restoration retains current mod data. The temporary development activation registration was removed after testing. The everyday installation remains 0.18.0 and requires no restart for this work. No remote publication or master promotion is included.
+
+## 0.18.2 — icon catalog and control provenance, 2026-12-09
+
+- Added an offline, interactive catalog comparing three original identity directions in light/dark, actual rail sizes and an illustrated dashboard. SVG downloads use the same definitions as the application. Modules is provisional; final identity selection and everyday deployment await user acceptance.
+- Replaced the ten embedded dashboard SVG instances with nine shared Lucide control geometries, including complete ISC and Feather MIT notices in every plugin build. Preserved control sizing, labels, native host controls and existing interaction behavior. No new runtime dependency or vendor app-file change is included.
+- Advertised original Mod Manager artwork through standard MCP server icon metadata. The initial theme-specific image was too faint after native masking; 0.18.3 corrects its contrast. The everyday 0.18.0 installation and confirmed standalone master remain unchanged.
+
 ## 0.18.1 — private alpha preparation, 2026-12-09
 
 - Added contributor and security guidance, issue/PR templates, and a Windows CI matrix for Node 22/24. Actions use immutable revisions and read-only repository access; CI does not publish or use a signed-in app profile.

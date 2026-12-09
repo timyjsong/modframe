@@ -206,6 +206,10 @@ await writeFile(
   ) + "\n",
 );
 console.log(`Built Mod Manager ${metadata.version}.`);
+await copyFile(
+  path.join(root, "licenses/LUCIDE-LICENSE.txt"),
+  path.join(plugin, "ICON-NOTICES.txt"),
+);
 const dependencies = await writeDependencyNotices(root, plugin, metafiles);
 console.log(
   `Included notices for ${dependencies.length} bundled JavaScript dependencies.`,

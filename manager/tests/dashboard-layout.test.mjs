@@ -4,6 +4,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import path from "node:path";
 import { tmpdir } from "node:os";
+import { dashboardScript } from "../test-support/dashboard-script.mjs";
 
 test(
   "dashboard layout, focus and detail pages survive themes, narrow windows and long mod metadata",
@@ -112,9 +113,7 @@ test(
     await page.setContent(
       await readFile(new URL("../ui/index.html", import.meta.url), "utf8"),
     );
-    const script = (
-      await readFile(new URL("../ui/dashboard.mjs", import.meta.url), "utf8")
-    ).replace("export function dashboard", "function dashboard");
+    const script = await dashboardScript();
     await page.addScriptTag({
       content: script + "\ndashboard(window.managerRequest).load();",
     });
@@ -184,7 +183,9 @@ test(
       .getByRole("button", { name: "Open Rail Pins details", exact: true })
       .click();
     assert.equal(await page.locator("#mod-name").textContent(), "Rail Pins");
-    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Back to mods", exact: true })
+      .click();
     await page.waitForFunction(
       () =>
         document.activeElement?.getAttribute("aria-label") ===
@@ -304,7 +305,9 @@ test(
         .evaluate((el) => getComputedStyle(el).outlineStyle !== "none"),
       true,
     );
-    await page.getByRole("button", { name: "Back to mods", exact: true }).focus();
+    await page
+      .getByRole("button", { name: "Back to mods", exact: true })
+      .focus();
     await page.keyboard.press("Tab");
     assert.equal(
       await page.evaluate(() =>
@@ -312,7 +315,9 @@ test(
       ),
       true,
     );
-    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Back to mods", exact: true })
+      .click();
     assert.equal(
       await page
         .getByRole("button", { name: "Manage Rail Pins", exact: true })
@@ -328,7 +333,9 @@ test(
       .filter({ hasText: "Installed." })
       .waitFor();
     assert.equal(await page.locator("#installed-mods li").count(), 3);
-    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Back to mods", exact: true })
+      .click();
     await page.waitForFunction(
       () =>
         document.activeElement?.getAttribute("aria-label") ===
@@ -354,7 +361,9 @@ test(
       .filter({ hasText: "Uninstalled." })
       .waitFor();
     assert.equal(await page.locator("#installed-mods li").count(), 2);
-    await page.getByRole("button", { name: "Back to mods", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Back to mods", exact: true })
+      .click();
     await page.waitForFunction(
       () => document.activeElement?.id === "sidebar-toggle",
     );
