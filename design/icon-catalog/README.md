@@ -2,9 +2,9 @@
 
 Run `npm run preview:icons` and open the local address printed by the command. `node scripts/icon-catalog.mjs` also writes a self-contained, offline catalog to `outputs/icon-catalog/index.html`.
 
-Three original identity directions share the app's monochrome, rounded visual style: Modules, Dock and Link. Compare them at 16/20/24 CSS pixels, in both themes and in an illustrated rail/dashboard. Select a direction to update the preview and download its SVG. Selection changes only this page; it does not set an app preference or change an installed build. Modules is a provisional development default, not a confirmed master.
+Study 02 explores the selected Modules direction: Original, Aligned, Open slot, Twin slots, Inset tile and Separated. The first Modules/Dock/Link study remains under **First directions**. Compare them at 16/20/24 CSS pixels, in both themes and in an illustrated rail/dashboard. Select a variation to update the preview and download its SVG. Selection changes only this page; it does not set an app preference or change an installed build. The final Modules variation is still under review.
 
-The catalog imports the same icon definitions used by the dashboard. It contains only synthetic UI and is excluded from the installed plugin. The standard controls use the attributed Lucide geometry described in [THIRD-PARTY.md](../../THIRD-PARTY.md). Original identity artwork is separate from native controls obtained from the host at runtime.
+The catalog imports the original icon definitions used by the dashboard. New variations live in `modules.mjs` and are excluded from the installed plugin, along with the synthetic preview. The standard controls use the attributed Lucide geometry described in [THIRD-PARTY.md](../../THIRD-PARTY.md). Original identity artwork is separate from native controls obtained from the host at runtime.
 
 The development build advertises its mark through standard MCP server icon metadata. The qualified Windows host supplies the Explore and rail button styling and recolors the source vector. Its mask requires opaque black source geometry; supplying a white dark-theme variant makes it faint. No additional native hook is needed for this artwork.
 

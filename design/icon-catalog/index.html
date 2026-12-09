@@ -123,6 +123,7 @@
       }
       .section-title {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 20px;
@@ -503,9 +504,9 @@
   <body>
     <header>
       <div>
-        <div class="eyebrow">MOD MANAGER / ICON STUDY 01</div>
-        <h1>A small mark for a modular app.</h1>
-        <p>Three original directions. One native visual language.</p>
+        <div class="eyebrow">MOD MANAGER / ICON STUDY 02</div>
+        <h1>A place for every module.</h1>
+        <p>Exploring the slots, frames and removable pieces of Modules.</p>
       </div>
       <div class="segmented" aria-label="Catalog appearance">
         <button id="dark" aria-pressed="true">Dark</button
@@ -514,8 +515,15 @@
     </header>
     <main>
       <div class="section-title">
-        <h2>Choose a direction</h2>
-        <span class="tag">SVG · monochrome · original artwork</span>
+        <h2 id="study-title">One theme, six variations</h2>
+        <div class="segmented" aria-label="Icon study">
+          <button data-study="modules" aria-pressed="true">
+            Modules variations
+          </button>
+          <button data-study="original" aria-pressed="false">
+            First directions
+          </button>
+        </div>
       </div>
       <section
         class="candidates"
@@ -627,15 +635,15 @@
         <p class="footnote">
           Control geometry:
           <a href="https://lucide.dev/license">Lucide / Feather</a>, with ISC
-          and MIT notices included in the app. The three Mod Manager marks are
+          and MIT notices included in the app. The Mod Manager marks are
           original.
         </p>
       </section>
     </main>
     <footer>
       <span
-        >Development preview · Modules is provisional, awaiting your
-        choice.</span
+        >Design study · Modules is the chosen direction. Variations are for
+        comparison only.</span
       ><span>Light / dark · 16 / 20 / 24 px · Keyboard accessible</span>
     </footer>
     <script>

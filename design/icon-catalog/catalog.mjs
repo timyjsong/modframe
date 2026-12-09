@@ -1,6 +1,8 @@
 import { brandIcons, iconSvg } from "../../manager/ui/icons.mjs";
+import { moduleVariants, studyIconSvg } from "./modules.mjs";
 
-let chosen = brandIcons[0],
+let candidates = moduleVariants,
+  chosen = candidates[0],
   size = 20,
   downloadUrl;
 const byId = (id) => document.getElementById(id);
@@ -15,12 +17,15 @@ const controlLabels = {
   activity: "Diagnostics",
   "grid-2x2": "Library",
 };
-byId("candidates").innerHTML = brandIcons
-  .map(
-    (icon, index) =>
-      `<article class="candidate" data-candidate="${icon.id}"><button class="choice" data-choice="${icon.id}" aria-pressed="false"><span class="choice-top"><span class="choice-meta"><span class="eyebrow">0${index + 1}</span><span class="candidate-name">${icon.name}</span></span><span class="check" aria-hidden="true"></span></span><span class="hero-icon">${iconSvg(icon.id, 64)}</span><span class="candidate-description">${icon.caption}</span></button><div class="miniatures">${["dark", "light"].map((theme) => `<div class="mini ${theme}">${[16, 20, 24].map((size) => `<div class="sample">${iconSvg(icon.id, size)}<small>${size}</small></div>`).join("")}</div>`).join("")}</div></article>`,
-  )
-  .join("");
+function renderCandidates() {
+  byId("candidates").innerHTML = candidates
+    .map(
+      (icon, index) =>
+        `<article class="candidate" data-candidate="${icon.id}"><button class="choice" data-choice="${icon.id}" aria-pressed="false"><span class="choice-top"><span class="choice-meta"><span class="eyebrow">0${index + 1}</span><span class="candidate-name">${icon.name}</span></span><span class="check" aria-hidden="true"></span></span><span class="hero-icon">${studyIconSvg(icon, 64)}</span><span class="candidate-description">${icon.caption}</span></button><div class="miniatures">${["dark", "light"].map((theme) => `<div class="mini ${theme}">${[16, 20, 24].map((size) => `<div class="sample">${studyIconSvg(icon, size)}<small>${size}</small></div>`).join("")}</div>`).join("")}</div></article>`,
+    )
+    .join("");
+}
+renderCandidates();
 byId("controls").innerHTML = Object.entries(controlLabels)
   .map(
     ([id, label]) =>
@@ -43,9 +48,9 @@ function render() {
       "aria-pressed",
       String(Number(button.dataset.size) === size),
     );
-  byId("rail-brand").innerHTML = iconSvg(chosen.id, size);
+  byId("rail-brand").innerHTML = studyIconSvg(chosen, size);
   byId("direction-code").textContent =
-    `DIRECTION 0${brandIcons.indexOf(chosen) + 1}`;
+    `VARIANT 0${candidates.indexOf(chosen) + 1}`;
   for (const [id, value] of Object.entries({
     "direction-title": chosen.name,
     "direction-caption": chosen.caption,
@@ -55,14 +60,28 @@ function render() {
     byId(id).textContent = value;
   if (downloadUrl) URL.revokeObjectURL(downloadUrl);
   downloadUrl = URL.createObjectURL(
-    new Blob([iconSvg(chosen.id, 24)], { type: "image/svg+xml" }),
+    new Blob([studyIconSvg(chosen, 24)], { type: "image/svg+xml" }),
   );
   byId("download").href = downloadUrl;
   byId("download").download = `mod-manager-${chosen.id}.svg`;
 }
-for (const button of document.querySelectorAll("[data-choice]"))
+byId("candidates").onclick = (event) => {
+  const button = event.target.closest("[data-choice]");
+  if (!button) return;
+  chosen = candidates.find((icon) => icon.id === button.dataset.choice);
+  render();
+};
+for (const button of document.querySelectorAll("[data-study]"))
   button.onclick = () => {
-    chosen = brandIcons.find((icon) => icon.id === button.dataset.choice);
+    const modules = button.dataset.study === "modules";
+    candidates = modules ? moduleVariants : brandIcons;
+    chosen = candidates[0];
+    for (const item of document.querySelectorAll("[data-study]"))
+      item.setAttribute("aria-pressed", String(item === button));
+    byId("study-title").textContent = modules
+      ? "One theme, six variations"
+      : "The original directions";
+    renderCandidates();
     render();
   };
 for (const button of document.querySelectorAll("[data-size]"))
