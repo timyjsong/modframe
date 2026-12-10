@@ -7,6 +7,7 @@ export const savedModuleIds = [
   "modules-open-slot",
   "modules-twin-slots",
   "modules-separated",
+  "modules-connected",
 ];
 
 export const moduleVariants = [
@@ -51,6 +52,9 @@ export const moduleVariants = [
     strength: "Very clear individual modules with balanced spacing.",
     tradeoff: "Reads more as an app grid and less as slots in a shared frame.",
     body: '<rect x="3" y="3" width="7" height="7" rx="1.75"/><rect x="3" y="14" width="7" height="7" rx="1.75"/><rect x="14" y="14" width="7" height="7" rx="1.75"/><rect x="15" y="2" width="7" height="7" rx="1.75"/>',
+  },
+  {
+    ...brandIcons.find((icon) => icon.id === "modules-connected"),
   },
 ].map((icon, index) => ({ ...icon, number: index + 1 }));
 

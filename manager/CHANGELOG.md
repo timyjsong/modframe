@@ -1,5 +1,12 @@
 # Modframe changes
 
+## 0.18.10 — connected-box icon candidate, 2026-12-10
+
+- Add Connected slots from the maintainer's reference: three compartments share a continuous frame, with a separate lifted upper-right tile. Keep the established SVG stroke, rounded corners, native recoloring and built-in button behavior.
+- Select the new mark in development and preserve Open slot and all previously saved alternatives. The icon catalog adds option 7 without renumbering earlier choices.
+- Catalog checks passed for all seven variants, the five saved choices, both themes and 16/20/24px sizes. Existing dashboard layout and MCP icon metadata checks passed. The headless native dashboard audit passed on its first run and verified that Explore uses the exact new SVG with native recoloring.
+- Independently verified all 27 development payload files and the 29-file rollback snapshot `0.18.9-20261210-092838`; removed temporary development activation. The everyday 0.18.6 receipt and running app process/start time are unchanged, and the prior archive is preserved. No everyday restart is needed for this development-only candidate.
+
 ## 0.18.9 — independent-review fixes, 2026-12-10
 
 - Bound normalized manifest metadata, settings and error text. Stream large catalog responses in bounded IPC frames while preserving the dashboard's complete snapshot API; legitimate libraries can exceed one frame and reconnect normally.

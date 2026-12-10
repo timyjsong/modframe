@@ -6,7 +6,7 @@ const studies = {
     title: "Your saved options",
     icons: moduleVariants.filter((icon) => savedModuleIds.includes(icon.id)),
   },
-  modules: { title: "All six variations", icons: moduleVariants },
+  modules: { title: "All variations", icons: moduleVariants },
   original: {
     title: "The original directions",
     icons: brandIcons

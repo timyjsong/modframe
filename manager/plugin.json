@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mod-manager",
-  "version": "0.18.9",
+  "version": "0.18.10",
   "description": "Discover, install and independently manage desktop mods."
 }

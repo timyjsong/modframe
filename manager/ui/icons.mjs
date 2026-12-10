@@ -1,7 +1,7 @@
 import { controlIcons } from "./control-icons.mjs";
 
 // Original Modframe artwork. Earlier directions remain available in the
-// design catalog; Open slot is the current user-selected Modules variation.
+// design catalog; Connected slots follows the user's joined-box reference.
 export const brandIcons = [
   {
     id: "modules",
@@ -18,6 +18,14 @@ export const brandIcons = [
     strength: "Emphasizes the slot and removable piece with fewer inner lines.",
     tradeoff: "The upper-left area is open rather than a closed compartment.",
     body: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M4 12h8v8"/><rect x="14" y="3" width="7" height="7" rx="1.75"/>',
+  },
+  {
+    id: "modules-connected",
+    name: "Connected slots",
+    caption: "Three joined boxes and one lifted tile.",
+    strength: "A continuous frame with three clear compartments.",
+    tradeoff: "The shared borders make the frame denser at small sizes.",
+    body: '<path d="M10 7H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5h-7V7Z"/><path d="M3 14h7v7"/><rect x="14" y="3" width="7" height="7" rx="1.75"/>',
   },
   {
     id: "dock",
@@ -37,7 +45,7 @@ export const brandIcons = [
   },
 ];
 
-export const managerIcon = "modules-open-slot";
+export const managerIcon = "modules-connected";
 
 export function iconSvg(name, size = 16) {
   const brand = brandIcons.find((icon) => icon.id === name);
