@@ -1,5 +1,15 @@
 # Modframe changes
 
+## 0.18.9 — independent-review fixes, 2026-12-10
+
+- Bound normalized manifest metadata, settings and error text. Stream large catalog responses in bounded IPC frames while preserving the dashboard's complete snapshot API; legitimate libraries can exceed one frame and reconnect normally.
+- Budget replacement operations for candidate startup, cleanup, prior-package reactivation and recovery cleanup. Validate worker event shapes before dispatch and terminate only the affected worker on a protocol failure.
+- Verify marketplace ownership before stopping activation and again before either plugin registration is removed. A stale receipt cannot remove a replacement registration when its source differs or cannot be verified.
+- Restore manager code with the recovery release's verified Node runtime, retaining current mod data. Dry-run and apply share snapshot/runtime/staging checks, including older checkpoints without runtime metadata. This supersedes 0.18.8's historical-runtime restore claim.
+- Passed 55 platform, 14 Rail Pins and two build-cleanliness checks; both dependency audits report zero known vulnerabilities. Disposable-profile installation, older-checkpoint restore, Doctor, complete removal and broken-state recovery passed, retaining unrelated plugin/data. The verified 0.18.6 backend and worker also activated under recovery Node 24.24.0 in an isolated fixture without a native adapter.
+- Development dashboard/package lifecycle, local/remote/ChatGPT Rail Pins interactions and cold packaged-alias startup passed. The first dashboard run timed out locating native Plugins; the unchanged rerun passed with no longer deadlines. The cause remains unconfirmed. Cold startup activated both enabled mods without debugging, plugin initialization, opening Modframe or an activation retry.
+- Independently verified all 27 candidate payload files and the 29-file rollback snapshot `0.18.8-20261210-090233`; removed temporary development activation. The everyday 0.18.6 receipt and app process/start time are unchanged. No everyday restart is needed. The 42-entry archive matches its source payloads, retains required notices, and passed source/archive secret scans; the previous archive remains unchanged. See the [review follow-up](../docs/security-review-2026-12-10.md).
+
 ## 0.18.8 — licensing and bundled runtime candidate, 2026-12-09
 
 - Adopt Modframe Community License 1.0 under Tim Song and Contributor Agreement 1.0. Contributors retain ownership and explicitly grant distribution/relicensing rights; outside contributions require recorded acceptance before merge. Preserve third-party terms and include the project license in installed manager and Rail Pins packages. Rail Pins 0.1.7 adds the license without changing its behavior.

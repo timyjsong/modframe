@@ -2,6 +2,7 @@ import net from "node:net";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { MOD_OPERATION_TIMEOUT_MS } from "./timeouts.mjs";
+import { jsonLines, collectResponse } from "./service-protocol.mjs";
 
 export async function connectService(dataRoot, hostPid) {
   const descriptor = JSON.parse(
@@ -20,7 +21,6 @@ export async function connectService(dataRoot, hostPid) {
   const socket = net.connect(descriptor.endpoint);
   socket.setEncoding("utf8");
   let sequence = 0,
-    buffer = "",
     closed = false;
   const pending = new Map();
   const fail = (error) => {
@@ -33,27 +33,26 @@ export async function connectService(dataRoot, hostPid) {
   };
   socket.on("error", fail);
   socket.on("close", () => fail(Error("The mod runtime stopped.")));
-  socket.on("data", (chunk) => {
-    buffer += chunk;
-    if (buffer.length > 1024 * 1024) {
-      socket.destroy();
-      return;
+  const receive = jsonLines((response) => {
+    const entry = pending.get(response.id);
+    if (!entry) return;
+    try {
+      const result = collectResponse(entry, response);
+      if (!result.done) return;
+      pending.delete(response.id);
+      clearTimeout(entry.timer);
+      entry.resolve(result.value);
+    } catch (error) {
+      pending.delete(response.id);
+      clearTimeout(entry.timer);
+      entry.reject(error);
     }
-    for (let end; (end = buffer.indexOf("\n")) >= 0;) {
-      const line = buffer.slice(0, end);
-      buffer = buffer.slice(end + 1);
-      try {
-        const response = JSON.parse(line),
-          entry = pending.get(response.id);
-        if (!entry) continue;
-        pending.delete(response.id);
-        clearTimeout(entry.timer);
-        if (response.error) entry.reject(Error(response.error));
-        else entry.resolve(response.value);
-      } catch {
-        socket.destroy();
-        return;
-      }
+  });
+  socket.on("data", (chunk) => {
+    try {
+      receive(chunk);
+    } catch {
+      socket.destroy();
     }
   });
   await new Promise((resolve, reject) => {

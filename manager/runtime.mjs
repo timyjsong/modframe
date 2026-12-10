@@ -23,7 +23,7 @@ import {
 
 export const VERSION = metadata.version;
 const message = (error) =>
-  error instanceof Error ? error.message : String(error);
+  (error instanceof Error ? error.message : String(error)).slice(0, 2000);
 
 function acquire(root) {
   const file = childPath(root, "runtime.lock");

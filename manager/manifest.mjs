@@ -1,6 +1,9 @@
 import { isWindowsDeviceName } from "./windows-names.mjs";
 
 export const API_VERSION = 1;
+export const MANIFEST_MAX_BYTES = 32 * 1024;
+export const SETTINGS_MAX_BYTES = 32 * 1024;
+const SETTING_STRING_MAX = 4096;
 const identifier = /^[a-z][a-z0-9-]{0,63}$/;
 const settingKey = /^[a-z][a-zA-Z0-9]{0,63}$/;
 const reserved = new Set(["constructor", "prototype", "__proto__"]);
@@ -29,7 +32,10 @@ function settingValue(field, value) {
       if (typeof value === "boolean") return value;
       break;
     case "string":
-      if (typeof value === "string" && value.length <= (field.maxLength ?? 500))
+      if (
+        typeof value === "string" &&
+        value.length <= Math.min(field.maxLength ?? 500, SETTING_STRING_MAX)
+      )
         return value;
       break;
     case "number":
@@ -55,18 +61,21 @@ export function manifest(value) {
     throw Error("Missing mod API version.");
   if (
     typeof value.version !== "string" ||
+    value.version.length > 128 ||
     !/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(value.version)
   )
     throw Error("Invalid mod version.");
   const entry = value.entry ?? "index.mjs";
   if (
     typeof entry !== "string" ||
+    entry.length > 240 ||
     !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\.mjs$/.test(entry)
   )
     throw Error("The entry must be a relative .mjs file inside the package.");
   const capabilities = value.capabilities ?? [];
   if (
     !Array.isArray(capabilities) ||
+    capabilities.length > 32 ||
     capabilities.some(
       (item) =>
         typeof item !== "string" || !/^[a-z][a-z0-9.-]{0,79}$/.test(item),
@@ -76,6 +85,8 @@ export function manifest(value) {
     throw Error("Invalid mod capabilities.");
   if (value.settings !== undefined && !object(value.settings))
     throw Error("Invalid settings schema.");
+  if (Object.keys(value.settings ?? {}).length > 64)
+    throw Error("A mod supports at most 64 settings.");
   const settings = {};
   for (const [key, field] of Object.entries(value.settings ?? {})) {
     if (!settingKey.test(key) || reserved.has(key) || !object(field))
@@ -110,7 +121,9 @@ export function manifest(value) {
     if (
       (normalized.min ?? -Infinity) > (normalized.max ?? Infinity) ||
       (normalized.maxLength !== undefined &&
-        (!Number.isInteger(normalized.maxLength) || normalized.maxLength < 0))
+        (!Number.isInteger(normalized.maxLength) ||
+          normalized.maxLength < 0 ||
+          normalized.maxLength > SETTING_STRING_MAX))
     )
       throw Error("Invalid setting bounds.");
     normalized.default = settingValue(normalized, field.default);
@@ -128,7 +141,7 @@ export function manifest(value) {
       throw Error("The source must be an HTTPS URL without credentials.");
     metadata.source = source.href;
   }
-  return {
+  const result = {
     ...metadata,
     id,
     apiVersion: value.apiVersion,
@@ -140,11 +153,14 @@ export function manifest(value) {
     description: text(value.description, "mod description", 300),
     details: text(value.details ?? value.description, "mod details", 3000),
   };
+  if (Buffer.byteLength(JSON.stringify(result), "utf8") > MANIFEST_MAX_BYTES)
+    throw Error("Mod metadata exceeds 32 KiB.");
+  return result;
 }
 
 export function settingsFor(mod, saved = {}) {
   if (!object(saved)) throw Error("Invalid saved settings.");
-  return Object.fromEntries(
+  const result = Object.fromEntries(
     Object.entries(mod.settings).map(([key, field]) => [
       key,
       settingValue(
@@ -153,6 +169,9 @@ export function settingsFor(mod, saved = {}) {
       ),
     ]),
   );
+  if (Buffer.byteLength(JSON.stringify(result), "utf8") > SETTINGS_MAX_BYTES)
+    throw Error("Mod settings exceed 32 KiB.");
+  return result;
 }
 
 export function settingsChange(mod, value) {

@@ -52,6 +52,27 @@ function Invoke-PluginCli([string]$Cli, [string[]]$Arguments) {
     $output
 }
 
+function Get-ManagerRegistrationOwnership([string]$Cli, $Receipt) {
+    $inventory = Invoke-PluginCli $Cli @('plugin','list','--json') | ConvertFrom-Json
+    if (@($inventory.installed | Where-Object { $_.pluginId -like '*@desktop-mods' -and $_.pluginId -ne $Receipt.pluginId }).Count) { throw 'Another plugin uses this marketplace. Removal stopped.' }
+    $installed = @($inventory.installed | Where-Object { $_.pluginId -eq $Receipt.pluginId }).Count -gt 0
+    $sources = Invoke-PluginCli $Cli @('plugin','marketplace','list','--json') | ConvertFrom-Json
+    $source = @($sources.marketplaces | Where-Object { $_.name -eq 'desktop-mods' })
+    if ($source.Count -gt 1 -or ($installed -and !$source.Count)) { throw 'Plugin ownership could not be verified. No registration was removed.' }
+    if ($source.Count) {
+        $expected = [IO.Path]::GetFullPath((Join-Path $Receipt.installRoot 'marketplace')).TrimEnd('\','/')
+        if (!$source[0].root -or [IO.Path]::GetFullPath($source[0].root).TrimEnd('\','/') -ne $expected) { throw 'The marketplace belongs to a different installation. No registration was removed.' }
+    }
+    [pscustomobject]@{installed=$installed;marketplace=($source.Count -eq 1)}
+}
+
+function Remove-ManagerPluginRegistration([string]$Cli, $Receipt) {
+    # Recheck immediately before either mutation, including after a backend wait.
+    $owned = Get-ManagerRegistrationOwnership $Cli $Receipt
+    if ($owned.installed) { Invoke-PluginCli $Cli @('plugin','remove',$Receipt.pluginId,'--json') | Out-Null }
+    if ($owned.marketplace) { Invoke-PluginCli $Cli @('plugin','marketplace','remove','desktop-mods','--json') | Out-Null }
+}
+
 function Get-ManagerHash([string]$Path) {
     $stream = [IO.File]::OpenRead($Path)
     $algorithm = [Security.Cryptography.SHA256]::Create()

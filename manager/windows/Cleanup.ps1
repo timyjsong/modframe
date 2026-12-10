@@ -7,6 +7,8 @@ try {
     $receipt = Read-ManagerReceipt $ReceiptPath
     $root = [IO.Path]::GetFullPath($receipt.installRoot)
     $env:CODEX_HOME = $receipt.codexHome
+    $tools = Get-ChatGptTools -CliOnly
+    [void](Get-ManagerRegistrationOwnership $tools.cli $receipt)
     Remove-ManagerActivation $receipt
     if ($receipt.dataRoot) {
         $stop = Join-Path (Split-Path (Split-Path $receipt.nodePath -Parent) -Parent) 'dist/stop-entry.cjs'
@@ -28,18 +30,7 @@ try {
     }
     if ($WaitPid -gt 0 -and (!(Test-Path -LiteralPath $requestPath) -or (Get-Content -LiteralPath $requestPath -Raw | ConvertFrom-Json).requestId -ne $requestId)) { throw 'Removal was superseded by a newer installation.' }
     Write-ManagerJson (Join-Path $root 'uninstall-status.json') ([pscustomobject]@{requestId=$requestId;status='removing-plugin'})
-    $tools = Get-ChatGptTools -CliOnly
-    $inventory = Invoke-PluginCli $tools.cli @('plugin','list','--json') | ConvertFrom-Json
-    if (@($inventory.installed | Where-Object { $_.pluginId -like '*@desktop-mods' -and $_.pluginId -ne $receipt.pluginId }).Count) { throw 'Another plugin uses this marketplace. Removal stopped.' }
-    if (@($inventory.installed | Where-Object { $_.pluginId -eq $receipt.pluginId }).Count) {
-        Invoke-PluginCli $tools.cli @('plugin','remove',$receipt.pluginId,'--json') | Out-Null
-    }
-    $sources = Invoke-PluginCli $tools.cli @('plugin','marketplace','list','--json') | ConvertFrom-Json
-    $source = @($sources.marketplaces | Where-Object { $_.name -eq 'desktop-mods' })
-    if ($source.Count) {
-        if ([IO.Path]::GetFullPath($source[0].root) -ne (Join-Path $root 'marketplace')) { throw 'The marketplace belongs to a different installation. It was not removed.' }
-        Invoke-PluginCli $tools.cli @('plugin','marketplace','remove','desktop-mods','--json') | Out-Null
-    }
+    Remove-ManagerPluginRegistration $tools.cli $receipt
     if ($receipt.dataRoot) {
         $data = [IO.Path]::GetFullPath($receipt.dataRoot).TrimEnd('\','/')
         $parent = Join-Path $receipt.codexHome 'plugins/data/agent-plugins'

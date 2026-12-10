@@ -14,6 +14,18 @@ The repository remains private at `timyjsong/modframe`. The selected product nam
 
 ## Current evidence and remaining work
 
+Candidate 0.18.9 addresses the four Medium and one Low findings from the
+[independent review follow-up](security-review-2026-12-10.md): bounded metadata and
+catalog transport, complete recovery deadlines, worker message validation,
+ownership checks before removal, and rollback with the recovery release's verified
+runtime. All 55 platform, 14 Rail Pins and two build-cleanliness checks pass, as do
+disposable installation/restore/removal and native development lifecycle, rail and
+cold-start checks. The verified 0.18.6 backend also runs on the recovery runtime.
+The development rollback is `0.18.8-20261210-090233`; everyday 0.18.6 is unchanged.
+The repeated first-run native Plugins timeout is documented in the changelog;
+the unchanged dashboard rerun passed. No new everyday acceptance or publication
+approval is implied.
+
 The [December 9 security review](security-review-2026-12-09.md) found and fixed an
 outdated experiment dependency, incomplete Windows device-name validation and
 stale generated-output inclusion. Version 0.18.8 adds the adopted terms and a

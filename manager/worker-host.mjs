@@ -1,4 +1,5 @@
 import { Worker } from "node:worker_threads";
+import { validWorkerMessage } from "./worker-messages.mjs";
 import {
   WORKER_STARTUP_TIMEOUT_MS,
   NATIVE_UI_TIMEOUT_MS,
@@ -60,6 +61,13 @@ export function runMod({
     stopResult?.({ error: "" });
   });
   worker.on("message", (message) => {
+    if (!validWorkerMessage(message)) {
+      fail(Error("Mod worker sent an invalid protocol message."));
+      stopResult?.({ error: "Invalid worker protocol message." });
+      // End only this worker, even if malformed input arrives during cleanup.
+      void worker.terminate().catch(() => {});
+      return;
+    }
     if (message.type === "stopped") {
       stopResult?.(message);
       return;
@@ -79,24 +87,15 @@ export function runMod({
         timeoutMs + nativeAllowance,
       );
       worker.postMessage({ type: "activate" });
-    } else if (
-      message.type === "phase" &&
-      workerReady &&
-      !activated &&
-      [
-        "mod-import",
-        "mod-activate",
-        "native-ui-start",
-        "native-ui-ready",
-      ].includes(message.phase)
-    ) {
+    } else if (message.type === "phase" && workerReady && !activated) {
       progress(message.phase);
     } else if (message.type === "active" && workerReady && !activated) {
       activated = true;
       progress("active");
       clearTimeout(timer);
       resolveActivation();
-    } else if (message.type === "failed") fail(Error(message.error));
+    } else if (message.type === "failed")
+      fail(Error(message.error.slice(0, 2000)));
   });
   return {
     ready,
@@ -129,7 +128,7 @@ export function runMod({
             }),
           ]);
           if (response.error)
-            throw Error("Mod cleanup failed: " + response.error);
+            throw Error("Mod cleanup failed: " + response.error.slice(0, 2000));
         } finally {
           clearTimeout(deadline);
           await worker.terminate();

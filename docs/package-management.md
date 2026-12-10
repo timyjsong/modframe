@@ -29,6 +29,8 @@ Code rollback is not a data restore. Candidate code may already have changed its
 
 The selected folder is transferred in bounded chunks through the existing app-only plugin tools and authenticated local runtime connection. The backend validates paths, exact offsets, encoding, total bytes and the manifest. Packages may have at most 256 files and 16 MiB. Traversal, links in disk imports, hidden files, `node_modules`, Windows reserved names, alternate data streams and case-colliding paths are rejected. Incomplete transfers do not enter the Library. A single in-memory transfer is permitted per profile; cancel, shutdown, or the next request after five idle minutes releases it.
 
+Normalized metadata is limited to 32 KiB, with at most 64 settings and 32 capabilities. Version and entry strings are limited to 128 and 240 characters. A string setting can declare at most 4096 characters (500 by default); the active settings object has a separate 32 KiB UTF-8 budget. Both metadata and settings limits include JSON encoding. Catalogs are transferred in bounded frames, so a collection of valid mods can exceed one IPC frame without disconnecting the dashboard.
+
 These checks protect the installation boundary, not against hostile mod code. Installed mods are trusted Node code with the user's permissions. Worker isolation contains ordinary faults; it is not a security sandbox. Remote installation, signed provenance, marketplace submission and automatic update channels require a separate design.
 
 ## Verification

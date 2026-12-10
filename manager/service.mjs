@@ -4,6 +4,7 @@ import net from "node:net";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createManager } from "./runtime.mjs";
 import { connectNativeUi } from "./native-ui-client.mjs";
+import { jsonLines, responseFrames } from "./service-protocol.mjs";
 
 async function main() {
   const dataRoot = process.env.MOD_MANAGER_DATA;
@@ -60,44 +61,39 @@ async function main() {
     socket.setEncoding("utf8");
     socket.on("error", () => {});
     socket.once("close", () => sockets.delete(socket));
-    let buffer = "";
-    socket.on("data", (chunk) => {
-      buffer += chunk;
-      if (buffer.length > 1024 * 1024) {
-        socket.destroy();
-        return;
-      }
-      for (let end; (end = buffer.indexOf("\n")) >= 0;) {
-        const line = buffer.slice(0, end);
-        buffer = buffer.slice(end + 1);
-        void (async () => {
-          let request;
-          try {
-            request = JSON.parse(line);
-            if (
-              request.token !== descriptor.token ||
-              !Number.isInteger(request.id) ||
-              !allowed.has(request.operation) ||
-              !Array.isArray(request.args)
-            ) {
-              socket.destroy();
-              return;
-            }
-            const value = await manager[request.operation](...request.args);
-            socket.write(
-              JSON.stringify({ id: request.id, value }) + "\n",
-              () => {
-                if (request.operation === "close") void shutdown();
-              },
-            );
-          } catch (error) {
-            if (request?.id)
-              socket.write(
-                JSON.stringify({ id: request.id, error: error.message }) + "\n",
-              );
-            else socket.destroy();
+    const receive = jsonLines((request) => {
+      void (async () => {
+        try {
+          if (
+            request?.token !== descriptor.token ||
+            !Number.isInteger(request.id) ||
+            !allowed.has(request.operation) ||
+            !Array.isArray(request.args)
+          ) {
+            socket.destroy();
+            return;
           }
-        })();
+          const value = await manager[request.operation](...request.args);
+          for (const frame of responseFrames(request.id, value))
+            socket.write(frame);
+          if (request.operation === "close") socket.end(() => void shutdown());
+        } catch (error) {
+          if (request?.id)
+            socket.write(
+              JSON.stringify({
+                id: request.id,
+                error: String(error.message).slice(0, 2000),
+              }) + "\n",
+            );
+          else socket.destroy();
+        }
+      })();
+    });
+    socket.on("data", (chunk) => {
+      try {
+        receive(chunk);
+      } catch {
+        socket.destroy();
       }
     });
   });

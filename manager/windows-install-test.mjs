@@ -10,7 +10,9 @@ import {
   symlink,
   writeFile,
   readdir,
+  cp,
 } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
@@ -146,6 +148,66 @@ try {
     '{"current":true}',
   );
   assert.equal(await activationStatus(receipt.id), nativeBuild ? 1 : 0);
+  // Older checkpoints did not include a runtime manifest. Their Node copy must
+  // not execute: rollback uses the recovery release's verified runtime instead.
+  const legacySnapshot = path.join(root, "backups", "synthetic-legacy");
+  await cp(snapshot, legacySnapshot, { recursive: true });
+  const legacyMetadata = JSON.parse(
+    await readFile(path.join(legacySnapshot, "plugin.json"), "utf8"),
+  );
+  legacyMetadata.version = "0.18.0";
+  await writeFile(
+    path.join(legacySnapshot, "plugin.json"),
+    JSON.stringify(legacyMetadata),
+  );
+  await rm(path.join(legacySnapshot, "runtime/runtime.json"));
+  await writeFile(
+    path.join(legacySnapshot, "runtime/node.exe"),
+    "Synthetic historical runtime placeholder; must never execute.",
+  );
+  const legacyManifest = JSON.parse(
+    await readFile(path.join(legacySnapshot, "snapshot.json"), "utf8"),
+  );
+  legacyManifest.version = legacyMetadata.version;
+  legacyManifest.files = legacyManifest.files.filter(
+    (file) => file.path.replaceAll("\\", "/") !== "runtime/runtime.json",
+  );
+  for (const file of legacyManifest.files)
+    file.sha256 = createHash("sha256")
+      .update(await readFile(path.join(legacySnapshot, file.path)))
+      .digest("hex");
+  await writeFile(
+    path.join(legacySnapshot, "snapshot.json"),
+    JSON.stringify(legacyManifest),
+  );
+  const restoreArgs = [
+    "-File",
+    path.join(repo, "Restore.ps1"),
+    "-CodexHome",
+    home,
+    "-Snapshot",
+    legacySnapshot,
+  ];
+  const dryRun = await ps(restoreArgs);
+  assert.match(
+    dryRun.stdout,
+    /Verified rollback to 0\.18\.0 using this release's verified Node/,
+  );
+  assert.equal(
+    JSON.parse(await readFile(path.join(root, "install.json"), "utf8")).version,
+    receipt.version,
+  );
+  await ps([...restoreArgs, "-Apply"]);
+  const restored = JSON.parse(
+    await readFile(path.join(root, "install.json"), "utf8"),
+  );
+  assert.equal(restored.version, "0.18.0");
+  await verifyNodeRuntime(path.dirname(restored.nodePath));
+  assert.equal(
+    await readFile(path.join(data, "rollback-sentinel.json"), "utf8"),
+    '{"current":true}',
+  );
+  await ps(installArgs);
   for (const id of ["pulse", "activation-counter"])
     importPackage(path.join(repo, "manager/fixtures", id), data);
   client = new Client({ name: "installer-test", version: "1" });
