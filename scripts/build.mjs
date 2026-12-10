@@ -45,6 +45,15 @@ async function buildRenderer(filename, storage) {
 }
 
 await Promise.all([
+  build({
+    absWorkingDir: root,
+    entryPoints: ['framework/dev-rail.js'],
+    outfile: 'dist/dev-rail.js',
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: 'es2022',
+  }),
   buildRenderer('desktop-mods.js', 'window.localStorage'),
   buildRenderer('native-smoke.js', 'window.sessionStorage'),
 ]);

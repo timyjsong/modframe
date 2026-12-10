@@ -1,0 +1,23 @@
+{
+  "id": "pulse",
+  "name": "Background Pulse",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Development fixture that records background pulses while enabled.",
+  "details": "A platform test mod. It keeps running when the manager page is closed and preserves its count when disabled or uninstalled.",
+  "settings": {
+    "interval": {
+      "type": "number",
+      "label": "Interval (milliseconds)",
+      "default": 1000,
+      "min": 100,
+      "max": 60000
+    },
+    "label": {
+      "type": "string",
+      "label": "Label",
+      "default": "Pulse",
+      "maxLength": 80
+    }
+  }
+}

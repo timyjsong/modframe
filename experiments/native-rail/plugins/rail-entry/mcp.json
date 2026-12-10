@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "rail-entry": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["./dist/server.cjs"],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": { "DESKTOP_MODS_DATA": "${PLUGIN_DATA}" }
+    }
+  }
+}

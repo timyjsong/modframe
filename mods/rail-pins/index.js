@@ -1,8 +1,9 @@
 import { createSessionStatus } from './native-status.js';
+import { openChatInHome } from './native-navigation.js';
 import { fibers } from '../../framework/react-tree.js';
 import model from './core.cjs';
 
-export function activate({ app, storage, signal }) {
+export function activate({ app, storage, signal, showChatAction = true }) {
   if (window.__railPins) throw new Error('Standalone Rail Pins already owns this rail.');
   const ROW = '[data-app-action-sidebar-thread-row]';
   const CHAT = app.chatRows;
@@ -61,12 +62,12 @@ export function activate({ app, storage, signal }) {
       props.find((p) => typeof p.href === 'string' && p.href.startsWith('/'))?.href ||
       props.find((p) => typeof p.to === 'string' && p.to.startsWith('/'))?.to ||
       link?.getAttribute('href');
-    const chatgpt = d.sidebarChatgptConversationKey;
+    const chatgpt = d.sidebarChatgptConversationKey || d.sidebarArchiveChatgptId;
     let kind = d.appActionSidebarThreadKind || (chatgpt ? 'chatgpt' : '');
     let id = d.appActionSidebarThreadId || chatgpt?.replace(/^chatgpt:conversation:/, '');
     const hostId =
       d.appActionSidebarThreadHostId ||
-      props.find((p) => typeof p.hostId === 'string')?.hostId ||
+      (kind !== 'chatgpt' && props.find((p) => typeof p.hostId === 'string')?.hostId) ||
       '';
     let path = route;
     if (!path && kind === 'local' && id?.startsWith('local:'))
@@ -125,12 +126,15 @@ export function activate({ app, storage, signal }) {
     if (commit(has(p) ? { type: 'remove', key: p.key } : { type: 'put', pin: p }))
       announce(has(p) ? 'Pinned to left bar' : 'Unpinned from left bar');
   }
-  function navigate(p) {
+  async function navigate(p) {
     hideTooltip();
-    window.dispatchEvent(
-      new MessageEvent('message', { data: { type: 'navigate-to-route', path: p.path } }),
-    );
-    schedule();
+    try {
+      if (!(await openChatInHome(p.path)) && !disposed)
+        announce('Unable to open this chat. Home navigation is unavailable.');
+    } catch {
+      if (!disposed) announce('Unable to open this chat.');
+    }
+    if (!disposed) schedule();
   }
   function initials(title) {
     const words = title.match(/[\p{L}\p{N}]+/gu) || ['Chat'];
@@ -223,7 +227,9 @@ export function activate({ app, storage, signal }) {
   function activeChatFromApp() {
     const row =
       document.querySelector(`${ROW}[data-app-action-sidebar-thread-active="true"]`) ||
-      document.querySelector('[data-sidebar-chatgpt-conversation-key] [aria-current="page"]');
+      document.querySelector(
+        '[data-sidebar-chatgpt-conversation-key] [aria-current="page"], [data-sidebar-archive-chatgpt-id][aria-current="page"]',
+      );
     const active = readChat(row);
     // The memory router remains present when the wider chat list is collapsed.
     const location =
@@ -494,7 +500,10 @@ export function activate({ app, storage, signal }) {
       if (disposed || !Array.isArray(original)) return;
       const items = original.slice(),
         index = items.findIndex((x) => /^(un)?pin[-_]/.test(x.id || ''));
-      items.splice(index >= 0 ? index + 1 : 0, 0, { ...pinAction(p), icon: items[index]?.icon });
+      items.splice(index >= 0 ? index + 1 : 0, 0, {
+        ...pinAction(p),
+        icon: items[index]?.icon,
+      });
       const actions = new Map(),
         entries = nativeItems(items, actions);
       const rect = row.getBoundingClientRect();
@@ -518,7 +527,10 @@ export function activate({ app, storage, signal }) {
           { id: 'open', label: 'Open chat' },
           { id: 'unpin', label: 'Unpin from left bar' },
         ],
-        { x: event.clientX ?? rect?.left ?? 0, y: event.clientY ?? rect?.bottom ?? 0 },
+        {
+          x: event.clientX ?? rect?.left ?? 0,
+          y: event.clientY ?? rect?.bottom ?? 0,
+        },
       );
       if (disposed) return;
       if (result?.id === 'open') navigate(p);
@@ -797,12 +809,13 @@ export function activate({ app, storage, signal }) {
       const p = button ? state.pins.find((x) => x.key === button.dataset.railPin) : readChat(row);
       if (row) menuChat = p;
       else if (!own(e.target) && !e.target.closest('[role="menu"]')) menuChat = null;
-      if (
-        !p ||
-        !rail ||
-        (!button && e.target.closest('button,input,textarea,[contenteditable="true"]'))
-      )
-        return;
+      if (!p || !rail) return;
+      if (!button) {
+        if (e.target.closest('input,textarea,[contenteditable="true"]')) return;
+        const action = e.target.closest('button');
+        if (action && action !== row?.querySelector('[data-thread-title]')?.closest('button'))
+          return;
+      }
       // A pin can be clicked during its settling animation. Freeze its visible
       // position through mouse-up so the browser still delivers the click.
       for (const animation of settling.values()) animation.pause();
@@ -949,7 +962,7 @@ export function activate({ app, storage, signal }) {
     window,
     'contextmenu',
     (e) => {
-      if (!(e.target instanceof Element) || own(e.target)) return;
+      if (!showChatAction || !(e.target instanceof Element) || own(e.target)) return;
       const row = e.target.closest(CHAT),
         p = readChat(row);
       menuChat = p;

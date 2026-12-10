@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Modframe</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font: 430 14px/1.5 var(--font-sans, system-ui);
+        color: var(--color-text-primary, CanvasText);
+        --sub: var(--color-text-secondary, GrayText);
+        --line: var(
+          --color-border-primary,
+          color-mix(in srgb, currentColor 14%, transparent)
+        );
+        --hover: var(
+          --color-background-secondary-ghost-hover,
+          light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.08))
+        );
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--color-background-primary, Canvas);
+        font-family: var(--font-sans, system-ui, sans-serif);
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 288px minmax(0, 1fr);
+        height: 100dvh;
+      }
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 8px 8px 0;
+      }
+      .sidebar-header {
+        display: flex;
+        align-items: center;
+        flex: none;
+        height: 46px;
+        padding-left: 8px;
+      }
+      .sidebar-title {
+        flex: 1;
+        min-width: 0;
+        font-family: var(--font-openai-sans, var(--font-sans, system-ui));
+        font-size: 18px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .sidebar nav {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1px;
+      }
+      .sidebar button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        border-radius: 10px;
+        padding: 0 8px;
+        min-height: 30px;
+        height: 30px;
+        font-size: 14px;
+        line-height: 21px;
+        font-weight: 430;
+        color: color-mix(
+          in srgb,
+          var(--color-text-primary, CanvasText) 80%,
+          transparent
+        );
+      }
+      .sidebar button[aria-pressed="true"],
+      .installed-mod[aria-expanded="true"] {
+        background: var(--hover);
+        color: inherit;
+      }
+      .sidebar h2 {
+        margin: 16px 0 4px;
+      }
+      .sidebar h2 button {
+        color: var(--color-text-tertiary, var(--sub));
+        font-weight: 500;
+      }
+      .installed-list {
+        min-height: 0;
+        overflow: auto;
+        flex: 1;
+        padding-bottom: 8px;
+      }
+      #installed-mods {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      #installed-mods li {
+        display: block;
+        min-height: 0;
+      }
+      .sidebar .icon {
+        width: 16px;
+        height: 16px;
+        border: 0;
+        border-radius: 0;
+      }
+      .sidebar .icon svg {
+        width: 16px;
+        height: 16px;
+      }
+      .installed-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #installed-empty {
+        font-size: 13px;
+        padding: 0 8px;
+      }
+      .sidebar #installed-search-toggle {
+        width: 28px;
+        height: 28px;
+        min-height: 28px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 999px;
+        flex: none;
+      }
+      .sidebar .sidebar-search {
+        width: 100%;
+        height: 36px;
+        margin-bottom: 8px;
+        background: var(--hover);
+        border: 0;
+      }
+      #installed-search:focus-visible {
+        outline: 0;
+      }
+      .sidebar-disclosure {
+        display: none;
+      }
+      main {
+        padding: 24px 30px 40px;
+        border-left: 1px solid var(--line);
+        min-width: 0;
+        overflow: auto;
+        container-type: inline-size;
+      }
+      header,
+      .top,
+      .actions,
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header,
+      .top {
+        justify-content: space-between;
+      }
+      header,
+      .actions {
+        flex-wrap: wrap;
+      }
+      header {
+        gap: 12px 24px;
+      }
+      .toolbar {
+        margin-left: auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 100%;
+      }
+      .toolbar .search {
+        flex: 1;
+        min-width: 120px;
+      }
+      .toolbar-button {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        flex: none;
+        border-radius: 999px;
+        color: var(--sub);
+      }
+      .toolbar-button[aria-pressed="true"] {
+        background: var(--hover);
+        color: inherit;
+      }
+      #refresh[aria-busy="true"] svg {
+        animation: refreshing 1s linear infinite;
+      }
+      @keyframes refreshing {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #refresh[aria-busy="true"] svg {
+          animation: none;
+        }
+      }
+      h1 {
+        font-size: 24px;
+        letter-spacing: normal;
+        margin: 0;
+        font-weight: 500;
+        line-height: 1.2;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 27px 0 18px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0.4rem 0;
+        color: var(--sub);
+        overflow-wrap: anywhere;
+      }
+      button,
+      input {
+        color: inherit;
+        font: inherit;
+      }
+      select {
+        color: inherit;
+        font: inherit;
+        background: var(--color-background-primary, Canvas);
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      .setting {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 180px);
+        overflow-wrap: anywhere;
+      }
+      .setting input[type="checkbox"] {
+        justify-self: end;
+      }
+      .setting small {
+        grid-column: 1 / -1;
+      }
+      .setting input:not([type="checkbox"]),
+      .setting select {
+        max-width: 180px;
+        min-width: 0;
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 5px;
+        background: transparent;
+      }
+      .mod-status {
+        font-size: 12px;
+      }
+      [data-status="error"],
+      [data-status="blocked"],
+      #mod-warning {
+        color: var(--color-text-danger, #c05135);
+      }
+      #doctor {
+        max-width: 680px;
+      }
+      #health-notice {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--color-background-secondary, var(--hover));
+      }
+      #health-notice > div {
+        flex: 1 1 260px;
+        min-width: 0;
+      }
+      #health-notice p {
+        margin: 4px 0 0;
+        color: var(--sub);
+      }
+      #health-notice p,
+      #host-health p {
+        overflow-wrap: anywhere;
+      }
+      #host-build {
+        color: var(--sub);
+        font-size: 12px;
+      }
+      #doctor,
+      #manager-settings-panel,
+      #catalog {
+        margin-top: 28px;
+      }
+      #catalog h2 {
+        margin: 0 0 28px;
+      }
+      #removal-result {
+        margin: 24px;
+      }
+      button {
+        border: 0;
+        background: none;
+        cursor: default;
+        border-radius: 8px;
+        padding: 5px 8px;
+        min-height: 32px;
+      }
+      button:hover {
+        background: var(--hover);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        height: 32px;
+        width: 240px;
+        max-width: 100%;
+        padding: 0 12px;
+        color: var(--sub);
+      }
+      .search input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: 13px;
+      }
+      .search:focus-within {
+        outline: 2px solid Highlight;
+      }
+      svg {
+        display: block;
+        flex: none;
+      }
+      .description {
+        margin: 4px 0 0;
+        line-height: 24px;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      #mods {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 24px;
+        margin: 0 -8px;
+      }
+      #mods li {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: 0;
+        min-height: 60px;
+        border-radius: 16px;
+      }
+      #mods li:hover {
+        background: var(--hover);
+      }
+      .entry {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+        padding: 8px;
+        border-radius: 16px;
+        align-self: stretch;
+      }
+      .entry:hover {
+        background: none;
+      }
+      .icon {
+        height: 36px;
+        width: 36px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: var(--color-text-primary, CanvasText);
+      }
+      .text {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .name,
+      small {
+        display: block;
+      }
+      .name {
+        font-weight: 600;
+      }
+      .mod-description {
+        display: block;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+      }
+      small {
+        font-size: 13px;
+        color: var(--sub);
+        margin-top: 2px;
+      }
+      .row-action {
+        width: 28px;
+        height: 28px;
+        min-height: 28px;
+        margin-right: 8px;
+        border-radius: 10px;
+        flex: none;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        line-height: 1;
+      }
+      .actions {
+        margin-top: 18px;
+      }
+      .actions:not(:has(button:not([hidden]))) {
+        display: none;
+      }
+      .action {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 14px;
+      }
+      .primary {
+        color: var(--color-background-primary, Canvas);
+        background: var(--color-text-primary, CanvasText);
+      }
+      .primary:hover {
+        opacity: 0.85;
+        background: var(--color-text-primary, CanvasText);
+      }
+      dialog {
+        color: inherit;
+        background: var(--color-background-primary, Canvas);
+        width: min(420px, calc(100% - 32px));
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        max-height: calc(100dvh - 32px);
+        overflow: auto;
+      }
+      dialog::backdrop {
+        background: rgb(0 0 0/0.36);
+      }
+      dialog h2,
+      #details h2 {
+        margin: 0;
+        font-size: 19px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      #close {
+        flex: none;
+      }
+      #settings-form {
+        margin-top: 18px;
+      }
+      #save-settings {
+        margin-top: 18px;
+      }
+      dialog label,
+      #details label {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 15px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      [role="status"]:empty {
+        display: none;
+      }
+      @container (max-width: 680px) {
+        #mods {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 800px) {
+        .workspace {
+          display: flex;
+          flex-direction: column;
+          height: auto;
+          min-height: 100dvh;
+        }
+        .sidebar {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 8px;
+        }
+        .sidebar-title {
+          display: none;
+        }
+        .sidebar-header {
+          height: 32px;
+          padding: 0;
+        }
+        .sidebar-disclosure {
+          display: block;
+          flex: 1;
+          order: -1;
+        }
+        #sidebar-toggle {
+          justify-content: space-between;
+        }
+        #sidebar-toggle svg {
+          transition: transform 120ms ease;
+        }
+        #sidebar-toggle[aria-expanded="true"] svg {
+          transform: rotate(180deg);
+        }
+        .sidebar:not(.expanded) #sidebar-content {
+          display: none;
+        }
+        .sidebar #sidebar-content {
+          max-height: 45dvh;
+          overflow: auto;
+        }
+        .installed-list {
+          overflow: visible;
+        }
+        main {
+          padding: 16px;
+          border-left: 0;
+          overflow: visible;
+        }
+      }
+      @media (max-width: 420px) {
+        .search {
+          width: 100%;
+        }
+        .setting {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .setting:has(input[type="checkbox"]) {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .setting input:not([type="checkbox"]),
+        .setting select {
+          max-width: none;
+        }
+      }
+      [data-native-navigation] .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        height: 100dvh;
+      }
+      [data-native-navigation] .sidebar {
+        display: none;
+      }
+      [data-native-navigation] main {
+        border-left: 0;
+        overflow: auto;
+      }
+      #details {
+        max-width: 900px;
+        margin-inline: auto;
+      }
+      #details > .top {
+        margin-bottom: 24px;
+      }
+      .breadcrumb {
+        margin-bottom: 24px;
+      }
+      .breadcrumb #close {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px;
+        margin-left: -8px;
+        color: var(--sub);
+      }
+      #details h2 {
+        font-size: 24px;
+      }
+      #package-metadata,
+      #release-notes {
+        overflow-wrap: anywhere;
+      }
+      #release-notes {
+        white-space: pre-wrap;
+      }
+      #package-metadata a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="workspace" id="workspace">
+      <aside class="sidebar" aria-label="Modframe navigation">
+        <div class="sidebar-header">
+          <div class="sidebar-title">Modframe</div>
+          <button
+            id="installed-search-toggle"
+            aria-label="Search installed mods"
+            title="Search installed mods"
+            aria-expanded="false"
+            aria-controls="installed-search-field"
+          ></button>
+          <div class="sidebar-disclosure">
+            <button
+              id="sidebar-toggle"
+              aria-expanded="false"
+              aria-controls="sidebar-content"
+            >
+              <span>Modframe</span
+              ><span
+                data-icon="chevron-down"
+                data-icon-size="16"
+                style="display: contents"
+              ></span>
+            </button>
+          </div>
+        </div>
+        <div id="sidebar-content" class="installed-list">
+          <label
+            id="installed-search-field"
+            class="search sidebar-search"
+            hidden
+          >
+            <input
+              id="installed-search"
+              type="search"
+              aria-label="Search installed mods"
+              placeholder="Search installed mods"
+            />
+          </label>
+          <nav aria-label="Mods">
+            <button id="library" aria-pressed="true">Library</button>
+            <button id="diagnostics" aria-pressed="false">Diagnostics</button>
+          </nav>
+          <h2>
+            <button
+              id="installed"
+              aria-pressed="false"
+              title="Show installed mods"
+            >
+              Installed
+            </button>
+          </h2>
+          <ul id="installed-mods" aria-label="Installed mods"></ul>
+          <p id="installed-empty">No mods installed yet.</p>
+        </div>
+      </aside>
+      <main>
+        <header>
+          <div>
+            <h1 id="page-title">Mods</h1>
+            <p class="description" id="page-description">
+              Browse and manage mods from your local library.
+            </p>
+          </div>
+          <div class="toolbar" role="group" aria-label="Mod tools">
+            <button
+              class="action"
+              id="import-mod"
+              title="Import a bundled mod folder"
+            >
+              Import mod
+            </button>
+            <input
+              id="import-folder"
+              type="file"
+              webkitdirectory
+              multiple
+              hidden
+              aria-label="Mod folder"
+            />
+            <label class="search"
+              ><span
+                data-icon="search"
+                data-icon-size="14"
+                style="display: contents"
+              ></span
+              ><input
+                id="search"
+                type="search"
+                aria-label="Search mods"
+                placeholder="Search mods"
+            /></label>
+            <button
+              id="refresh"
+              class="toolbar-button"
+              aria-label="Refresh library"
+              title="Refresh library"
+              aria-busy="false"
+            >
+              <span
+                data-icon="refresh-cw"
+                data-icon-size="16"
+                style="display: contents"
+              ></span>
+            </button>
+            <button
+              id="manager-settings"
+              class="toolbar-button"
+              aria-label="Manager settings"
+              title="Manager settings"
+              aria-pressed="false"
+            >
+              <span
+                data-icon="settings"
+                data-icon-size="16"
+                style="display: contents"
+              ></span>
+            </button>
+          </div>
+        </header>
+        <aside id="health-notice" role="status" hidden>
+          <div>
+            <strong id="health-title"></strong>
+            <p id="health-detail"></p>
+          </div>
+          <button id="view-diagnostics">View diagnostics</button>
+        </aside>
+        <section id="catalog">
+          <h2 id="heading">Available mods</h2>
+          <ul id="mods" aria-labelledby="heading"></ul>
+          <p id="empty" hidden></p>
+        </section>
+        <section id="doctor" hidden>
+          <p id="doctor-summary"></p>
+          <h3>Host connection</h3>
+          <div id="host-health" hidden>
+            <strong id="host-title"></strong>
+            <p id="host-detail"></p>
+            <p id="host-action"></p>
+            <p id="host-affected"></p>
+            <p id="host-build"></p>
+          </div>
+          <p id="capabilities"></p>
+          <h3>Mod health</h3>
+          <p id="healthy">No mod errors detected.</p>
+          <div id="issues"></div>
+          <p>Diagnostics stay on this device. Nothing is uploaded.</p>
+        </section>
+        <p role="status" id="dashboard-status"></p>
+        <button class="action" id="cancel-import" hidden>Cancel import</button>
+        <section id="manager-settings-panel" hidden>
+          <h3>Manager updates</h3>
+          <p id="manager-version"></p>
+          <p>
+            To update Modframe, run the installer from a new release, then quit
+            and reopen ChatGPT. Individual mods update here without restarting
+            ChatGPT. ChatGPT manages its own app updates.
+          </p>
+          <h3>Remove this installation</h3>
+          <p>
+            Remove Modframe, every mod installed through it, and their settings
+            and saved data. Other ChatGPT plugins and chats are unaffected.
+          </p>
+          <button class="action" id="remove-manager">
+            Uninstall Modframe and all mods
+          </button>
+          <p id="uninstall-unavailable" hidden>
+            This development build was not installed with the Windows installer.
+            Use the installer to enable complete removal here.
+          </p>
+        </section>
+        <p role="status" id="removal-result" hidden></p>
+        <dialog id="confirm-removal" aria-labelledby="removal-title">
+          <h2 id="removal-title">Uninstall Modframe and all mods?</h2>
+          <p>
+            This permanently deletes the installed mods, local library, settings
+            and saved mod data for this profile. Restart ChatGPT afterward to
+            refresh Explore.
+          </p>
+          <div class="actions">
+            <button class="action" id="cancel-removal">Cancel</button>
+            <button class="action" id="confirm-remove-manager">
+              Uninstall everything
+            </button>
+          </div>
+          <p role="status" id="removal-error"></p>
+        </dialog>
+        <template id="mod-icon"
+          ><span class="icon" aria-hidden="true"
+            ><span
+              data-icon="grid-2x2"
+              data-icon-size="21"
+              style="display: contents"
+            ></span></span
+        ></template>
+        <template id="search-icon"
+          ><span
+            data-icon="search"
+            data-icon-size="16"
+            style="display: contents"
+          ></span
+        ></template>
+        <template id="diagnostics-icon"
+          ><span class="icon" aria-hidden="true"
+            ><span
+              data-icon="activity"
+              data-icon-size="16"
+              style="display: contents"
+            ></span></span
+        ></template>
+        <section id="details" aria-labelledby="mod-name" hidden>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <button id="close">
+              <span
+                data-icon="chevron-left"
+                data-icon-size="16"
+                style="display: contents"
+              ></span
+              >Back to mods
+            </button>
+          </nav>
+          <div class="top">
+            <h2 id="mod-name" tabindex="-1"></h2>
+          </div>
+          <small id="version"></small>
+          <p id="description"></p>
+          <p id="package-metadata"></p>
+          <section id="release-notes-section" hidden>
+            <h3 id="release-notes-title">Release notes</h3>
+            <p id="release-notes"></p>
+          </section>
+          <p id="mod-warning" role="status"></p>
+          <p id="trust-note">
+            Only install mods from authors you trust. Local mods run code with
+            your user permissions.
+          </p>
+          <p id="retained-data" hidden>
+            Uninstalling retains this mod’s settings and saved data. Rollback
+            changes code only and keeps current data; it cannot undo changes a
+            mod has made to that data.
+          </p>
+          <div id="preferences" hidden>
+            <label
+              ><input type="checkbox" role="switch" id="enabled" /><span
+                >Enabled</span
+              ></label
+            >
+            <form id="settings-form">
+              <div id="fields"></div>
+              <p id="no-settings">This mod has no additional settings.</p>
+              <button class="action" id="save-settings" type="submit">
+                Save settings
+              </button>
+            </form>
+          </div>
+          <div class="actions">
+            <button class="action" id="settings">Settings</button
+            ><button class="action" id="install">Install</button>
+            <button class="action" id="update" hidden>Update</button>
+            <button class="action" id="rollback" hidden>Roll back</button>
+            <button class="action" id="retry" hidden>Retry</button>
+          </div>
+          <p role="status" id="dialog-status"></p>
+        </section>
+        <!-- Shared, attributed SVG controls keep sizing independent of font baselines. -->
+        <template id="add-icon">
+          <span
+            data-icon="plus"
+            data-icon-size="20"
+            style="display: contents"
+          ></span>
+        </template>
+        <template id="more-icon">
+          <span
+            data-icon="ellipsis"
+            data-icon-size="16"
+            style="display: contents"
+          ></span>
+        </template>
+      </main>
+    </div>
+    <!-- view -->
+  </body>
+</html>

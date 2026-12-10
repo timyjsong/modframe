@@ -1,53 +1,73 @@
-# Codex Desktop Mods
+# Modframe
 
-An unofficial Windows mod framework for the Codex desktop app. The Mods panel lets you turn individual mods on or off while the app is running. Each mod keeps its saved data when disabled.
+Windows alpha. [Download 0.18.10](https://github.com/timyjsong/modframe/releases/tag/v0.18.10) · [Release notes](docs/release-notes-0.18.10.md) · [Report a vulnerability privately](https://github.com/timyjsong/modframe/security/advisories/new).
 
-See the [product requirements](docs/requirements.md) for the v1 scope and the [Windows launch and update investigation](docs/windows-launch-and-updates.md) for the current release blockers.
+Modframe is an unofficial platform for local mods in the ChatGPT desktop app. Its native plugin entry opens a dashboard with a local Library, Installed mods, per-mod settings and diagnostics. Mods have independent activation, cleanup and saved data. Installation and toggles take effect during the running session.
 
-## Try the manager
+The Windows native build includes Rail Pins as an installable mod. A separately qualified adapter supplies native UI access on the tested ChatGPT build; the plugin-only build supports background mods and reports unavailable capabilities explicitly.
 
-With Node.js 22 or later installed, run the following from this checkout:
+On qualified builds, Modframe uses the native contextual sidebar and toggle, preserves expanded/collapsed state, and has no floating chat. Mod details and settings are full pages with breadcrumbs and native Back/Forward history. The [page adapter](docs/host-page-controls.md) owns these private host contracts separately from mod lifecycle; embedded dashboard navigation remains available without it.
 
-```sh
+## Install on Windows
+
+This alpha supports Windows x64 and the qualified ChatGPT build **26.1201.5006.0**. Other builds disable native integration until a compatible Modframe release is available. See [compatibility and known limits](docs/release-notes-0.18.10.md#alpha-limits).
+
+Download `Modframe-0.18.10-windows.zip` from the [release page](https://github.com/timyjsong/modframe/releases/tag/v0.18.10), extract it, open PowerShell in that folder, and run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1
+```
+
+Quit and reopen ChatGPT using your usual Start entry or taskbar icon. Choose **Explore → Modframe**. There is no replacement app launcher, administrator prompt, persistent Windows helper or change to ChatGPT's updater. Installation uses the app's plugin command and the verified Node runtime included in the archive; no separate Node installation or runtime download is needed.
+
+The release archive is already built. For a Git checkout, follow the [native build instructions](docs/windows-installation.md#building-from-source); `npm run build` alone produces a plugin-only package. `npm run package:windows` creates the native archive under `outputs/` after the qualified adapter has been compiled.
+
+To remove the installation, choose **Modframe → Manager settings → Uninstall Modframe and all mods**, then confirm. Quit and reopen ChatGPT normally afterward. This removes this manager's mods, local library, settings and saved mod data. Other plugins and chats remain. If the manager page cannot open, run `Uninstall.ps1` from the extracted archive instead.
+
+See the [installation and recovery guide](docs/windows-installation.md) for the exact storage locations and verification limits.
+
+## Install and update mods
+
+Rail Pins is included in the local Library. Open its details and select **Install**. For another trusted mod, download and extract the author's bundled package, choose **Import mod**, and select the folder containing `mod.json`. Review the author, source, version and release notes, then select **Install**. Importing alone never executes mod code.
+
+To update a mod, import its new package and choose **Update** in its details. Only that mod restarts. If an enabled mod fails during update activation, Modframe selects and reactivates its previous package. **Roll back** switches to the previous verified code while retaining current saved data and compatible settings. It does not undo data migrations or external changes a mod has made. See [package management](docs/package-management.md) for the limits and author guidance.
+
+## Build and test
+
+Use Windows x64, Node.js 22 or 24, and Microsoft Edge for headless UI checks:
+
+```powershell
 npm ci
-npm run preview
+npm run runtime:prepare
+npm run test:ci
 ```
 
-Open [the local preview](http://127.0.0.1:4173) and click **Mods**, the sliders button on the narrow rail. The preview starts with two sample pins. Drag **Roadmap** onto the rail, change its position, then turn **Rail Pins** off. The pins disappear and **Sidebar Numbers** continues numbering the chat list. Turn Rail Pins on to restore the saved order. Reopening the preview at the same address restores each toggle.
+The build outputs a local plugin marketplace under `dist/mod-manager`. Read the [platform guide](manager/README.md) for installation, local packages, the mod API and Doctor.
 
-You can also open the built `dist/index.html` directly in Edge or Chrome. The file preview has its own saved settings.
+After compiling the qualified native adapter, for the existing dedicated development profile:
 
-The preview runs the desktop renderer bundle against a sample chat list. It stores data in this browser profile under the preview's origin. The manager keeps its own pins.
-
-## Try it in a separate native window
-
-On Windows with the ChatGPT desktop package installed, run `npm run desktop:dev`. The command opens the official app with a separate development profile under `%LOCALAPPDATA%\CodexDesktopMods\Development`. On first use, sign in there. **Mods** appears when the navigation rail mounts. Use the same command on subsequent launches to reuse that profile's pins and mod settings. Quit the development instance to end the session.
-
-## Add a bundled mod
-
-Create a directory under `mods/` with a manifest named `mod.json` and an entry named `index.js`. The next build discovers it automatically. The directory name must match the manifest ID.
-
-```json
-{
-  "id": "sidebar-numbers",
-  "name": "Sidebar Numbers",
-  "version": "0.1.0",
-  "defaultEnabled": true
-}
+```powershell
+npm run build:native
+powershell.exe -NoProfile -File manager/install-dev.ps1
+npm run test:native
+node manager/native-test.mjs --startup-only --observe-startup --require-activation
 ```
 
-Export a synchronous `activate({ app, storage, signal })` function. Use the app adapter for shared native UI anchors. `storage.read()` and `storage.write(value)` read and write JSON under the mod's ID. An absent value reads as `undefined`. Bind event listeners to `signal`, and register cleanup as you acquire other resources. The runtime aborts that signal when the mod is disabled or its activation fails. Each activation receives a fresh signal. Bundled mods execute in the same renderer and are trusted code.
+The installer snapshots the previous development build and preserves data. The native checks use separate headless app processes and leave the everyday app running. The UI check uses a local debugging connection only for test input; the cold-start check verifies activation without debugging or plugin initialization and fails if any enabled mod fails. `npm run desktop:dev` opens the dedicated profile visibly when requested.
 
-Sidebar Numbers is a minimal example. Rail Pins also adapts native chat titles, activity indicators, and menus, which can change with desktop releases.
+## Architecture
 
-## Verification
+- `manager/` owns package discovery, installation, lifecycle, storage, settings and the official plugin dashboard.
+- Mod packages own their behavior and cleanup. The two packages under `manager/fixtures/` are development tests and are excluded from the distributable plugin.
+- Each active mod runs in a worker with a separate event loop. Exceptions, process exits and stuck code can stop that worker without stopping the manager. The manager itself runs outside ChatGPT's renderer.
+- Host capabilities are supplied through a separate qualified adapter. Native UI access is not required to open the plugin dashboard or run background mods. Worker bootstrap, mod activation and native mounting have separate bounded allowances.
 
-```sh
-npm test
-```
+Local mods are trusted Node code, not sandboxed third-party applications. The current Library contains packages on the user's device. A hosted marketplace, community publishing and AI-assisted repairs are future milestones.
 
-This builds `dist/desktop-mods.js`, runs the pin model and lifecycle tests, and exercises the manager in headless Edge. The browser test uses its own temporary profile and restarts the browser to check persistence. Set `DESKTOP_MODS_BROWSER=chrome` to use an installed Chrome instead.
+See the [ordered roadmap](docs/roadmap.md) for current priorities, completion checks and ideas under consideration.
 
-On Windows, `npm run test:native` checks a newly launched headless desktop process with disposable data. It verifies two-mod toggling if the fresh profile exposes a rail. If the app requires sign-in first, it checks that the manager stays dormant and reports the native interaction test as skipped.
+Contributor resources: [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), [dependency notices and provenance](THIRD-PARTY.md), and [release verification](docs/releasing.md). CI runs the synthetic platform/UI checks; signed-in native qualification remains a separate local gate.
 
-For a signed-in rail check, run `npm run test:native:signed-in` with the development instance closed. Sign in yourself in the development window. When the rail appears, the runner closes that window and reopens the same development profile headlessly. The test uses two synthetic pins and tab-scoped mod storage, verifies both toggles across a renderer reload, then closes the test process.
+Modframe uses the [Modframe Community License 1.0](LICENSE), copyright Tim Song. Personal use, internal business use and free mods are permitted; covered commercial distribution and paid dependent mods require a separate agreement. This is source-available software, not OSI-approved open source. Third-party components retain their own terms.
+
+See the [requirements](docs/requirements.md), [release notes](manager/CHANGELOG.md), and [native launch investigation](docs/windows-launch-and-updates.md). The current Rail Pins package lives under `mods/rail-pins/platform/`. Earlier prototype source and tests remain under `mods/`, `framework/` and `experiments/native-rail/`; `npm run test:rail-prototype` runs those historical checks separately.

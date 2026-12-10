@@ -1,0 +1,11 @@
+{
+  "name": "desktop-mods-experiments",
+  "plugins": [
+    {
+      "name": "rail-entry",
+      "source": { "source": "local", "path": "./plugins/rail-entry" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

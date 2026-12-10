@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  platform:
+    name: Windows / Node ${{ matrix.node }}
+    runs-on: windows-2025
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    env:
+      DESKTOP_MODS_BROWSER: msedge
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Audit dependencies
+        run: |
+          npm audit --audit-level=low
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm audit --prefix experiments/native-rail --audit-level=low
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Scan complete Git history for secrets
+        if: matrix.node == 24
+        run: ./scripts/check-secrets.ps1
+      - name: Build and test platform, UI, notices and Rail Pins logic
+        run: |
+          npm run runtime:prepare
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:ci
+
+      # No ChatGPT account, app installation, release upload or real profile is
+      # available here. Native launch/attachment tests are a separate local gate.

@@ -1,0 +1,100 @@
+Modframe Community License 1.0
+Copyright (c) 2026 Tim Song
+
+1. Scope and acceptance
+
+"Software" means Modframe code, documentation and original assets expressly
+offered under this license by Tim Song (the "Licensor"). Third-party material
+identified under other terms remains under those terms. The host application,
+independently written mods and user content do not become the Licensor's property.
+
+This license grants only rights the Licensor can grant. Exercising a permission
+granted here constitutes acceptance of its applicable conditions. It does not
+limit rights you already have by law, including applicable interoperability
+exceptions, or impose obligations merely because software is compatible.
+
+2. Community permissions
+
+Subject to this license, the Licensor grants you worldwide, nonexclusive,
+royalty-free permission to use, copy, modify, display and distribute the Software
+for personal use, education, research, internal business use, development and
+distribution without charge. You may make private modifications and develop and
+distribute free mods. Covered distributions must retain this license and notices.
+
+Using Modframe in your employment or internal business does not require payment.
+Charging for work produced with a Modframe-enhanced tool does not, by itself,
+subject that work to this license. Internal use excludes selling or providing
+paid access to the Software's functionality to customers or other third parties.
+
+3. Commercial permission
+
+Before exercising this license's permissions for any of the following activities,
+you must obtain a separate written commercial agreement from the Licensor:
+
+(a) selling, renting or charging for access to the Software or a modified copy,
+    including paid hosting, subscriptions, paid early access or a paid bundle;
+(b) developing for paid delivery, selling or charging for access to a mod or
+    extension whose offered functionality depends on Modframe, when that activity
+    relies on the Software, its SDK or permissions granted under this license;
+(c) directly monetizing access to a covered platform or dependent mod through
+    in-product advertising or sponsorship that purchases product benefits.
+
+For (b), development and evaluation may begin before a commercial agreement, but
+paid delivery or public commercial availability may not. This is a condition of
+the permissions granted here, not a claim that compatibility alone makes a mod a
+derivative work or that a person who has not accepted applicable terms owes a fee.
+
+An optional donation or sponsorship that purchases no access, functionality,
+priority service or other product benefit is permitted without a commercial
+agreement. Ordinary installation assistance, training and support for a freely
+available copy are permitted if they do not deliver a paid modification, restrict
+access to Software that would otherwise be free, or disguise a covered sale.
+
+Fees, revenue shares, revenue definitions and payment duties exist only as agreed
+in the separate commercial agreement. This license sets no percentage, automatic
+debt or claim over unrelated revenue. The commercial agreement takes precedence
+only for rights it expressly grants. Silence is not commercial permission.
+
+4. Attribution and third parties
+
+Retain this license, copyright notices and applicable third-party notices in
+covered distributions. Clearly identify modified distributions and do not imply
+they are official or endorsed releases. This license grants no trademark rights
+beyond accurate attribution and otherwise applicable law. Third-party components
+remain usable under their own licenses; these terms do not restrict those grants.
+
+5. Patents
+
+For uses permitted here, the Licensor grants a worldwide, nonexclusive,
+royalty-free patent license limited to claims the Licensor controls that are
+necessarily infringed by the Software as provided. No unrelated combination or
+third-party patent is licensed. This patent grant terminates if you initiate a
+patent claim alleging that the Software infringes a patent you control.
+
+6. Breach and existing permissions
+
+Permissions under this license terminate if you breach its conditions. They are
+automatically reinstated if you correct the breach within 30 days after receiving
+the Licensor's first written notice of that breach. Further reinstatement requires
+written permission. Reinstatement does not erase liability for a prior breach.
+
+A later license or pricing change does not replace this license for copies you
+already received under it or retroactively create payment obligations. Subject to
+compliance, those copies remain governed by this version. No support, maintenance
+or continuing compatibility is promised.
+
+7. Warranty and liability
+
+TO THE EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTIES, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE
+OR NONINFRINGEMENT. THE LICENSOR AND CONTRIBUTORS ARE NOT LIABLE FOR DAMAGES OR
+OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE, WHETHER IN CONTRACT, TORT
+OR OTHERWISE. MANDATORY RIGHTS AND LIABILITIES ARE NOT EXCLUDED.
+
+8. Remaining terms
+
+If a provision is unenforceable, the remaining provisions continue to the extent
+permitted by law. This license does not require assignment of your independent
+work or grant rights beyond its express terms. Commercial agreements and
+contribution agreements are separate documents. This is a custom source-available
+license, not an OSI-approved open-source license.

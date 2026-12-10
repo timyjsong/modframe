@@ -25,6 +25,33 @@
   document.querySelector('[data-sidebar-destination]').onclick = () => {
     sidebar.hidden = !sidebar.hidden;
   };
+  const home = { id: 'preview-home', destinationId: 'builtin:home' };
+  document.querySelector('[data-sidebar-destination]').__reactFiberFixture = {
+    dependencies: {
+      firstContext: {
+        memoizedValue: {
+          active: home,
+          roots: [home],
+          createRoot: (destinationId) => ({
+            id: 'preview-root',
+            destinationId,
+          }),
+          visit: (_destination, open) => open(),
+        },
+        next: {
+          memoizedValue: {
+            basename: '/',
+            router: {
+              navigate: (path) => {
+                const chat = chats.find((item) => item.path === path);
+                if (chat) select(chat);
+              },
+            },
+          },
+        },
+      },
+    },
+  };
   function select(chat) {
     document.getElementById('title').textContent = chat.title;
     for (const row of document.getElementById('chats').children) {
@@ -57,10 +84,5 @@
     row.append(link);
     document.getElementById('chats').append(row);
   }
-  window.addEventListener('message', (event) => {
-    if (event.data?.type !== 'navigate-to-route') return;
-    const chat = chats.find((item) => item.path === event.data.path);
-    if (chat) select(chat);
-  });
   select(chats[0]);
 })();

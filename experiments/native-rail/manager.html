@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mod Manager</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font: 14px/1.45 var(--font-sans, system-ui);
+        color: var(--color-text-primary, CanvasText);
+        --sub: var(--color-text-secondary, GrayText);
+        --line: var(
+          --color-border-primary,
+          color-mix(in srgb, currentColor 14%, transparent)
+        );
+        --hover: var(
+          --color-background-secondary,
+          color-mix(in srgb, currentColor 7%, transparent)
+        );
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--color-background-primary, Canvas);
+      }
+      main {
+        padding: 18px 32px 40px;
+        max-width: 1280px;
+        margin: auto;
+      }
+      header,
+      .top,
+      .actions,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header,
+      .top {
+        justify-content: space-between;
+      }
+      h1 {
+        font-size: 24px;
+        letter-spacing: -0.55px;
+        margin: 0;
+        font-weight: 650;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 27px 0 18px;
+        font-weight: 600;
+      }
+      p {
+        margin: 0.4rem 0;
+        color: var(--sub);
+      }
+      button,
+      input {
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        border: 0;
+        background: none;
+        cursor: default;
+        border-radius: 8px;
+        padding: 5px 8px;
+      }
+      button:hover {
+        background: var(--hover);
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        height: 32px;
+        width: min(240px, 42%);
+        padding: 0 12px;
+        color: var(--sub);
+      }
+      .search input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: 13px;
+      }
+      .search:focus-within {
+        outline: 2px solid Highlight;
+      }
+      svg {
+        flex: none;
+      }
+      .description {
+        margin: 5px 0 10px;
+      }
+      nav button {
+        border-radius: 999px;
+        padding: 7px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sub);
+      }
+      nav button[aria-pressed="true"] {
+        color: inherit;
+        background: var(--hover);
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 36px;
+      }
+      li {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: 8px;
+        min-height: 62px;
+      }
+      .entry {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+        padding: 6px 0;
+      }
+      .icon {
+        height: 36px;
+        width: 36px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: var(--color-text-primary, CanvasText);
+      }
+      .text {
+        min-width: 0;
+      }
+      .name,
+      small {
+        display: block;
+      }
+      .name {
+        font-weight: 600;
+      }
+      small {
+        font-size: 13px;
+        color: var(--sub);
+        margin-top: 3px;
+      }
+      .row-action {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        font-size: 20px;
+      }
+      .actions {
+        margin-top: 18px;
+      }
+      .action {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 14px;
+      }
+      .primary {
+        color: var(--color-background-primary, Canvas);
+        background: var(--color-text-primary, CanvasText);
+      }
+      .primary:hover {
+        opacity: 0.85;
+        background: var(--color-text-primary, CanvasText);
+      }
+      dialog {
+        color: inherit;
+        background: var(--color-background-primary, Canvas);
+        width: min(420px, calc(100% - 32px));
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+      }
+      dialog::backdrop {
+        background: rgb(0 0 0/0.36);
+      }
+      dialog h2 {
+        margin: 0;
+        font-size: 19px;
+      }
+      dialog label {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 15px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      [role="status"]:empty {
+        display: none;
+      }
+      @media (max-width: 580px) {
+        main {
+          padding: 16px;
+        }
+        ul {
+          grid-template-columns: 1fr;
+        }
+        .search {
+          width: 43%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Mod Manager</h1>
+          <p class="description">Browse and manage mods for the desktop app.</p>
+        </div>
+        <label class="search"
+          ><svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          >
+            <circle cx="10" cy="10" r="6.5" />
+            <path d="m15 15 6 6" /></svg
+          ><input
+            id="search"
+            type="search"
+            aria-label="Search mods"
+            placeholder="Search mods"
+        /></label>
+      </header>
+      <nav aria-label="Mods">
+        <button id="library" aria-pressed="true">Library</button
+        ><button id="installed" aria-pressed="false">Installed</button>
+      </nav>
+      <h2 id="heading">Available mods</h2>
+      <ul id="mods" aria-labelledby="heading"></ul>
+      <p id="empty" hidden></p>
+      <p role="status" id="dashboard-status"></p>
+      <template id="rail-icon"
+        ><span class="icon" aria-hidden="true"
+          ><svg
+            width="21"
+            height="21"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M7 3h6l-1 5 3 3v1H5v-1l3-3-1-5Zm3 9v5" /></svg></span
+      ></template>
+      <dialog id="details" aria-labelledby="mod-name">
+        <div class="top">
+          <h2 id="mod-name"></h2>
+          <button id="close">Done</button>
+        </div>
+        <small id="version"></small>
+        <p id="description"></p>
+        <div id="preferences" hidden>
+          <label
+            ><input type="checkbox" role="switch" id="enabled" /><span
+              id="enabled-label"
+            ></span></label
+          ><label id="chat-action-setting"
+            ><input type="checkbox" id="chat-action" />Show the pin action in
+            the chat menu</label
+          >
+        </div>
+        <div class="actions">
+          <button class="action" id="settings">Settings</button
+          ><button class="action" id="install">Install</button>
+        </div>
+        <p role="status" id="dialog-status"></p>
+      </dialog>
+    </main>
+    <!-- view -->
+  </body>
+</html>
