@@ -14,6 +14,15 @@ The repository remains private at `timyjsong/modframe`. The selected product nam
 
 ## Current evidence and remaining work
 
+The maintainer approved the Connected slots artwork and staged 0.18.10 for
+everyday use on December 10. All 27 installed payload files match the tested
+development build; saved state/data and the running app process were preserved.
+The 26-file everyday rollback `0.18.6-20261210-100028` is verified. Offline Doctor
+verifies the bundled runtime and host qualification, and the original Start
+entry remains intact. A normal quit/reopen is required to load the release;
+everyday runtime acceptance remains pending. Artwork approval and staging do not
+authorize publication.
+
 Candidate 0.18.9 addresses the four Medium and one Low findings from the
 [independent review follow-up](security-review-2026-12-10.md): bounded metadata and
 catalog transport, complete recovery deadlines, worker message validation,
@@ -21,7 +30,8 @@ ownership checks before removal, and rollback with the recovery release's verifi
 runtime. All 55 platform, 14 Rail Pins and two build-cleanliness checks pass, as do
 disposable installation/restore/removal and native development lifecycle, rail and
 cold-start checks. The verified 0.18.6 backend also runs on the recovery runtime.
-The development rollback is `0.18.8-20261210-090233`; everyday 0.18.6 is unchanged.
+Its development rollback is `0.18.8-20261210-090233`; that qualification preserved
+the then-current everyday 0.18.6 installation.
 The repeated first-run native Plugins timeout is documented in the changelog;
 the unchanged dashboard rerun passed. No new everyday acceptance or publication
 approval is implied.
@@ -32,7 +42,7 @@ stale generated-output inclusion. Version 0.18.8 adds the adopted terms and a
 verified official Node 24.24.0 runtime with its full license. The installer rejects
 missing or changed runtime files before modifying installation state. Modframe
 releases maintain this runtime; the installed product downloads nothing to update
-it. The everyday installation remains 0.18.6. GitHub's private reporting feature
+it. GitHub's private reporting feature
 cannot be enabled while the repository itself remains private; private issues
 are the temporary intake, visible to all invited repository collaborators.
 
@@ -74,7 +84,7 @@ Final installer/restore/diagnostics/removal checks passed with the native payloa
 Before making the repository public:
 
 - Preserve the adopted license and contributor acceptance records. A legal review of the custom commercial/dependent-mod clause is recommended before broader distribution; no external legal review or universal enforceability is claimed.
-- Preserve the accepted Open slot artwork and saved alternatives. Native components obtained at runtime remain a separate case from redistributed artwork.
+- Preserve the accepted Connected slots artwork and saved alternatives, including Open slot. Native components obtained at runtime remain a separate case from redistributed artwork.
 - Replace the private security issue template before publication, review all open/closed issues, PRs, comments and attachments for confidentiality, and enable/test GitHub private vulnerability reporting or a chosen private contact. Closing an issue is not a confidentiality measure.
 - Confirm the installed release in everyday use and recheck the final candidate against the installed ChatGPT build. Require passing CI on the final PR revision before merging, and explicit authorization before publication.
 

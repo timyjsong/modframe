@@ -5,7 +5,9 @@
 - Add Connected slots from the maintainer's reference: three compartments share a continuous frame, with a separate lifted upper-right tile. Keep the established SVG stroke, rounded corners, native recoloring and built-in button behavior.
 - Select the new mark in development and preserve Open slot and all previously saved alternatives. The icon catalog adds option 7 without renumbering earlier choices.
 - Catalog checks passed for all seven variants, the five saved choices, both themes and 16/20/24px sizes. Existing dashboard layout and MCP icon metadata checks passed. The headless native dashboard audit passed on its first run and verified that Explore uses the exact new SVG with native recoloring.
-- Independently verified all 27 development payload files and the 29-file rollback snapshot `0.18.9-20261210-092838`; removed temporary development activation. The everyday 0.18.6 receipt and running app process/start time are unchanged, and the prior archive is preserved. No everyday restart is needed for this development-only candidate.
+- Independently verified all 27 development payload files and the 29-file rollback snapshot `0.18.9-20261210-092838`; removed temporary development activation. The development pass preserved the everyday 0.18.6 installation and running app, and the prior archive remains available.
+- The maintainer approved Connected slots and authorized everyday staging. Installed 0.18.10 and matched all 27 payload files to the tested development build. Both saved state/data files are byte-identical and the existing app process/start time is unchanged. Verified the 26-file everyday rollback `0.18.6-20261210-100028`; code restore retains current mod data and uses the recovery release's verified runtime.
+- Offline Doctor verifies bundled Node 24.24.0 and the qualified ChatGPT runtime. The original Start entry and ordinary-user activation remain intact. The running app reports `restart-required`: a normal quit/reopen loads this release. Everyday runtime acceptance is pending that relaunch; no app restart, administrator prompt or input takeover was performed during staging.
 
 ## 0.18.9 — independent-review fixes, 2026-12-10
 
