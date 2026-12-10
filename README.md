@@ -1,8 +1,8 @@
 # Modframe
 
-Private alpha. See [release readiness](docs/public-alpha.md) for the remaining gates before publication.
+Windows alpha. [Download 0.18.10](https://github.com/timyjsong/modframe/releases/tag/v0.18.10) · [Release notes](docs/release-notes-0.18.10.md) · [Report a vulnerability privately](https://github.com/timyjsong/modframe/security/advisories/new).
 
-Modframe is an unofficial platform for local mods in the ChatGPT desktop app. Its official plugin entry opens a dashboard with a local Library, Installed mods, per-mod settings and diagnostics. Mods have independent activation, cleanup and saved data. Installation and toggles take effect during the running session.
+Modframe is an unofficial platform for local mods in the ChatGPT desktop app. Its native plugin entry opens a dashboard with a local Library, Installed mods, per-mod settings and diagnostics. Mods have independent activation, cleanup and saved data. Installation and toggles take effect during the running session.
 
 The Windows native build includes Rail Pins as an installable mod. A separately qualified adapter supplies native UI access on the tested ChatGPT build; the plugin-only build supports background mods and reports unavailable capabilities explicitly.
 
@@ -10,7 +10,9 @@ On qualified builds, Modframe uses the native contextual sidebar and toggle, pre
 
 ## Install on Windows
 
-Extract the Windows release archive, open PowerShell in that folder, and run:
+This alpha supports Windows x64 and the qualified ChatGPT build **26.1201.5006.0**. Other builds disable native integration until a compatible Modframe release is available. See [compatibility and known limits](docs/release-notes-0.18.10.md#alpha-limits).
+
+Download `Modframe-0.18.10-windows.zip` from the [release page](https://github.com/timyjsong/modframe/releases/tag/v0.18.10), extract it, open PowerShell in that folder, and run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1

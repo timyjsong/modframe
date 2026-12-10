@@ -1,6 +1,6 @@
 # Mod Manager roadmap
 
-Working priorities, December 7, 2026. These are ordered proposals, not a promise to ship every idea. Finish and verify a useful slice before moving to the next area. Keep the name **Mod Manager** until publication planning.
+Working priorities originally set on December 7, 2026; the product is now named **Modframe**. These are ordered proposals, not a promise to ship every idea. Finish and verify a useful slice before moving to the next area. The initial Windows alpha and its known limits are recorded in the [release notes](release-notes-0.18.10.md).
 
 ## Starting point
 

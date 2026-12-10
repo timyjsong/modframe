@@ -1,6 +1,6 @@
 # Contributing to Modframe
 
-Modframe is preparing for a Windows alpha under the [Modframe Community License 1.0](LICENSE), with Tim Song as licensor. It is source-available, not OSI-approved open source. Third-party components retain their own licenses. Outside contributions require explicit acceptance of the [Modframe Contributor Agreement 1.0](CONTRIBUTOR-AGREEMENT.md): you keep ownership and grant the maintainer distribution and relicensing rights, including commercial licensing, without an automatic revenue share. Separately distributed mods and bug/security reports are not contributions covered by that agreement.
+Modframe is a Windows alpha under the [Modframe Community License 1.0](LICENSE), with Tim Song as licensor. It is source-available, not OSI-approved open source. Third-party components retain their own licenses. Outside contributions require explicit acceptance of the [Modframe Contributor Agreement 1.0](CONTRIBUTOR-AGREEMENT.md): you keep ownership and grant the maintainer distribution and relicensing rights, including commercial licensing, without an automatic revenue share. Separately distributed mods and bug/security reports are not contributions covered by that agreement.
 
 ## Start with a reproducible change
 

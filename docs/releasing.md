@@ -1,6 +1,6 @@
 # Release verification
 
-Keep the repository private until the maintainer authorizes publication. Modframe Community License 1.0, Tim Song and Contributor Agreement 1.0 are adopted. The temporary private-issue intake must be replaced and confidential issue/PR history resolved before publication; see [SECURITY.md](../SECURITY.md). Artwork changes must retain their provenance and required notices. See [public-alpha readiness](public-alpha.md) and [third-party components](../THIRD-PARTY.md).
+Publish releases only with maintainer authorization. Modframe Community License 1.0, Tim Song and Contributor Agreement 1.0 are adopted. Preserve the private reporting channel in [SECURITY.md](../SECURITY.md); never publish confidential reports or diagnostic captures with a release. Artwork changes must retain their provenance and required notices. See [public-alpha readiness](public-alpha.md) and [third-party components](../THIRD-PARTY.md).
 
 ## CI and local gates
 
@@ -44,4 +44,4 @@ Keep required notices with the distributed code, including the project `LICENSE`
 
 Before each release, review Node's security announcements separately from npm audit. To update the runtime, review the official Windows x64 archive checksum and full license, update the archive/executable/license pins in `manager/windows/node-runtime.json`, then run the preparation, tamper-rejection, installer and native activation checks. Reject checksum failures; never fix them by accepting unreviewed local bytes. No download or update is performed by the installed runtime.
 
-Before publication, replace the private security issue form, review open and closed issue/PR bodies, comments and attachments, and resolve confidential material. Closing an issue is insufficient. Enable and test GitHub private vulnerability reporting at publication, or document the maintainer's chosen alternative private channel.
+For an initial private-to-public transition, remove any private security issue form, review open and closed issue/PR bodies, comments, attachments, Actions logs and artifacts, and resolve confidential material. Closing an issue is insufficient. Enable and verify GitHub private vulnerability reporting before publishing release assets, or document the maintainer's chosen alternative private channel. For subsequent releases, verify that the reporting channel remains available.

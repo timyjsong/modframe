@@ -2,7 +2,7 @@
 
 The initial public release should offer a useful Mod Manager and Rail Pins on an explicitly tested Windows app build. A marketplace, AI repair and universal compatibility with future ChatGPT updates are not release prerequisites.
 
-The repository remains private at `timyjsong/modframe`. The selected product name is **Modframe**. The maintainer adopted Modframe Community License 1.0 under Tim Song and Contributor Agreement 1.0 on December 9. This is a source-available release, not an OSI open-source release. Invited collaborators use private repository issues for security reports during preparation; publication requires a different private intake and a confidentiality review.
+The first Windows alpha is **Modframe 0.18.10** at `timyjsong/modframe`. The maintainer authorized merging and publication on December 10 after everyday restart verification. Modframe Community License 1.0 under Tim Song and Contributor Agreement 1.0 were adopted on December 9. This is a source-available release, not an OSI open-source release. The public security policy uses GitHub private vulnerability reporting; the temporary private-preparation issue form is removed. Historical evidence below retains the scope and limits of each earlier check.
 
 ## Release gates
 
@@ -19,9 +19,15 @@ everyday use on December 10. All 27 installed payload files match the tested
 development build; saved state/data and the running app process were preserved.
 The 26-file everyday rollback `0.18.6-20261210-100028` is verified. Offline Doctor
 verifies the bundled runtime and host qualification, and the original Start
-entry remains intact. A normal quit/reopen is required to load the release;
-everyday runtime acceptance remains pending. Artwork approval and staging do not
-authorize publication.
+entry remains intact. After the maintainer reported a normal quit/reopen,
+read-only checks verified the new everyday process, the 0.18.10 backend, successful
+Windows activation and a connected native adapter with Rail Pins active. Status
+records belong to the new process; no debugging flags are present. Rail Pins
+remains independently installed at 0.1.6; the bundled 0.1.7 adds the license notice
+without changing behavior. This verifies startup and activation, not a new manual
+interaction pass. Artwork approval and restart confirmation do not authorize
+publication; the maintainer subsequently authorized it separately. See the
+[alpha release notes](release-notes-0.18.10.md).
 
 Candidate 0.18.9 addresses the four Medium and one Low findings from the
 [independent review follow-up](security-review-2026-12-10.md): bounded metadata and

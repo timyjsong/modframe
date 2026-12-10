@@ -1,16 +1,16 @@
 # Security policy
 
-Modframe is an unofficial local extension platform in private alpha preparation. There is no supported public release yet. Security fixes target the current maintained version and qualified Windows build; older experimental versions are not maintained release lines.
+Modframe is an unofficial local extension platform in Windows alpha. Security fixes target the current maintained release and qualified Windows build; older experimental versions are not maintained release lines. See the [release page](https://github.com/timyjsong/modframe/releases) for the current version and compatibility limits.
 
 ## Reporting privately
 
 Do not disclose a vulnerability, exploit, credentials or private chat content in a public issue or pull request.
 
-During private preparation, invited collaborators should [open a security issue](https://github.com/timyjsong/modframe/issues/new?template=security_report.yml&title=Security%20report) in this private repository. Verify that GitHub still marks the repository **Private** before submitting details. Reports are visible to all repository collaborators, not only the maintainer. If the template is unavailable, create a blank private issue with affected versions, a synthetic reproduction and impact. No public security mailbox has been designated. GitHub's repository security advisories and private vulnerability-reporting feature are [available for public repositories](https://docs.github.com/en/code-security/concepts/vulnerability-reporting-and-management/repository-security-advisories); they cannot be enabled on this private repository. Do not change repository visibility just to enable them.
+Use [GitHub's private vulnerability report form](https://github.com/timyjsong/modframe/security/advisories/new), also available under **Security → Report a vulnerability**. Reports go to the repository maintainers through GitHub's private advisory workflow, not the public issue tracker.
 
-Before public launch, replace the temporary security issue form with a private-reporting contact link, enable and test GitHub private vulnerability reporting or provide an alternative private contact, and review all issue/PR history and attachments. Ordinary issues become public if the repository is made public; closing an issue does not preserve confidentiality. Keep confidential reports in a separate private repository or approved private store and remove their original sensitive content and attachments before publication; preserve only a reviewed disclosure with the reporter's agreement. Do not publish while any report's confidentiality is unresolved. This policy does not imply that a public reporting route is already available.
+Include affected Modframe, mod and ChatGPT versions, a minimal reproduction using synthetic data, expected and observed behavior, and likely impact. Exclude account tokens, profile directories and real chats. Do not test against other people's accounts or data.
 
-Once enabled, use the repository's **Security → Report a vulnerability** form. If that option is absent, request a private contact from the maintainer without posting vulnerability details. Include affected versions, the smallest reproduction using synthetic data, expected/observed behavior and likely impact. Exclude account tokens, profile directories and real chats. Do not test against other people's accounts or data.
+If the form is unavailable, open an issue asking only for a private contact. Do not include vulnerability details or attachments there. No separate security mailbox has been designated. Reports and remediation details are not automatically published; maintainers coordinate any public disclosure with the reporter.
 
 ## Boundaries
 
